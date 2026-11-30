@@ -1,0 +1,521 @@
+const $ = id => document.getElementById(id);
+const zone = 'Europe/Berlin';
+const berlinParts = new Intl.DateTimeFormat('en-GB', {
+  timeZone: zone, year: 'numeric', month: 'numeric', day: 'numeric',
+  hour: 'numeric', minute: 'numeric', hourCycle: 'h23',
+});
+const time = new Intl.DateTimeFormat('de-DE', { timeZone: zone, hour: '2-digit', minute: '2-digit' });
+const date = new Intl.DateTimeFormat('de-DE', { timeZone: zone, weekday: 'long', day: 'numeric', month: 'long' });
+const scoreFormat = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const modes = ['system', 'light', 'dark'];
+const systemMode = window.matchMedia('(prefers-color-scheme: dark)');
+const defaults = { view: 'table', mode: 'system', filter: 'default', sort: 'channel', favorites: [] };
+const storageKey = 'TeVe-preferences-v1';
+
+function getSettings() {
+  try {
+    const value = JSON.parse(localStorage.getItem(storageKey)) || {};
+    return {
+      view: ['table', 'cards'].includes(value.view) ? value.view : defaults.view,
+      mode: modes.includes(value.mode) ? value.mode : modes.includes(value.theme) ? value.theme : defaults.mode,
+      filter: ['default', 'favorites', 'all'].includes(value.filter) ? value.filter : defaults.filter,
+      sort: ['channel', 'rating'].includes(value.sort) ? value.sort : defaults.sort,
+      favorites: Array.isArray(value.favorites) ? value.favorites.filter(id => typeof id === 'string') : [],
+    };
+  } catch {
+    return { ...defaults };
+  }
+}
+
+const settings = getSettings();
+let guide;
+let errorMessage = '';
+let loading = false;
+let lastAttempt = 0;
+let limit = 36;
+let renderedKey = '';
+let visiblePrograms = new Map();
+let selectedSlot = 'now';
+let selectedTime = null;
+let footballOnly = false;
+
+function berlinTime(timestamp) {
+  const parts = Object.fromEntries(berlinParts.formatToParts(timestamp).map(part => [part.type, Number(part.value)]));
+  return Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute);
+}
+
+function nextSlot(slot, now) {
+  const [hour, minute] = slot.split(':').map(Number);
+  const day = new Date(berlinTime(now));
+  day.setUTCHours(hour, minute, 0, 0);
+  const toInstant = wallTime => wallTime - (berlinTime(wallTime) - wallTime);
+  let result = toInstant(day.getTime());
+  if (result + 60000 <= now) {
+    day.setUTCDate(day.getUTCDate() + 1);
+    result = toInstant(day.getTime());
+  }
+  return result;
+}
+
+function saveSettings() {
+  try { localStorage.setItem(storageKey, JSON.stringify(settings)); } catch { /* Session state is still available. */ }
+}
+
+function element(tag, className, value) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (value !== undefined) node.textContent = value;
+  return node;
+}
+
+function image(program, channel, eager = false) {
+  const frame = element('div', 'programme-image ratio-16x9 position-relative overflow-hidden bg-2 text-center rounded');
+  const placeholder = element('span', '', channel.name);
+  placeholder.setAttribute('aria-hidden', 'true');
+  frame.append(placeholder);
+  const urls = [...(program.images || [])];
+  if (urls.length) {
+    const img = element('img', 'position-absolute top-0 start-0 w-100 h-100 object-fit-cover');
+    img.alt = '';
+    img.loading = eager ? 'eager' : 'lazy';
+    img.decoding = 'async';
+    img.referrerPolicy = 'no-referrer';
+    img.addEventListener('error', () => {
+      if (urls.length) img.src = urls.shift();
+      else img.remove();
+    });
+    img.src = urls.shift();
+    frame.append(img);
+  }
+  return frame;
+}
+
+function favoriteButton(channel) {
+  const chosen = settings.favorites.includes(channel.id);
+  const button = element('button', 'btn btn-text favorite', chosen ? '★' : '☆');
+  button.type = 'button';
+  button.dataset.favorite = channel.id;
+  button.setAttribute('aria-label', channel.name + ' als Favorit');
+  button.setAttribute('aria-pressed', String(chosen));
+  return button;
+}
+
+function channelHeading(channel) {
+  const heading = element('div', 'channel d-flex flex-wrap align-items-center gap-2 fw-semibold');
+  heading.append(favoriteButton(channel));
+  if (channel.number) heading.append(element('span', 'small fg-2', String(channel.number)));
+  heading.append(element('span', '', channel.name));
+  return heading;
+}
+
+function titleBlock(program) {
+  const block = element('div', 'title-text');
+  const title = element('button', 'title-button btn btn-text p-0 text-start fw-semibold lh-sm', program.title);
+  title.type = 'button';
+  block.append(title);
+  const metadata = [program.genre, program.episode, program.subtitle].filter(Boolean);
+  if (metadata.length) block.append(element('span', 'd-block small fg-2 mt-1', metadata.join(' · ')));
+  return block;
+}
+
+function rating(program, showSource = false) {
+  if (!Number.isFinite(program.rating)) return null;
+  const score = scoreFormat.format(program.rating);
+  const hasLink = /^tt\d+$/.test(program.imdbId);
+  const badge = element(hasLink ? 'a' : 'span', 'rating d-inline-flex flex-column align-items-center text-decoration-none');
+  if (hasLink) {
+    badge.href = 'https://www.imdb.com/title/' + program.imdbId + '/';
+    badge.target = '_blank';
+    badge.rel = 'noopener noreferrer';
+  }
+  badge.setAttribute('aria-label', 'IMDb ' + score + ' von 10' + (program.ratingType ? ', ' + program.ratingType : ''));
+  badge.append(element('strong', 'badge bg-2 fg-1', score));
+  const caption = [showSource ? 'IMDb' : '', program.ratingType].filter(Boolean).join(' · ');
+  if (caption) badge.append(element('span', 'small', caption));
+  return badge;
+}
+
+function progressFor(channel) {
+  const progress = element('progress', 'progress programme-progress w-100 mt-2');
+  progress.max = 100;
+  progress.dataset.progress = channel.id;
+  progress.setAttribute('aria-label', 'Sendungsfortschritt');
+  return progress;
+}
+
+function scheduleDetails(channel, program, live) {
+  const block = element('div', 'schedule-details');
+  const title = element('button', 'title-button btn btn-text p-0 text-start fw-semibold lh-sm', program.title);
+  title.type = 'button';
+  const hours = time.format(program.start) + '–' + time.format(program.end);
+  const meta = element('div', 'small fg-2 mt-1');
+  meta.append(element('span', 'programme-hours', hours));
+  const extra = [program.genre, program.episode].filter(Boolean).join(' · ');
+  if (extra) {
+    meta.append(element('span', 'programme-meta', extra));
+  }
+  block.append(title, meta);
+  if (live) block.append(progressFor(channel));
+  return block;
+}
+
+function showTable(rows, now, live = true) {
+  const wrapper = element('div', 'table-wrap border rounded overflow-hidden');
+  const table = element('table', 'table table-hover align-middle mb-0');
+  table.setAttribute('role', 'table');
+  table.setAttribute('aria-label', 'TV-Programm');
+  const columns = element('colgroup');
+  columns.append(element('col', 'programme-col-sender'), element('col'), element('col', 'programme-col-rating'));
+  table.append(columns);
+  const headers = table.createTHead();
+  headers.setAttribute('role', 'rowgroup');
+  const head = headers.insertRow();
+  head.setAttribute('role', 'row');
+  for (const label of ['Sender', 'Programm', 'IMDb']) {
+    const th = element('th', '', label);
+    th.scope = 'col';
+    th.setAttribute('role', 'columnheader');
+    if (label === 'IMDb') {
+      th.className = 'programme-table-brand';
+      if (settings.sort === 'rating') th.setAttribute('aria-sort', 'descending');
+      const icon = element('img');
+      icon.src = '/teve.svg';
+      icon.alt = '';
+      icon.width = 23;
+      icon.height = 23;
+      th.append(icon);
+    }
+    head.append(th);
+  }
+  const body = table.createTBody();
+  body.setAttribute('role', 'rowgroup');
+  rows.forEach(({ channel, program }, i) => {
+    const row = body.insertRow();
+    row.setAttribute('role', 'row');
+    const senderCell = row.insertCell();
+    senderCell.className = 'programme-channel';
+    senderCell.setAttribute('role', 'cell');
+    const sender = channelHeading(channel);
+    sender.classList.remove('flex-wrap');
+    if (program) sender.append(image(program, channel, i < 8));
+    senderCell.append(sender);
+    const programCell = row.insertCell();
+    programCell.className = 'programme-current';
+    programCell.setAttribute('role', 'cell');
+    const ratingCell = row.insertCell();
+    ratingCell.className = 'programme-rating';
+    ratingCell.setAttribute('role', 'cell');
+    if (!program) {
+      programCell.append(element('span', 'small', 'Keine Sendung zu dieser Zeit im Feed'));
+    } else {
+      row.dataset.details = channel.id;
+      programCell.append(scheduleDetails(channel, program, live));
+      const badge = rating(program);
+      if (badge) ratingCell.append(badge);
+    }
+
+    const next = channel.entries.find(entry => entry.start >= (program?.end ?? now));
+    if (next) {
+      const line = element('div', 'programme-next d-flex flex-wrap gap-2 mt-2 small fg-2');
+      line.append(element('span', 'fw-semibold', 'Danach ' + time.format(next.start)),
+        element('span', 'next-title', next.title));
+      programCell.append(line);
+    }
+  });
+  wrapper.append(table);
+  return wrapper;
+}
+
+function showCards(rows, live = true) {
+  const wrapper = element('div', 'programme-cards row g-3');
+  rows.forEach(({ channel, program }, i) => {
+    const column = element('div', 'col-12 col-md-6 col-xl-4');
+    const card = element('article', 'card h-100');
+    const body = element('div', 'card-body d-flex flex-column gap-2');
+    body.append(channelHeading(channel));
+    card.append(image(program || {}, channel, i < 8));
+    if (program) {
+      card.dataset.details = channel.id;
+      const badge = rating(program, true);
+      if (badge) {
+        const corner = element('div', 'position-absolute top-0 end-0 m-2 p-2 rounded border bg-1');
+        corner.append(badge);
+        card.append(corner);
+      }
+      const timer = element('div', 'd-flex flex-wrap justify-content-between gap-2 mt-auto');
+      const remaining = element('span', 'small');
+      remaining.dataset.remaining = channel.id;
+      timer.append(element('span', 'time', time.format(program.start) + '–' + time.format(program.end)));
+      if (live) timer.append(remaining);
+      body.append(titleBlock(program), timer);
+      if (live) body.append(progressFor(channel));
+      const next = channel.entries.find(entry => entry.start >= program.end);
+      if (next) {
+        const line = element('div', 'programme-next d-flex flex-wrap gap-2 mt-2 small fg-2');
+        line.append(element('span', 'fw-semibold', 'Danach ' + time.format(next.start)),
+          element('span', 'next-title', next.title));
+        body.append(line);
+      }
+    } else body.append(element('span', 'small', 'Keine aktuellen Programmdaten'));
+    card.append(body);
+    column.append(card);
+    wrapper.append(column);
+  });
+  return wrapper;
+}
+
+function renderDetails(id) {
+  const item = visiblePrograms.get(id);
+  if (!item) return;
+  const { channel, program } = item;
+  const detail = $('detail');
+  const meta = [channel.name, program.genre, program.year, time.format(program.start) + '–' + time.format(program.end)];
+  detail.replaceChildren(image(program, channel, true), element('h3', '', program.title),
+    element('p', 'd-block small fg-2 mt-1', meta.filter(Boolean).join(' · ')));
+  if (program.subtitle) detail.append(element('p', '', [program.episode, program.subtitle].filter(Boolean).join(' · ')));
+  if (program.description) detail.append(element('p', '', program.description));
+  const badge = rating(program, true);
+  if (badge) detail.append(badge);
+  $('detail-dialog').showModal();
+}
+
+function renderSenderChoices() {
+  const query = $('channel-search').value.trim().toLocaleLowerCase('de');
+  const channels = guide?.channels.filter(channel => channel.name.toLocaleLowerCase('de').includes(query)) || [];
+  $('channel-list').replaceChildren(...channels.map(channel => {
+    const label = element('label', 'd-flex align-items-center gap-2 py-2 border-bottom');
+    const input = element('input', 'check');
+    input.type = 'checkbox';
+    input.value = channel.id;
+    input.checked = settings.favorites.includes(channel.id);
+    label.append(input);
+    if (channel.number) label.append(element('span', 'small fg-2', String(channel.number)));
+    label.append(element('span', '', channel.name));
+    return label;
+  }));
+  if (!channels.length) $('channel-list').append(element('p', 'small', guide ? 'Keine passenden Sender.' : 'Lade zuerst das aktuelle Programm.'));
+}
+
+function tick(now) {
+  $('clock').textContent = date.format(now) + ' · ' + time.format(now) + ' Uhr';
+  for (const progress of document.querySelectorAll('[data-progress]')) {
+    const { program } = visiblePrograms.get(progress.dataset.progress);
+    progress.value = Math.max(0, Math.min(100, (now - program.start) / (program.end - program.start) * 100));
+  }
+  for (const remaining of document.querySelectorAll('[data-remaining]')) {
+    const { program } = visiblePrograms.get(remaining.dataset.remaining);
+    remaining.textContent = 'Noch ' + Math.max(0, Math.ceil((program.end - now) / 60000)) + ' Min.';
+  }
+}
+function applyAppearance() {
+  const root = document.documentElement;
+  root.dataset.bsTheme = settings.mode === 'system' ? (systemMode.matches ? 'dark' : 'light') : settings.mode;
+  $('theme-icon').textContent = { light: '☀', dark: '☾', system: '◐' }[settings.mode];
+  document.querySelector('meta[name="theme-color"]').content = root.dataset.bsTheme === 'dark' ? '#212529' : '#ffffff';
+}
+function syncControls() {
+  $('sort').value = settings.sort;
+  for (const key of ['filter', 'view']) {
+    for (const button of document.querySelectorAll('[data-' + key + ']')) {
+      const active = button.dataset[key] === settings[key];
+      button.setAttribute('aria-pressed', String(active));
+      button.classList.toggle('active', active);
+    }
+  }
+}
+function render(now = Date.now()) {
+  const channels = guide?.channels || [];
+  const live = selectedTime === null;
+  const at = selectedTime ?? now;
+  const heading = live ? 'Jetzt im TV' : date.format(at) + ' · ' + time.format(at) + ' Uhr';
+  if ($('programme-results').textContent !== heading) $('programme-results').textContent = heading;
+  const shown = channels.filter(channel => {
+    if (settings.filter === 'default') return footballOnly || channel.preferred;
+    if (settings.filter === 'favorites') return settings.favorites.includes(channel.id);
+    return true;
+  });
+  const rows = shown.map(channel => ({
+    channel, program: [...channel.entries].reverse().find(p => p.start <= at && p.end > at),
+  })).filter(({ program }) => !footballOnly || program?.mensFootball);
+  if (settings.sort === 'rating') {
+    rows.sort((left, right) => (right.program?.rating ?? -1) - (left.program?.rating ?? -1));
+  }
+  const active = rows.filter(({ program }) => program).length;
+  const usingOldGuide = guide && (guide.stale || now - guide.updated > 45 * 60000);
+  let message = errorMessage;
+  if (!message && usingOldGuide) message = 'Älterer Datenstand · ' + time.format(guide.updated) + ' Uhr.';
+  if (!message && !guide) message = loading ? 'Das TV-Programm wird geladen.' : 'Das TV-Programm ist derzeit nicht verfügbar.';
+  if (!message && footballOnly && !rows.length) message = 'Kein eindeutig zugeordnetes Herrenfußball-Spiel zu dieser Zeit.';
+  if (!message && !rows.length) message = 'Markiere im Sender-Menü oder über den Stern deine Favoriten.';
+  if (!message && guide && rows.length && !active) message = 'Für diese Sender sind zu diesem Zeitpunkt keine Programmdaten verfügbar.';
+  const resultStatus = $('result-status');
+  const resultText = guide ? rows.length + ' Sender' : '';
+  if (resultStatus.textContent !== resultText) resultStatus.textContent = resultText;
+  $('refresh').disabled = loading;
+  $('program').setAttribute('aria-busy', String(loading && !guide));
+  const note = $('message');
+  if (note.textContent !== message) note.replaceChildren(...(message ? [element('div', 'alert', message)] : []));
+  const slice = rows.slice(0, limit);
+  const signature = JSON.stringify([settings.view, settings.sort, settings.filter, settings.favorites, guide?.updated, selectedTime, footballOnly,
+    slice.map(({ channel, program }) => [channel.id, program?.start,
+      program ? null : channel.entries.find(entry => entry.start >= at)?.start])]);
+  if (renderedKey !== signature) {
+    renderedKey = signature;
+    visiblePrograms = new Map(slice.filter(row => row.program).map(row => [row.channel.id, row]));
+    $('program').classList.toggle('programme-scroll-table', settings.view === 'table');
+    $('program').replaceChildren(...(slice.length ? [settings.view === 'cards' ? showCards(slice, live) : showTable(slice, at, live)] : []));
+  }
+  $('show-more').hidden = rows.length <= limit;
+  tick(now);
+}
+
+async function refresh() {
+  if (loading) return;
+  loading = true;
+  errorMessage = '';
+  lastAttempt = Date.now();
+  render();
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 28000);
+    const response = await fetch('/api/guide', { cache: 'no-store', signal: controller.signal })
+      .finally(() => clearTimeout(timeout));
+    const payload = await response.json();
+    if (!response.ok || !Array.isArray(payload.channels)) throw new Error(payload.error || 'Programm nicht verfügbar');
+    guide = payload;
+    if ($('channel-dialog').open) renderSenderChoices();
+  } catch {
+    errorMessage = guide
+      ? 'Aktualisierung fehlgeschlagen. Der zuletzt geladene Zeitplan bleibt verfügbar.'
+      : 'Das TV-Programm konnte nicht geladen werden. Tippe auf „Aktualisieren“, um es erneut zu versuchen.';
+  } finally {
+    loading = false;
+    render();
+  }
+}
+
+for (const key of ['view', 'filter']) {
+  for (const button of document.querySelectorAll('[data-' + key + ']')) {
+    button.addEventListener('click', () => {
+      settings[key] = button.dataset[key];
+      if (key === 'filter') limit = 36;
+      saveSettings();
+      syncControls();
+      render();
+    });
+  }
+}
+function selectSort(value) {
+  settings.sort = value;
+  saveSettings();
+  syncControls();
+  render();
+}
+$('program').addEventListener('click', event => {
+  const control = event.target.closest('button, a');
+  if (control?.dataset.favorite) {
+    const id = control.dataset.favorite;
+    settings.favorites = settings.favorites.includes(id) ? settings.favorites.filter(value => id !== value) : [...settings.favorites, id];
+    saveSettings();
+    render();
+    const favorite = [...$('program').querySelectorAll('[data-favorite]')].find(button => button.dataset.favorite === id);
+    (favorite || document.querySelector('[data-filter="favorites"]'))?.focus({ preventScroll: true });
+    return;
+  }
+  if (control && !control.classList.contains('title-button')) return;
+
+  const item = event.target.closest('[data-details]');
+  if (item) {
+    item.querySelector('.title-button')?.focus({ preventScroll: true });
+    renderDetails(item.dataset.details);
+  }
+});
+for (const button of document.querySelectorAll('[data-slot]')) {
+  button.addEventListener('click', () => {
+    selectedSlot = button.dataset.slot;
+    selectedTime = selectedSlot === 'now' ? null : nextSlot(selectedSlot, Date.now());
+    limit = 36;
+    for (const control of document.querySelectorAll('[data-slot]')) {
+      const active = control.dataset.slot === selectedSlot;
+      control.setAttribute('aria-pressed', String(active));
+      control.classList.toggle('active', active);
+    }
+    render();
+  });
+}
+$('football').addEventListener('change', event => {
+  footballOnly = event.target.checked;
+  limit = 36;
+  render();
+});
+$('sort').addEventListener('change', event => selectSort(event.target.value));
+$('refresh').addEventListener('click', refresh);
+$('show-more').addEventListener('click', () => { limit += 36; render(); });
+$('choose-channels').addEventListener('click', () => {
+  $('channel-search').value = '';
+  renderSenderChoices();
+  $('channel-dialog').showModal();
+});
+$('channel-search').addEventListener('input', renderSenderChoices);
+$('channel-list').addEventListener('change', event => {
+  const input = event.target;
+  if (input.type !== 'checkbox') return;
+  settings.favorites = input.checked ? [...new Set([...settings.favorites, input.value])] : settings.favorites.filter(id => id !== input.value);
+  saveSettings();
+  render();
+});
+$('done-channels').addEventListener('click', () => {
+  if (settings.favorites.length) {
+    settings.filter = 'favorites';
+      saveSettings();
+    syncControls();
+    render();
+  }
+});
+$('choose-theme').addEventListener('click', () => {
+  for (const input of $('theme-options').querySelectorAll('input')) {
+    input.checked = input.value === settings.mode;
+  }
+  $('theme-dialog').showModal();
+});
+$('theme-options').addEventListener('change', event => {
+  const { value } = event.target;
+  if (!modes.includes(value)) return;
+  settings.mode = value;
+  saveSettings();
+  applyAppearance();
+});
+systemMode.addEventListener('change', () => {
+  if (settings.mode === 'system') applyAppearance();
+});
+for (const dialog of document.querySelectorAll('dialog')) {
+  let pressedBackdrop = false;
+  const onBackdrop = event => {
+    if (event.target !== dialog) return false;
+    const bounds = dialog.getBoundingClientRect();
+    return event.clientX < bounds.left || event.clientX >= bounds.right ||
+      event.clientY < bounds.top || event.clientY >= bounds.bottom;
+  };
+  dialog.addEventListener('pointerdown', event => {
+    pressedBackdrop = event.button === 0 && onBackdrop(event);
+  });
+  dialog.addEventListener('pointercancel', () => { pressedBackdrop = false; });
+  dialog.addEventListener('click', event => {
+    if (pressedBackdrop && dialog.open && onBackdrop(event)) dialog.close();
+    pressedBackdrop = false;
+  });
+}
+applyAppearance();
+syncControls();
+refresh();
+setInterval(() => {
+  if (document.hidden) return;
+  render();
+  if (Date.now() - lastAttempt >= 5 * 60000) refresh();
+}, 10000);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) {
+    render();
+    if (Date.now() - lastAttempt >= 60000) refresh();
+  }
+});

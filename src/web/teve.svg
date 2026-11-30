@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">TeVe – Randloses TV-Programm-Icon</title>
+  <rect width="512" height="512" fill="#e3f3fb"/>
+  <path d="M70 139h106m49 0h217M70 256h237m49 0h86M70 373h72m49 0h251"
+    fill="none" stroke="#427aa8" stroke-width="36" stroke-linecap="round"/>
+  <path d="M254 86v340" stroke="#e3f3fb" stroke-width="48" stroke-linecap="round"/>
+  <path d="M254 86v340" stroke="#dd6b42" stroke-width="20" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,57 @@
+import { createHash } from 'node:crypto';
+import { copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { extname } from 'node:path';
+
+const web = new URL('../src/web/', import.meta.url);
+const dist = new URL('../dist/', import.meta.url);
+const mimeTypes = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.webmanifest': 'application/manifest+json',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+};
+
+const assets = {};
+for (const filename of (await readdir(web)).sort()) {
+  const extension = extname(filename);
+  if (!Object.hasOwn(mimeTypes, extension)) continue;
+  const content = await readFile(new URL(filename, web), extension === '.png' ? 'base64' : 'utf8');
+  assets['/' + filename] = [mimeTypes[extension], content];
+}
+
+for (const name of ['/app.js', '/programme.css']) {
+  const version = createHash('sha256').update(assets[name][1]).digest('hex').slice(0, 12);
+  assets['/index.html'][1] = assets['/index.html'][1].replace(`"${name}"`, `"${name}?v=${version}"`);
+}
+
+async function loadImdbIndex() {
+  try {
+    return JSON.parse(await readFile(new URL('../data/imdb-index.json', import.meta.url), 'utf8'));
+  } catch (error) {
+    if (error.code === 'ENOENT') return { ids: {}, titles: {}, episodes: {} };
+    throw error;
+  }
+}
+
+// The hosting entry point is a single module with embedded assets and data.
+const [guide, worker, index] = await Promise.all([
+  readFile(new URL('../src/server/guide.mjs', import.meta.url), 'utf8'),
+  readFile(new URL('../src/server/worker.mjs', import.meta.url), 'utf8'),
+  loadImdbIndex(),
+]);
+const entry = [
+  guide,
+  worker,
+  `export default makeWorker(${JSON.stringify(assets)}, ${JSON.stringify(index)}, downloadGuide);\n`,
+].join('\n');
+
+await Promise.all([
+  mkdir(new URL('server/', dist), { recursive: true }),
+  mkdir(new URL('.openai/', dist), { recursive: true }),
+]);
+await Promise.all([
+  writeFile(new URL('server/index.js', dist), entry),
+  copyFile(new URL('../.openai/hosting.json', import.meta.url), new URL('.openai/hosting.json', dist)),
+]);

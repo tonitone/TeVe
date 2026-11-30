@@ -51,3 +51,61 @@
   .programme-time-controls { display: flex; width: 100%; }
   .programme-time-controls .btn { flex: 1 1 0; min-width: 0; padding-inline: .2rem; }
 }
+
+.programme-scroll-timeline {
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-padding-inline-start: clamp(5.5rem, 19vw, 11rem);
+}
+.programme-timeline {
+  --timeline-channel-width: clamp(5.5rem, 19vw, 11rem);
+  position: relative;
+  width: max-content;
+}
+.timeline-row { display: flex; border-bottom: 1px solid var(--bs-border-color); }
+.timeline-channel {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  flex: 0 0 var(--timeline-channel-width);
+  width: var(--timeline-channel-width);
+  display: grid;
+  align-items: center;
+  padding: .25rem;
+  background: var(--bs-body-bg, Canvas);
+  border-inline-end: 1px solid var(--bs-border-color);
+  overflow-wrap: anywhere;
+}
+.timeline-track {
+  position: relative;
+  width: var(--timeline-width);
+  min-height: 4.25rem;
+  background: repeating-linear-gradient(to right, var(--bs-border-color) 0 1px, transparent 1px 120px);
+}
+.timeline-scale { min-height: 2rem; }
+.timeline-tick { position: absolute; padding: .25rem; font-variant-numeric: tabular-nums; }
+.timeline-slot {
+  position: absolute;
+  inset-block: .2rem;
+  display: grid;
+  align-content: center;
+  gap: .1rem;
+  padding: .2rem min(.4rem, 1vw);
+  overflow: hidden;
+  border: 1px solid var(--bs-border-color);
+  border-radius: .3rem;
+  background: var(--bs-bg-2, Canvas);
+  color: inherit;
+  text-align: start;
+}
+.timeline-slot:focus-visible { z-index: 1; outline: 2px solid currentColor; outline-offset: -3px; }
+.timeline-slot-label { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.timeline-slot-label:first-child { font-size: .75rem; }
+.timeline-slot-live { background: var(--bs-blue-700, #084298); color: #fff; }
+.timeline-now {
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--timeline-channel-width) + var(--now-offset, 0px));
+  border-inline-start: 2px solid #e07838;
+  pointer-events: none;
+}

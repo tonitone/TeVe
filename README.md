@@ -2,6 +2,8 @@
 
 Privater TV-Programmführer fürs iPad mit Tabelle und Karten, Sendungsbildern, IMDb-Sortierung und lokal gespeicherten Favoriten. Der Guide nutzt den XMLTV-Feed DE-MAGENTA des Projekts epg-de. Die Senderreihenfolge folgt den zugeordneten Programmplätzen von MagentaTV 2.0 (Stand 20.11.2026). Angezeigt werden nur zugeordnete Standard-Senderplätze unter 200; Premium-Sender ab Platz 200 und nicht zugeordnete Feed-Sender sind ausgeblendet. Die Startliste zeigt die belegten Plätze 1 bis 17 und weitere ausgewählte Sender. Unter „Alle“ erscheinen alle zugeordneten Standard-Sender nach Programmplatz. Die Programmuhr verwendet Europe/Berlin.
 
+In der Ansicht „Zeitleiste“ bleibt die Senderliste beim horizontalen Scrollen sichtbar. Die Blöcke zeigen Startzeit und Dauer, laufende Sendungen sind farbig hervorgehoben. „Jetzt“ springt zur aktuellen Uhrzeit. Der sichtbare Zeitraum hängt vom Feed ab. TeVe übernimmt daraus auch Sendungen, die innerhalb der letzten sechs Stunden geendet haben.
+
 ## Projektstruktur
 
 | Pfad | Inhalt |

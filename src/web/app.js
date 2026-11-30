@@ -16,7 +16,7 @@ function getSettings() {
   try {
     const value = JSON.parse(localStorage.getItem(storageKey)) || {};
     return {
-      view: ['table', 'cards'].includes(value.view) ? value.view : defaults.view,
+      view: ['table', 'cards', 'timeline'].includes(value.view) ? value.view : defaults.view,
       mode: modes.includes(value.mode) ? value.mode : modes.includes(value.theme) ? value.theme : defaults.mode,
       filter: ['default', 'favorites', 'all'].includes(value.filter) ? value.filter : defaults.filter,
       sort: ['channel', 'rating'].includes(value.sort) ? value.sort : defaults.sort,
@@ -38,6 +38,10 @@ let visiblePrograms = new Map();
 let selectedSlot = 'now';
 let selectedTime = null;
 let footballOnly = false;
+let timelineStart;
+let jumpToTimelineTime = true;
+const halfHour = 30 * 60000;
+const timelinePosition = duration => duration / 60000 * 4;
 
 function berlinTime(timestamp) {
   const parts = Object.fromEntries(berlinParts.formatToParts(timestamp).map(part => [part.type, Number(part.value)]));
@@ -264,6 +268,66 @@ function showCards(rows, live = true) {
   return wrapper;
 }
 
+function showTimeline(rows) {
+  let first = Infinity;
+  let last = -Infinity;
+  for (const { channel } of rows) {
+    for (const program of channel.entries) {
+      first = Math.min(first, program.start);
+      last = Math.max(last, program.end);
+    }
+  }
+  if (!Number.isFinite(first)) return element('p', 'p-3', 'Keine Programmdaten verfügbar.');
+
+  const previousStart = timelineStart;
+  timelineStart = Math.floor(first / halfHour) * halfHour;
+  const end = Math.ceil(last / halfHour) * halfHour;
+  const board = element('div', 'programme-timeline');
+  board.style.setProperty('--timeline-width', timelinePosition(end - timelineStart) + 'px');
+  const header = element('div', 'timeline-row');
+  const scale = element('div', 'timeline-track timeline-scale');
+  for (let instant = timelineStart; instant < end; instant += halfHour) {
+    const label = element('span', 'timeline-tick', time.format(instant));
+    label.style.left = timelinePosition(instant - timelineStart) + 'px';
+    label.title = date.format(instant) + ' · ' + time.format(instant);
+    scale.append(label);
+  }
+  header.append(element('div', 'timeline-channel fw-semibold', 'Sender'), scale);
+  board.append(header);
+
+  for (const { channel } of rows) {
+    const row = element('div', 'timeline-row');
+    const track = element('div', 'timeline-track');
+    track.setAttribute('role', 'group');
+    track.setAttribute('aria-label', channel.name);
+    for (const program of channel.entries) {
+      if (footballOnly && !program.mensFootball) continue;
+      const id = JSON.stringify([channel.id, program.start, program.end, program.title]);
+      visiblePrograms.set(id, { channel, program });
+      const slot = element('button', 'timeline-slot');
+      slot.type = 'button';
+      slot.dataset.details = id;
+      slot.dataset.timelineStart = program.start;
+      slot.dataset.timelineEnd = program.end;
+      slot.style.left = timelinePosition(program.start - timelineStart) + 'px';
+      slot.style.width = timelinePosition(program.end - program.start) + 'px';
+      const hours = time.format(program.start) + '–' + time.format(program.end);
+      slot.title = hours + ' · ' + program.title;
+      slot.append(element('span', 'timeline-slot-label', hours), element('strong', 'timeline-slot-label', program.title));
+      track.append(slot);
+    }
+    const label = element('div', 'timeline-channel');
+    label.append(channelHeading(channel));
+    row.append(label, track);
+    board.append(row);
+  }
+  board.append(element('div', 'timeline-now'));
+  if (!jumpToTimelineTime && previousStart !== undefined) {
+    board.dataset.scrollOffset = timelinePosition(previousStart - timelineStart);
+  }
+  return board;
+}
+
 function renderDetails(id) {
   const item = visiblePrograms.get(id);
   if (!item) return;
@@ -298,6 +362,19 @@ function renderSenderChoices() {
 
 function tick(now) {
   $('clock').textContent = date.format(now) + ' · ' + time.format(now) + ' Uhr';
+  const board = document.querySelector('.programme-timeline');
+  if (board) {
+    const marker = board.querySelector('.timeline-now');
+    const position = timelinePosition(now - timelineStart);
+    marker.style.setProperty('--now-offset', position + 'px');
+    marker.hidden = position < 0 || position >= board.querySelector('.timeline-track').offsetWidth;
+    for (const slot of board.querySelectorAll('[data-timeline-start]')) {
+      const current = Number(slot.dataset.timelineStart) <= now && now < Number(slot.dataset.timelineEnd);
+      slot.classList.toggle('timeline-slot-live', current);
+      if (current) slot.setAttribute('aria-current', 'time');
+      else slot.removeAttribute('aria-current');
+    }
+  }
   for (const progress of document.querySelectorAll('[data-progress]')) {
     const { program } = visiblePrograms.get(progress.dataset.progress);
     progress.value = Math.max(0, Math.min(100, (now - program.start) / (program.end - program.start) * 100));
@@ -327,7 +404,8 @@ function render(now = Date.now()) {
   const channels = guide?.channels || [];
   const live = selectedTime === null;
   const at = selectedTime ?? now;
-  const heading = live ? 'Jetzt im TV' : date.format(at) + ' · ' + time.format(at) + ' Uhr';
+  const timeline = settings.view === 'timeline';
+  const heading = timeline ? 'TV-Zeitleiste' : live ? 'Jetzt im TV' : date.format(at) + ' · ' + time.format(at) + ' Uhr';
   if ($('programme-results').textContent !== heading) $('programme-results').textContent = heading;
   const shown = channels.filter(channel => {
     if (settings.filter === 'default') return footballOnly || channel.preferred;
@@ -336,7 +414,7 @@ function render(now = Date.now()) {
   });
   const rows = shown.map(channel => ({
     channel, program: [...channel.entries].reverse().find(p => p.start <= at && p.end > at),
-  })).filter(({ program }) => !footballOnly || program?.mensFootball);
+  })).filter(({ channel, program }) => !footballOnly || (timeline ? channel.entries.some(entry => entry.mensFootball) : program?.mensFootball));
   if (settings.sort === 'rating') {
     rows.sort((left, right) => (right.program?.rating ?? -1) - (left.program?.rating ?? -1));
   }
@@ -345,9 +423,9 @@ function render(now = Date.now()) {
   let message = errorMessage;
   if (!message && usingOldGuide) message = 'Älterer Datenstand · ' + time.format(guide.updated) + ' Uhr.';
   if (!message && !guide) message = loading ? 'Das TV-Programm wird geladen.' : 'Das TV-Programm ist derzeit nicht verfügbar.';
-  if (!message && footballOnly && !rows.length) message = 'Kein eindeutig zugeordnetes Herrenfußball-Spiel zu dieser Zeit.';
+  if (!message && footballOnly && !rows.length) message = timeline ? 'Kein eindeutig zugeordnetes Herrenfußball-Spiel in der Zeitleiste.' : 'Kein eindeutig zugeordnetes Herrenfußball-Spiel zu dieser Zeit.';
   if (!message && !rows.length) message = 'Markiere im Sender-Menü oder über den Stern deine Favoriten.';
-  if (!message && guide && rows.length && !active) message = 'Für diese Sender sind zu diesem Zeitpunkt keine Programmdaten verfügbar.';
+  if (!message && !timeline && guide && rows.length && !active) message = 'Für diese Sender sind zu diesem Zeitpunkt keine Programmdaten verfügbar.';
   const resultStatus = $('result-status');
   const resultText = guide ? rows.length + ' Sender' : '';
   if (resultStatus.textContent !== resultText) resultStatus.textContent = resultText;
@@ -357,13 +435,25 @@ function render(now = Date.now()) {
   if (note.textContent !== message) note.replaceChildren(...(message ? [element('div', 'alert', message)] : []));
   const slice = rows.slice(0, limit);
   const signature = JSON.stringify([settings.view, settings.sort, settings.filter, settings.favorites, guide?.updated, selectedTime, footballOnly,
-    slice.map(({ channel, program }) => [channel.id, program?.start,
+    slice.map(({ channel, program }) => timeline ? channel.id : [channel.id, program?.start,
       program ? null : channel.entries.find(entry => entry.start >= at)?.start])]);
   if (renderedKey !== signature) {
     renderedKey = signature;
     visiblePrograms = new Map(slice.filter(row => row.program).map(row => [row.channel.id, row]));
-    $('program').classList.toggle('programme-scroll-table', settings.view === 'table');
-    $('program').replaceChildren(...(slice.length ? [settings.view === 'cards' ? showCards(slice, live) : showTable(slice, at, live)] : []));
+    const container = $('program');
+    const scrollLeft = container.scrollLeft;
+    const view = slice.length
+      ? timeline ? showTimeline(slice) : settings.view === 'cards' ? showCards(slice, live) : showTable(slice, at, live)
+      : null;
+    container.classList.toggle('programme-scroll-table', settings.view === 'table');
+    container.classList.toggle('programme-scroll-timeline', timeline);
+    container.replaceChildren(...(view ? [view] : []));
+    if (view?.classList.contains('programme-timeline')) {
+      container.scrollLeft = jumpToTimelineTime
+        ? timelinePosition(at - timelineStart - (live ? halfHour : 0))
+        : scrollLeft + Number(view.dataset.scrollOffset || 0);
+      jumpToTimelineTime = false;
+    }
   }
   $('show-more').hidden = rows.length <= limit;
   tick(now);
@@ -397,6 +487,7 @@ async function refresh() {
 for (const key of ['view', 'filter']) {
   for (const button of document.querySelectorAll('[data-' + key + ']')) {
     button.addEventListener('click', () => {
+      if (key === 'view' && settings.view !== button.dataset.view) jumpToTimelineTime = true;
       settings[key] = button.dataset[key];
       if (key === 'filter') limit = 36;
       saveSettings();
@@ -422,7 +513,7 @@ $('program').addEventListener('click', event => {
     (favorite || document.querySelector('[data-filter="favorites"]'))?.focus({ preventScroll: true });
     return;
   }
-  if (control && !control.classList.contains('title-button')) return;
+  if (control && !control.classList.contains('title-button') && !control.matches('button[data-details]')) return;
 
   const item = event.target.closest('[data-details]');
   if (item) {
@@ -433,6 +524,8 @@ $('program').addEventListener('click', event => {
 for (const button of document.querySelectorAll('[data-slot]')) {
   button.addEventListener('click', () => {
     selectedSlot = button.dataset.slot;
+    jumpToTimelineTime = true;
+    if (settings.view === 'timeline') renderedKey = '';
     selectedTime = selectedSlot === 'now' ? null : nextSlot(selectedSlot, Date.now());
     limit = 36;
     for (const control of document.querySelectorAll('[data-slot]')) {

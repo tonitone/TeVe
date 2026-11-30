@@ -145,7 +145,7 @@ export async function parseGuide(stream, now, index) {
       }
       const start = epgTime(attribute(header, 'start'));
       const stop = epgTime(attribute(header, 'stop'));
-      if (!Number.isFinite(start) || !Number.isFinite(stop) || stop <= start || stop <= now - 60000 || start > now + 26 * 3600000) continue;
+      if (!Number.isFinite(start) || !Number.isFinite(stop) || stop <= start || stop <= now - 6 * 3600000 || start > now + 26 * 3600000) continue;
       const id = attribute(header, 'channel');
       const entries = schedules.get(id) || [];
       const program = readProgram(header, xml, index);

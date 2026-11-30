@@ -50,3 +50,16 @@ test('the compressed provider response is decoded and expired feeds are rejected
   assert.equal((await downloadGuide(index, feed, time)).channels.length, 1);
   await assert.rejects(downloadGuide(index, feed, time + 48 * 3600000), /keine aktuellen Sendungen/);
 });
+
+test('the guide retains recent history for the timeline and drops older broadcasts', async () => {
+  const feed = inputs.replace('</tv>', `
+    <programme start="20261129180000 +0100" stop="20261129190000 +0100" channel="DasErste.de@SD">
+      <title>Vergangene Sendung</title>
+    </programme>
+    <programme start="20261129120000 +0100" stop="20261129130000 +0100" channel="DasErste.de@SD">
+      <title>Zu alte Sendung</title>
+    </programme></tv>`);
+  const result = await parseGuide(new Response(feed).body, time, index);
+  assert.deepEqual(result.channels[0].entries.map(program => program.title),
+    ['Vergangene Sendung', 'Ärger & Freude', 'Der doppelte Titel']);
+});

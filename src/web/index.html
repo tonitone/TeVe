@@ -21,6 +21,7 @@
       <a class="navbar-brand d-flex align-items-center gap-3 fw-semibold" href="/" aria-label="TeVe Startseite"><img src="/teve.svg" alt="" width="38" height="38">TeVe</a>
       <div class="d-flex gap-2">
         <button id="choose-channels" type="button" aria-haspopup="dialog" class="btn btn-outline"><span aria-hidden="true" class="symbol">☷</span> Sender</button>
+        <button id="choose-settings" type="button" class="btn btn-outline" aria-haspopup="dialog" aria-label="Einstellungen"><span aria-hidden="true">⚙</span> Einstellungen</button>
         <button id="choose-theme" class="btn btn-outline" type="button" aria-haspopup="dialog"><span id="theme-icon" class="symbol" aria-hidden="true">◐</span> Anzeige</button>
       </div>
     </div>
@@ -71,6 +72,11 @@
     <form method="dialog" class="dialog-header d-flex justify-content-between align-items-center"><h2 id="channel-heading" class="h5 mb-0">Meine Sender</h2><button class="btn-close" aria-label="Schließen"></button></form>
     <div class="dialog-body"><input id="channel-search" aria-label="Sender suchen" autofocus class="form-control mb-3" type="search" placeholder="Sender suchen"><div id="channel-list"></div></div>
     <form method="dialog" class="dialog-footer d-flex justify-content-end"><button id="done-channels" class="btn btn-solid">Fertig</button></form>
+  </dialog>
+  <dialog class="drawer drawer-end" id="settings-dialog" aria-labelledby="settings-heading">
+    <form method="dialog" class="drawer-header d-flex justify-content-between align-items-center"><h2 id="settings-heading" class="h5 mb-0">Einstellungen</h2><button class="btn-close" aria-label="Schließen"></button></form>
+    <div class="drawer-body"><fieldset><legend>Sender</legend><label class="d-flex align-items-center gap-2"><input class="check" type="checkbox" id="show-pay-tv"> Pay-TV anzeigen</label><p class="small fg-2 mt-2">Sky und andere Pay-TV-Sender im Programm einblenden.</p></fieldset></div>
+    <form method="dialog" class="drawer-footer d-flex justify-content-end"><button class="btn btn-solid">Fertig</button></form>
   </dialog>
   <dialog class="dialog dialog-scrollable dialog-instant" id="theme-dialog" aria-labelledby="theme-heading">
     <form method="dialog" class="dialog-header d-flex justify-content-between align-items-center"><h2 class="h5 mb-0" id="theme-heading">Erscheinungsbild</h2><button class="btn-close" aria-label="Schließen"></button></form>

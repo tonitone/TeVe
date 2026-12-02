@@ -20,8 +20,9 @@
     <div class="container d-flex justify-content-between flex-wrap gap-3">
       <a class="navbar-brand d-flex align-items-center gap-3 fw-semibold" href="/" aria-label="TeVe Startseite"><img src="/teve.svg" alt="" width="38" height="38">TeVe</a>
       <div class="d-flex gap-2">
-        <button id="choose-channels" type="button" aria-haspopup="dialog" class="btn btn-outline"><span aria-hidden="true" class="symbol">☷</span> Sender</button>
-        <button id="choose-theme" class="btn btn-outline" type="button" aria-haspopup="dialog"><span id="theme-icon" class="symbol" aria-hidden="true">◐</span> Anzeige</button>
+        <button id="choose-channels" type="button" aria-haspopup="dialog" class="btn btn-outline"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#list-ul"></use></svg> Sender</button>
+        <button id="choose-settings" type="button" class="btn btn-outline" aria-haspopup="dialog" aria-label="Einstellungen"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#gear"></use></svg> Einstellungen</button>
+        <button id="choose-theme" class="btn btn-outline" type="button" aria-haspopup="dialog"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use id="theme-icon" href="/icons.svg#circle-half"></use></svg> Anzeige</button>
       </div>
     </div>
   </header>
@@ -31,35 +32,43 @@
         <h1 id="programme-results" class="h2 mb-0">Jetzt im TV</h1>
         <p id="clock" class="small fg-2 mb-0"></p>
       </header>
-      <div id="programme-controls" tabindex="-1" class="programme-controls border rounded bg-1 mb-3">
-        <div class="programme-primary p-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
-          <div class="btn-group programme-time-controls" role="group" aria-label="Sendezeit">
-            <button class="btn btn-outline" type="button" data-slot="now" aria-pressed="true">Jetzt</button>
-            <button class="btn btn-outline" type="button" data-slot="18:00" aria-pressed="false">18:00</button>
-            <button class="btn btn-outline" type="button" data-slot="20:15" aria-pressed="false">20:15</button>
-            <button class="btn btn-outline" type="button" data-slot="22:15" aria-pressed="false">22:15</button>
-          </div>
+      <details id="programme-controls" class="programme-controls border rounded bg-1 mb-3" open>
+        <summary id="programme-controls-toggle" class="programme-controls-toggle px-3 py-2 fw-semibold">
+          Ansicht &amp; Filter
+          <span id="programme-active-view" class="programme-active-view small fg-2">Zeitleiste</span>
+        </summary>
+        <div class="programme-options d-flex flex-wrap justify-content-between align-items-center gap-2 px-3 pb-3">
           <div class="btn-group" role="group" aria-label="Ansicht">
-            <button type="button" class="btn btn-outline" data-view="table" aria-pressed="true">Tabelle</button>
-            <button type="button" class="btn btn-outline" data-view="cards" aria-pressed="false">Karten</button>
+            <button type="button" class="btn btn-outline view-icon-button" data-view="table" aria-pressed="false" aria-label="Tabelle" title="Tabelle"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#table"></use></svg></button>
+            <button type="button" class="btn btn-outline" data-view="cards" aria-pressed="false" aria-label="Karten" title="Karten"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#grid"></use></svg></button>
+            <button type="button" class="btn btn-outline view-icon-button active" data-view="timeline" aria-pressed="true" aria-label="Zeitleiste" title="Zeitleiste"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#bar-chart-steps"></use></svg></button>
+          </div>
+          <div class="programme-filters d-flex flex-wrap align-items-center gap-2">
+            <div class="btn-group" role="group" aria-label="Senderfilter">
+              <button type="button" class="btn btn-outline" data-filter="default" aria-pressed="true">Startliste</button>
+              <button type="button" class="btn btn-outline" data-filter="favorites" aria-pressed="false">Favoriten</button>
+              <button type="button" class="btn btn-outline" data-filter="all" aria-pressed="false">Alle</button>
+            </div>
+            <label class="btn btn-outline gap-2"><input class="check" type="checkbox" id="football"> Sport</label>
           </div>
         </div>
-        <div class="programme-secondary p-3 border-top d-flex flex-wrap align-items-center gap-3">
-          <div class="btn-group" role="group" aria-label="Senderfilter">
-            <button type="button" class="btn btn-outline" data-filter="default" aria-pressed="true">Startliste</button>
-            <button type="button" class="btn btn-outline" data-filter="favorites" aria-pressed="false">Favoriten</button>
-            <button type="button" class="btn btn-outline" data-filter="all" aria-pressed="false">Alle</button>
-          </div>
-          <label class="d-inline-flex align-items-center gap-2"><input class="check" type="checkbox" id="football"> Sport</label>
-          <div class="programme-sort d-flex align-items-center gap-2">
-            <label for="sort" class="small fw-semibold">Sortierung</label>
-            <select id="sort" class="form-control"><option value="channel">MagentaTV</option><option value="rating">IMDb-Wertung</option></select>
-          </div>
+        <div class="programme-sort border-top d-flex flex-wrap align-items-center gap-2 px-3 py-2">
+          <label for="sort" class="small fw-semibold">Sortierung</label>
+          <select id="sort" class="form-control"><option value="channel">MagentaTV</option><option value="rating">IMDb-Wertung</option></select>
         </div>
-      </div>
-      <div class="d-flex justify-content-between align-items-center gap-3 mb-2 fg-2 small"><span id="result-status" role="status"></span><button id="refresh" class="btn btn-text" type="button">Aktualisieren</button></div>
+      </details>
+      <div class="d-flex justify-content-between align-items-center gap-3 mb-2 fg-2 small"><span id="result-status" role="status"></span><button id="refresh" class="btn btn-text" type="button" aria-label="Aktualisieren" title="Aktualisieren"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#arrow-clockwise"></use></svg></button></div>
       <div id="message" role="status"><div class="alert"><strong>Das TV-Programm wird geladen.</strong></div></div>
-      <div id="program" class="programme-scroll" role="region" aria-labelledby="programme-results" aria-busy="true" tabindex="0"></div>
+      <div class="btn-group programme-time-controls mb-2" role="group" aria-label="Sendezeit">
+        <button class="btn btn-outline" type="button" data-slot="now" aria-pressed="true">Jetzt</button>
+        <button class="btn btn-outline" type="button" data-slot="18:00" aria-pressed="false">18:00</button>
+        <button class="btn btn-outline" type="button" data-slot="20:15" aria-pressed="false">20:15</button>
+        <button class="btn btn-outline" type="button" data-slot="22:15" aria-pressed="false">22:15</button>
+      </div>
+      <div class="programme-grid">
+        <div id="timeline-header" class="timeline-header" hidden></div>
+        <div id="program" class="programme-scroll" role="region" aria-labelledby="programme-results" aria-busy="true" tabindex="0"></div>
+      </div>
       <button id="show-more" type="button" class="btn btn-outline my-4" hidden>Weitere Sender anzeigen</button>
     </section>
     <footer class="d-flex flex-wrap justify-content-between gap-3 border-top py-4 mt-5 small fg-2">
@@ -72,15 +81,27 @@
     <div class="dialog-body"><input id="channel-search" aria-label="Sender suchen" autofocus class="form-control mb-3" type="search" placeholder="Sender suchen"><div id="channel-list"></div></div>
     <form method="dialog" class="dialog-footer d-flex justify-content-end"><button id="done-channels" class="btn btn-solid">Fertig</button></form>
   </dialog>
+  <dialog class="drawer drawer-end" id="settings-dialog" aria-labelledby="settings-heading">
+    <form method="dialog" class="drawer-header d-flex justify-content-between align-items-center"><h2 id="settings-heading" class="h5 mb-0">Einstellungen</h2><button class="btn-close" aria-label="Schließen"></button></form>
+    <div class="drawer-body"><fieldset><legend>Sender</legend><label class="d-flex align-items-center gap-2"><input class="check" type="checkbox" id="show-pay-tv"> Pay-TV anzeigen</label><p class="small fg-2 mt-2">Sky und andere Pay-TV-Sender im Programm einblenden.</p></fieldset></div>
+    <form method="dialog" class="drawer-footer d-flex justify-content-end"><button class="btn btn-solid">Fertig</button></form>
+  </dialog>
   <dialog class="dialog dialog-scrollable dialog-instant" id="theme-dialog" aria-labelledby="theme-heading">
     <form method="dialog" class="dialog-header d-flex justify-content-between align-items-center"><h2 class="h5 mb-0" id="theme-heading">Erscheinungsbild</h2><button class="btn-close" aria-label="Schließen"></button></form>
     <div class="dialog-body" id="theme-options">
-      <fieldset>
+      <fieldset class="mb-3">
         <legend>Modus</legend>
         <div class="d-flex flex-wrap gap-4">
           <label><input class="check" type="radio" name="mode" value="system"> System</label>
           <label><input class="check" type="radio" name="mode" value="light"> Hell</label>
           <label><input class="check" type="radio" name="mode" value="dark"> Dunkel</label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Theme</legend>
+        <div class="d-flex flex-wrap gap-4">
+          <label><input class="check" type="radio" name="theme" value="standard"> Standard</label>
+          <label><input class="check" type="radio" name="theme" value="pink"> Beerenpink</label>
         </div>
       </fieldset>
     </div>

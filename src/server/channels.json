@@ -1,0 +1,720 @@
+{
+  "platform": "MagentaTV 2.0 (OTT)",
+  "sources": {
+    "existing": "Existing TeVe mapping, 2026-11-20 (not independently reverified)",
+    "sky": "https://db.iptv.blog/sendervergleich",
+    "skyVerified": "2026-11-23"
+  },
+  "channels": [
+    {
+      "number": 1,
+      "id": "DasErste.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 2,
+      "id": "ZDF.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 3,
+      "id": "RTL.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 4,
+      "id": "SAT1.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 5,
+      "id": "ProSieben.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 6,
+      "id": "VOX.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 7,
+      "id": "kabeleins.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 8,
+      "id": "RTLZwei.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 9,
+      "id": "RTLSuper.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 10,
+      "id": "KiKA.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 11,
+      "id": "ComedyCentral.de@Plus1",
+      "payTv": false
+    },
+    {
+      "number": 12,
+      "id": "3sat.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 13,
+      "id": "WELT.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 14,
+      "id": "ntv.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 15,
+      "id": "phoenix.de@HD",
+      "payTv": false
+    },
+    {
+      "number": 16,
+      "id": "TELE5.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 17,
+      "id": "ZDFneo.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 21,
+      "id": "BRFernsehen.de@Sud",
+      "payTv": false
+    },
+    {
+      "number": 25,
+      "id": "hrfernsehen.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 30,
+      "id": "RadioBremenFernsehen.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 36,
+      "id": "SRFernsehen.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 37,
+      "id": "SWRFernsehenBadenWurttemberg.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 38,
+      "id": "SWRFernsehenRheinlandPfalz.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 49,
+      "id": "MoreThanSportsTV.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 50,
+      "id": "MagentaTV.de@MSSport",
+      "payTv": false
+    },
+    {
+      "number": 54,
+      "id": "RedBullTV.at@SD",
+      "payTv": false
+    },
+    {
+      "number": 55,
+      "id": "MagentaTV.de@RedBullTVMotorsport",
+      "payTv": false
+    },
+    {
+      "number": 56,
+      "id": "Sport1.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 57,
+      "id": "arte.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 58,
+      "id": "One.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 59,
+      "id": "AnixePlus.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 60,
+      "id": "AnixeHDSerie.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 61,
+      "id": "ComedyCentral.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 62,
+      "id": "TOPSERIEN.de@HD",
+      "payTv": false
+    },
+    {
+      "number": 63,
+      "id": "DisneyChannel.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 64,
+      "id": "DMAX.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 65,
+      "id": "FashionTVEurope.fr@SD",
+      "payTv": false
+    },
+    {
+      "number": 69,
+      "id": "ProSiebenMaxx.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 70,
+      "id": "Nitro.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 71,
+      "id": "RTLup.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 72,
+      "id": "RiC.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 73,
+      "id": "SAT1Gold.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 74,
+      "id": "ServusTV.at@SD",
+      "payTv": false
+    },
+    {
+      "number": 75,
+      "id": "sixx.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 76,
+      "id": "TLC.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 77,
+      "id": "TOGGOplus.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 78,
+      "id": "Voxup.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 80,
+      "id": "ARDalpha.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 81,
+      "id": "ZDFinfo.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 82,
+      "id": "tagesschau24.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 83,
+      "id": "EuronewsGerman.fr@SD",
+      "payTv": false
+    },
+    {
+      "number": 84,
+      "id": "BibelTV.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 85,
+      "id": "HopeChannelGerman.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 86,
+      "id": "KTV.at@SD",
+      "payTv": false
+    },
+    {
+      "number": 87,
+      "id": "IMEARTH.fr@SD",
+      "payTv": false
+    },
+    {
+      "number": 89,
+      "id": "kabeleinsDoku.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 90,
+      "id": "MarcoPoloTV.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 91,
+      "id": "N24Doku.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 92,
+      "id": "WeltderWunderTV.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 93,
+      "id": "StimmungsgartenTV.at@SD",
+      "payTv": false
+    },
+    {
+      "number": 94,
+      "id": "SchlagerDeluxe.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 95,
+      "id": "DeluxeMusic.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 96,
+      "id": "MTV.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 97,
+      "id": "DMF.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 100,
+      "id": "VolksmusikTV.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 102,
+      "id": "OneMusicTelevision.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 103,
+      "id": "ZweiMusicTelevision.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 104,
+      "id": "StingrayClassica.ca@SD",
+      "payTv": false
+    },
+    {
+      "number": 105,
+      "id": "StingrayiConcerts.ca@SD",
+      "payTv": false
+    },
+    {
+      "number": 106,
+      "id": "StingrayDJAZZ.ca@SD",
+      "payTv": false
+    },
+    {
+      "number": 107,
+      "id": "123tv.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 109,
+      "id": "HSE.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 110,
+      "id": "Juwelo.it@SD",
+      "payTv": false
+    },
+    {
+      "number": 112,
+      "id": "QVC.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 114,
+      "id": "ShopLC.us@SD",
+      "payTv": false
+    },
+    {
+      "number": 115,
+      "id": "SonnenklarTV.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 119,
+      "id": "LiloTV.de@SD",
+      "payTv": false
+    },
+    {
+      "number": 123,
+      "id": "AsharqNews.sa@SD",
+      "payTv": false
+    },
+    {
+      "number": 126,
+      "id": "BBCNews.uk@Europe",
+      "payTv": false
+    },
+    {
+      "number": 128,
+      "id": "CNNInternational.us@MENA",
+      "payTv": false
+    },
+    {
+      "number": 129,
+      "id": "EuronewsEnglish.fr@SD",
+      "payTv": false
+    },
+    {
+      "number": 136,
+      "id": "France24.fr@French",
+      "payTv": false
+    },
+    {
+      "number": 138,
+      "id": "TV5MondeEurope.fr@SD",
+      "payTv": false
+    },
+    {
+      "number": 200,
+      "id": "13thStreetUniversal.de@SD",
+      "payTv": true
+    },
+    {
+      "number": 202,
+      "id": "AXNBlack.de@SD",
+      "payTv": true
+    },
+    {
+      "number": 205,
+      "id": "kabeleinsClassics.de@SD",
+      "payTv": true
+    },
+    {
+      "number": 206,
+      "id": "KinoweltTV.de@SD",
+      "payTv": true
+    },
+    {
+      "number": 207,
+      "id": "ProSiebenFun.de@SD",
+      "payTv": true
+    },
+    {
+      "number": 208,
+      "id": "RTLCrime.de@SD",
+      "payTv": true
+    },
+    {
+      "number": 210,
+      "id": "SYFY.de@SD",
+      "payTv": true
+    },
+    {
+      "number": 211,
+      "id": "WarnerTVComedy.de@SD",
+      "payTv": true
+    },
+    {
+      "number": 212,
+      "id": "WarnerTVFilm.de@SD",
+      "payTv": true
+    },
+    {
+      "number": 213,
+      "id": "WarnerTVSerie.de@SD",
+      "payTv": true
+    },
+    {
+      "number": 214,
+      "id": "UniversalTV.de@SD",
+      "payTv": true
+    },
+    {
+      "number": 216,
+      "id": "Boomerang.de@SD",
+      "payTv": true
+    },
+    {
+      "number": 217,
+      "id": "CartoonNetworkCEE.uk@Germany",
+      "payTv": true
+    },
+    {
+      "number": 220,
+      "id": "FixFoxi.de@SD",
+      "payTv": true
+    },
+    {
+      "number": 222,
+      "id": "NickJr.de@SD",
+      "payTv": true
+    },
+    {
+      "number": 234,
+      "id": "RTLPassion.de@SD",
+      "payTv": true
+    },
+    {
+      "number": 236,
+      "id": "RomanceTV.de@SD",
+      "payTv": true
+    },
+    {
+      "number": 240,
+      "id": "AXNWhite.de@SD",
+      "payTv": true
+    },
+    {
+      "number": 245,
+      "id": "AnimalPlanet.de@SD",
+      "payTv": true
+    },
+    {
+      "number": 247,
+      "id": "DiscoveryChannel.de@SD",
+      "payTv": true
+    },
+    {
+      "number": 254,
+      "id": "NationalGeographicWild.de@SD",
+      "payTv": true
+    },
+    {
+      "number": 260,
+      "id": "automotorundsportchannel.de@SD",
+      "payTv": true
+    },
+    {
+      "number": 321,
+      "name": "Sky Sport Kompakt 1",
+      "payTv": true
+    },
+    {
+      "number": 755,
+      "name": "Sky Cinema Premiere",
+      "payTv": true
+    },
+    {
+      "number": 756,
+      "name": "Sky Cinema Blockbuster",
+      "payTv": true
+    },
+    {
+      "number": 757,
+      "name": "Sky Cinema Action",
+      "payTv": true
+    },
+    {
+      "number": 758,
+      "name": "Sky Cinema Feelgood",
+      "payTv": true
+    },
+    {
+      "number": 759,
+      "name": "Sky Cinema Classics",
+      "payTv": true
+    },
+    {
+      "number": 800,
+      "name": "Sky Sport News",
+      "payTv": true
+    },
+    {
+      "number": 801,
+      "name": "Sky Sport Top Event",
+      "payTv": true
+    },
+    {
+      "number": 802,
+      "name": "Sky Sport Bundesliga",
+      "payTv": true
+    },
+    {
+      "number": 803,
+      "name": "Sky Sport F1",
+      "payTv": true
+    },
+    {
+      "number": 804,
+      "name": "Sky Sport Premier League",
+      "payTv": true
+    },
+    {
+      "number": 805,
+      "name": "Sky Sport Mix",
+      "payTv": true
+    },
+    {
+      "number": 806,
+      "name": "Sky Sport NFL",
+      "payTv": true
+    },
+    {
+      "number": 807,
+      "name": "Sky Sport Tennis",
+      "payTv": true
+    },
+    {
+      "number": 808,
+      "name": "Sky Sport Golf",
+      "payTv": true
+    },
+    {
+      "number": 809,
+      "name": "Sky Sport UHD",
+      "payTv": true
+    },
+    {
+      "number": 810,
+      "name": "Sky Sport Bundesliga UHD",
+      "payTv": true
+    },
+    {
+      "number": 811,
+      "name": "Sky Sport Bundesliga 1",
+      "payTv": true
+    },
+    {
+      "number": 812,
+      "name": "Sky Sport Bundesliga 2",
+      "payTv": true
+    },
+    {
+      "number": 813,
+      "name": "Sky Sport Bundesliga 3",
+      "payTv": true
+    },
+    {
+      "number": 814,
+      "name": "Sky Sport Bundesliga 4",
+      "payTv": true
+    },
+    {
+      "number": 815,
+      "name": "Sky Sport Bundesliga 5",
+      "payTv": true
+    },
+    {
+      "number": 816,
+      "name": "Sky Sport Bundesliga 6",
+      "payTv": true
+    },
+    {
+      "number": 817,
+      "name": "Sky Sport Bundesliga 7",
+      "payTv": true
+    },
+    {
+      "number": 818,
+      "name": "Sky Sport Bundesliga 8",
+      "payTv": true
+    },
+    {
+      "number": 819,
+      "name": "Sky Sport Bundesliga 9",
+      "payTv": true
+    },
+    {
+      "number": 820,
+      "name": "Sky Sport Bundesliga 10",
+      "payTv": true
+    },
+    {
+      "number": 821,
+      "name": "Sky Sport 1",
+      "payTv": true
+    },
+    {
+      "number": 822,
+      "name": "Sky Sport 2",
+      "payTv": true
+    },
+    {
+      "number": 823,
+      "name": "Sky Sport 3",
+      "payTv": true
+    },
+    {
+      "number": 824,
+      "name": "Sky Sport 4",
+      "payTv": true
+    },
+    {
+      "number": 825,
+      "name": "Sky Sport 5",
+      "payTv": true
+    },
+    {
+      "number": 826,
+      "name": "Sky Sport 6",
+      "payTv": true
+    },
+    {
+      "number": 827,
+      "name": "Sky Sport 7",
+      "payTv": true
+    },
+    {
+      "number": 828,
+      "name": "Sky Sport 8",
+      "payTv": true
+    },
+    {
+      "number": 829,
+      "name": "Sky Sport 9",
+      "payTv": true
+    },
+    {
+      "number": 830,
+      "name": "Sky Sport 10",
+      "payTv": true
+    }
+  ]
+}

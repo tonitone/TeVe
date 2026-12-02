@@ -67,7 +67,7 @@ test('XMLTV ZDF generic Sport DFB-Pokal retains channel number and football flag
 });
 
 test('Sport filter matches requested title keywords without genre restrictions', () => {
-  for (const title of ['Sportschau', 'Sportschau live', 'DFB Pokal', 'DFB-Pokal, Achtelfinale', '2. Bundesliga', 'Champions League', 'Fußball', 'FUSSBALL', 'Fußball-Magazin']) {
+  for (const title of ['DFB Pokal', 'DFB-Pokal, Achtelfinale', '2. Bundesliga', 'Champions League', 'Fußball', 'FUSSBALL', 'Fußball-Magazin']) {
     assert.equal(isMensFootball(title), true, title);
   }
   assert.equal(isMensFootball('Live', 'DFB-Pokal'), true);
@@ -75,6 +75,38 @@ test('Sport filter matches requested title keywords without genre restrictions',
     assert.equal(isMensFootball(title), false, title);
   }
   assert.equal(isMensFootball('Sportschau', 'Frauen-Bundesliga'), false);
+  assert.equal(isMensFootball('Sportschau', '', 'Bundesliga und DFB-Pokal'), true);
+  assert.equal(isMensFootball('Sportschau live', '', 'Highlights der Frauen-Bundesliga'), false);
+  assert.equal(isMensFootball('Sportschau', '', 'Handball und Tennis'), false);
   assert.equal(isMensFootball('Fußball', '', 'DFB-Pokal der Frauen'), false);
   assert.equal(isMensFootball('Nachrichten', '', 'Bundesliga'), false);
+});
+
+test('guide retains Sky and mapped pay-TV channels with explicit classification', async () => {
+  const feed = inputs.replace('</tv>', '<channel id="SkySport.de@HD"><display-name>Sky Sport</display-name></channel><channel id="SYFY.de@SD"><display-name>SYFY</display-name></channel><channel id="unknown"><display-name>Unknown</display-name></channel></tv>');
+  const guide = await parseGuide(new Response(feed).body, time, index);
+  assert.equal(guide.channels.find(c => c.id === 'DasErste.de@SD').payTv, false);
+  assert.equal(guide.channels.find(c => c.id === 'SkySport.de@HD').payTv, true);
+  assert.equal(guide.channels.find(c => c.id === 'SYFY.de@SD').payTv, true);
+  assert.equal(guide.channels.some(c => c.id === 'unknown'), false);
+});
+
+test('MagentaTV Sky numbers match normalized feed names and sort numerically', async () => {
+  const channels = [[825, 'Sky Sport 5 HD'], [822, 'Sky Sport 2'], [824, 'HD Sky Sport 4'], [823, 'Sky Sport 3'], [812, 'Sky Sport Bundesliga 2'], [807, 'Sky Sport Tennis']];
+  const xml = channels.map(([number, name]) => '<channel id="test-' + number + '"><display-name>' + name + '</display-name></channel>').join('');
+  const guide = await parseGuide(new Response(inputs.replace('</tv>', xml + '</tv>')).body, time, index);
+  assert.deepEqual(guide.channels.filter(c => c.payTv).map(c => c.number), [807, 812, 822, 823, 824, 825]);
+});
+
+test('the guide retains recent history for the timeline and drops older broadcasts', async () => {
+  const feed = inputs.replace('</tv>', `
+    <programme start="20261129180000 +0100" stop="20261129190000 +0100" channel="DasErste.de@SD">
+      <title>Vergangene Sendung</title>
+    </programme>
+    <programme start="20261129120000 +0100" stop="20261129130000 +0100" channel="DasErste.de@SD">
+      <title>Zu alte Sendung</title>
+    </programme></tv>`);
+  const result = await parseGuide(new Response(feed).body, time, index);
+  assert.deepEqual(result.channels[0].entries.map(program => program.title),
+    ['Vergangene Sendung', 'Ärger & Freude', 'Der doppelte Titel']);
 });

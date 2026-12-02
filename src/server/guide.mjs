@@ -1,40 +1,13 @@
+import lineup from './channels.json' with { type: 'json' };
 export const FEED = 'https://kaimandura.github.io/epg-de/DE-MAGENTA.xml.gz';
 
 // MagentaTV 2.0, gültig ab 20.11.2026. Die IDs bezeichnen die jeweiligen EPG-Feeds.
-const channelNumbers = new Map([
-  [1, 'DasErste.de@SD'], [2, 'ZDF.de@SD'], [3, 'RTL.de@SD'], [4, 'SAT1.de@SD'],
-  [5, 'ProSieben.de@SD'], [6, 'VOX.de@SD'], [7, 'kabeleins.de@SD'], [8, 'RTLZwei.de@SD'],
-  [9, 'RTLSuper.de@SD'], [10, 'KiKA.de@SD'], [11, 'ComedyCentral.de@Plus1'], [12, '3sat.de@SD'],
-  [13, 'WELT.de@SD'], [14, 'ntv.de@SD'], [15, 'phoenix.de@HD'], [16, 'TELE5.de@SD'],
-  [17, 'ZDFneo.de@SD'], [21, 'BRFernsehen.de@Sud'], [25, 'hrfernsehen.de@SD'],
-  [30, 'RadioBremenFernsehen.de@SD'], [36, 'SRFernsehen.de@SD'],
-  [37, 'SWRFernsehenBadenWurttemberg.de@SD'], [38, 'SWRFernsehenRheinlandPfalz.de@SD'],
-  [49, 'MoreThanSportsTV.de@SD'], [50, 'MagentaTV.de@MSSport'], [54, 'RedBullTV.at@SD'],
-  [55, 'MagentaTV.de@RedBullTVMotorsport'], [56, 'Sport1.de@SD'], [57, 'arte.de@SD'],
-  [58, 'One.de@SD'], [59, 'AnixePlus.de@SD'], [60, 'AnixeHDSerie.de@SD'], [61, 'ComedyCentral.de@SD'],
-  [62, 'TOPSERIEN.de@HD'], [63, 'DisneyChannel.de@SD'], [64, 'DMAX.de@SD'],
-  [65, 'FashionTVEurope.fr@SD'], [69, 'ProSiebenMaxx.de@SD'], [70, 'Nitro.de@SD'], [71, 'RTLup.de@SD'],
-  [72, 'RiC.de@SD'], [73, 'SAT1Gold.de@SD'], [74, 'ServusTV.at@SD'], [75, 'sixx.de@SD'],
-  [76, 'TLC.de@SD'], [77, 'TOGGOplus.de@SD'], [78, 'Voxup.de@SD'], [80, 'ARDalpha.de@SD'],
-  [81, 'ZDFinfo.de@SD'], [82, 'tagesschau24.de@SD'], [83, 'EuronewsGerman.fr@SD'],
-  [84, 'BibelTV.de@SD'], [85, 'HopeChannelGerman.de@SD'], [86, 'KTV.at@SD'], [87, 'IMEARTH.fr@SD'],
-  [89, 'kabeleinsDoku.de@SD'], [90, 'MarcoPoloTV.de@SD'], [91, 'N24Doku.de@SD'],
-  [92, 'WeltderWunderTV.de@SD'], [93, 'StimmungsgartenTV.at@SD'], [94, 'SchlagerDeluxe.de@SD'],
-  [95, 'DeluxeMusic.de@SD'], [96, 'MTV.de@SD'], [97, 'DMF.de@SD'], [100, 'VolksmusikTV.de@SD'],
-  [102, 'OneMusicTelevision.de@SD'], [103, 'ZweiMusicTelevision.de@SD'], [104, 'StingrayClassica.ca@SD'],
-  [105, 'StingrayiConcerts.ca@SD'], [106, 'StingrayDJAZZ.ca@SD'], [107, '123tv.de@SD'],
-  [109, 'HSE.de@SD'], [110, 'Juwelo.it@SD'], [112, 'QVC.de@SD'], [114, 'ShopLC.us@SD'],
-  [115, 'SonnenklarTV.de@SD'], [119, 'LiloTV.de@SD'], [123, 'AsharqNews.sa@SD'], [126, 'BBCNews.uk@Europe'],
-  [128, 'CNNInternational.us@MENA'], [129, 'EuronewsEnglish.fr@SD'], [136, 'France24.fr@French'],
-  [138, 'TV5MondeEurope.fr@SD'], [200, '13thStreetUniversal.de@SD'], [202, 'AXNBlack.de@SD'],
-  [205, 'kabeleinsClassics.de@SD'], [206, 'KinoweltTV.de@SD'], [207, 'ProSiebenFun.de@SD'],
-  [208, 'RTLCrime.de@SD'], [210, 'SYFY.de@SD'], [211, 'WarnerTVComedy.de@SD'],
-  [212, 'WarnerTVFilm.de@SD'], [213, 'WarnerTVSerie.de@SD'], [214, 'UniversalTV.de@SD'],
-  [216, 'Boomerang.de@SD'], [217, 'CartoonNetworkCEE.uk@Germany'], [220, 'FixFoxi.de@SD'],
-  [222, 'NickJr.de@SD'], [234, 'RTLPassion.de@SD'], [236, 'RomanceTV.de@SD'], [240, 'AXNWhite.de@SD'],
-  [245, 'AnimalPlanet.de@SD'], [247, 'DiscoveryChannel.de@SD'], [254, 'NationalGeographicWild.de@SD'],
-  [260, 'automotorundsportchannel.de@SD'],
-].map(([number, id]) => [id, number]));
+const channelById = new Map(lineup.channels.filter(channel => channel.id).map(channel => [channel.id, channel]));
+const normalizeChannelName = value => value.toLowerCase().replace(/^hd\s+|^uhd\s+/g, '').replace(/\s+hd$/g, '').replace(/[^a-z0-9]/g, '');
+const channelByName = new Map(lineup.channels.filter(channel => channel.name).map(channel => [normalizeChannelName(channel.name), channel]));
+function channelMetadata(id, name) {
+  return channelById.get(id) ?? channelByName.get(normalizeChannelName(name)) ?? channelByName.get(normalizeChannelName(id.split('.')[0])) ?? null;
+}
 const startListExtras = new Set([56, 57, 58, 64, 70, 73, 75, 81]);
 
 const entities = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
@@ -94,9 +67,10 @@ function matchRating(program, index) {
 
 export function isMensFootball(title, subtitle = '', description = '') {
   const heading = keyTitle(title + ' ' + subtitle);
-  const text = keyTitle(title + ' ' + subtitle + ' ' + description);
-  if (/frauen|damen|womens?|women s|madchen/i.test(text)) return false;
-  return /sportschau|dfb\s*pokal|bundesliga|champions\s+league|fussball/i.test(heading);
+  const details = keyTitle(description);
+  if (/frauen|damen|womens?|women s|madchen/.test(heading + ' ' + details)) return false;
+  const keywords = /dfb\s*pokal|bundesliga|champions\s+league|fussball/;
+  return keywords.test(heading) || (/sportschau/.test(heading) && keywords.test(details));
 }
 
 function readProgram(header, xml, index) {
@@ -140,7 +114,7 @@ export async function parseGuide(stream, now, index) {
       }
       const start = epgTime(attribute(header, 'start'));
       const stop = epgTime(attribute(header, 'stop'));
-      if (!Number.isFinite(start) || !Number.isFinite(stop) || stop <= start || stop <= now - 60000 || start > now + 26 * 3600000) continue;
+      if (!Number.isFinite(start) || !Number.isFinite(stop) || stop <= start || stop <= now - 6 * 3600000 || start > now + 26 * 3600000) continue;
       const id = attribute(header, 'channel');
       const entries = schedules.get(id) || [];
       const program = readProgram(header, xml, index);
@@ -167,13 +141,15 @@ export async function parseGuide(stream, now, index) {
     reader.releaseLock();
   }
   const channels = [...labels].map(([id, name]) => {
-    const number = channelNumbers.get(id) ?? null;
+    const metadata = channelMetadata(id, name);
+    const number = metadata?.number ?? null;
+    const payTv = metadata?.payTv ?? (/^sky/i.test(name.trim()) || /^sky/i.test(id));
     return {
-      id, name, number, preferred: number !== null && (number <= 17 || startListExtras.has(number)),
+      id, name, number, payTv, preferred: number !== null && (number <= 17 || startListExtras.has(number)),
       entries: (schedules.get(id) || []).sort((a, b) => a.start - b.start),
     };
-  }).filter(channel => channel.number !== null && channel.number < 200)
-    .sort((a, b) => a.number - b.number || a.name.localeCompare(b.name, 'de'));
+  }).filter(channel => channel.number !== null || channel.payTv)
+    .sort((a, b) => (a.number ?? Infinity) - (b.number ?? Infinity) || a.name.localeCompare(b.name, 'de'));
   const current = channels.filter(channel => channel.entries.some(p => p.start <= now && p.end > now)).length;
   if (!current) throw new Error('Der TV-Feed hat keine aktuellen Sendungen');
   return { updated: now, channels, ratingsUpdated: index.updated };

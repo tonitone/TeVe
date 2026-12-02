@@ -36,13 +36,15 @@ async function loadImdbIndex() {
 }
 
 // The hosting entry point is a single module with embedded assets and data.
-const [guide, worker, index] = await Promise.all([
+const [guide, worker, index, lineup] = await Promise.all([
   readFile(new URL('../src/server/guide.mjs', import.meta.url), 'utf8'),
   readFile(new URL('../src/server/worker.mjs', import.meta.url), 'utf8'),
   loadImdbIndex(),
+  readFile(new URL('../src/server/channels.json', import.meta.url), 'utf8'),
 ]);
 const entry = [
-  guide,
+  `const lineup = ${JSON.stringify(JSON.parse(lineup))};`,
+  guide.replace("import lineup from './channels.json' with { type: 'json' };", ''),
   worker,
   `export default makeWorker(${JSON.stringify(assets)}, ${JSON.stringify(index)}, downloadGuide);\n`,
 ].join('\n');

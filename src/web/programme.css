@@ -50,3 +50,9 @@
   .programme-time-controls { display: flex; width: 100%; }
   .programme-time-controls .btn { flex: 1 1 0; min-width: 0; padding-inline: .2rem; }
 }
+
+/* Bootstrap Icons: consistent alignment and touch targets. */
+.ui-icon { display: inline-block; flex: 0 0 auto; vertical-align: -.125em; fill: currentColor; }
+.view-icon-button { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.view-icon-button .ui-icon { width: 20px; height: 20px; }
+.favorite .ui-icon { width: 1.15em; height: 1.15em; }

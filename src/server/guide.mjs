@@ -67,9 +67,10 @@ function matchRating(program, index) {
 
 export function isMensFootball(title, subtitle = '', description = '') {
   const heading = keyTitle(title + ' ' + subtitle);
-  const text = keyTitle(title + ' ' + subtitle + ' ' + description);
-  if (/frauen|damen|womens?|women s|madchen/i.test(text)) return false;
-  return /sportschau|dfb\s*pokal|bundesliga|champions\s+league|fussball/i.test(heading);
+  const details = keyTitle(description);
+  if (/frauen|damen|womens?|women s|madchen/.test(heading + ' ' + details)) return false;
+  const keywords = /dfb\s*pokal|bundesliga|champions\s+league|fussball/;
+  return keywords.test(heading) || (/sportschau/.test(heading) && keywords.test(details));
 }
 
 function readProgram(header, xml, index) {
@@ -113,7 +114,7 @@ export async function parseGuide(stream, now, index) {
       }
       const start = epgTime(attribute(header, 'start'));
       const stop = epgTime(attribute(header, 'stop'));
-      if (!Number.isFinite(start) || !Number.isFinite(stop) || stop <= start || stop <= now - 60000 || start > now + 26 * 3600000) continue;
+      if (!Number.isFinite(start) || !Number.isFinite(stop) || stop <= start || stop <= now - 6 * 3600000 || start > now + 26 * 3600000) continue;
       const id = attribute(header, 'channel');
       const entries = schedules.get(id) || [];
       const program = readProgram(header, xml, index);

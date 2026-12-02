@@ -67,7 +67,7 @@ test('XMLTV ZDF generic Sport DFB-Pokal retains channel number and football flag
 });
 
 test('Sport filter matches requested title keywords without genre restrictions', () => {
-  for (const title of ['Sportschau', 'Sportschau live', 'DFB Pokal', 'DFB-Pokal, Achtelfinale', '2. Bundesliga', 'Champions League', 'Fußball', 'FUSSBALL', 'Fußball-Magazin']) {
+  for (const title of ['DFB Pokal', 'DFB-Pokal, Achtelfinale', '2. Bundesliga', 'Champions League', 'Fußball', 'FUSSBALL', 'Fußball-Magazin']) {
     assert.equal(isMensFootball(title), true, title);
   }
   assert.equal(isMensFootball('Live', 'DFB-Pokal'), true);
@@ -75,6 +75,9 @@ test('Sport filter matches requested title keywords without genre restrictions',
     assert.equal(isMensFootball(title), false, title);
   }
   assert.equal(isMensFootball('Sportschau', 'Frauen-Bundesliga'), false);
+  assert.equal(isMensFootball('Sportschau', '', 'Bundesliga und DFB-Pokal'), true);
+  assert.equal(isMensFootball('Sportschau live', '', 'Highlights der Frauen-Bundesliga'), false);
+  assert.equal(isMensFootball('Sportschau', '', 'Handball und Tennis'), false);
   assert.equal(isMensFootball('Fußball', '', 'DFB-Pokal der Frauen'), false);
   assert.equal(isMensFootball('Nachrichten', '', 'Bundesliga'), false);
 });
@@ -93,4 +96,17 @@ test('MagentaTV Sky numbers match normalized feed names and sort numerically', a
   const xml = channels.map(([number, name]) => '<channel id="test-' + number + '"><display-name>' + name + '</display-name></channel>').join('');
   const guide = await parseGuide(new Response(inputs.replace('</tv>', xml + '</tv>')).body, time, index);
   assert.deepEqual(guide.channels.filter(c => c.payTv).map(c => c.number), [807, 812, 822, 823, 824, 825]);
+});
+
+test('the guide retains recent history for the timeline and drops older broadcasts', async () => {
+  const feed = inputs.replace('</tv>', `
+    <programme start="20261129180000 +0100" stop="20261129190000 +0100" channel="DasErste.de@SD">
+      <title>Vergangene Sendung</title>
+    </programme>
+    <programme start="20261129120000 +0100" stop="20261129130000 +0100" channel="DasErste.de@SD">
+      <title>Zu alte Sendung</title>
+    </programme></tv>`);
+  const result = await parseGuide(new Response(feed).body, time, index);
+  assert.deepEqual(result.channels[0].entries.map(program => program.title),
+    ['Vergangene Sendung', 'Ärger & Freude', 'Der doppelte Titel']);
 });

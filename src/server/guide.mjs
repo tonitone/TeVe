@@ -168,12 +168,13 @@ export async function parseGuide(stream, now, index) {
   }
   const channels = [...labels].map(([id, name]) => {
     const number = channelNumbers.get(id) ?? null;
+    const payTv = (number !== null && number >= 200) || /^sky(?:\b|[A-Z])/i.test(name.trim()) || /^sky/i.test(id);
     return {
-      id, name, number, preferred: number !== null && (number <= 17 || startListExtras.has(number)),
+      id, name, number, payTv, preferred: number !== null && (number <= 17 || startListExtras.has(number)),
       entries: (schedules.get(id) || []).sort((a, b) => a.start - b.start),
     };
-  }).filter(channel => channel.number !== null && channel.number < 200)
-    .sort((a, b) => a.number - b.number || a.name.localeCompare(b.name, 'de'));
+  }).filter(channel => channel.number !== null || channel.payTv)
+    .sort((a, b) => (a.number ?? Infinity) - (b.number ?? Infinity) || a.name.localeCompare(b.name, 'de'));
   const current = channels.filter(channel => channel.entries.some(p => p.start <= now && p.end > now)).length;
   if (!current) throw new Error('Der TV-Feed hat keine aktuellen Sendungen');
   return { updated: now, channels, ratingsUpdated: index.updated };

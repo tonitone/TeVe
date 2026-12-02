@@ -99,7 +99,7 @@ export function isMensFootball(title, subtitle, description, genres) {
   if (/\b(?:highlights?|kompakt|magazin|talk|pressekonferenz|torparade|doku|90in30|weekly|review|rewind|box2box|stories|spieltag komplett|goal of the season)|alle spiele|club 100|1 to 11\b|^Es folgt:/i.test(heading)) return false;
   if (!genres.some(genre => /fußball|football|soccer/i.test(genre)) && !/fußball|football|soccer|\bdfb-pokal\b/i.test(heading)) return false;
   if (!/\s(?:[-–—]|gegen|vs\.?)\s/i.test(heading) &&
-      !/^(?:live[ :]+)?(?:fußball[: ]+)?(?:premier league|2\. bundesliga|3\. liga|bundesliga|dfb-pokal|uefa champions league)(?:\s|$)/i.test(title)) return false;
+      !/^(?:live[ :]+)?(?:fußball[: ]+)?(?:premier league|2\. bundesliga|3\. liga|bundesliga|dfb-pokal|uefa champions league)(?:[\s,:–—-]|$)/i.test(title)) return false;
   return /\b(?:herren|männer|premier league|serie a|la liga|ligue 1|2\. bundesliga|3\. liga|dfb-pokal|uefa champions league|conmebol libertadores)\b/i.test(text) ||
     /\b(?:sky sport bundesliga|fußball[- :]+bundesliga)\b/i.test(text);
 }

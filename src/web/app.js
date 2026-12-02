@@ -9,7 +9,7 @@ const date = new Intl.DateTimeFormat('de-DE', { timeZone: zone, weekday: 'long',
 const scoreFormat = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const modes = ['system', 'light', 'dark'];
 const systemMode = window.matchMedia('(prefers-color-scheme: dark)');
-const defaults = { view: 'table', mode: 'system', filter: 'default', sort: 'channel', favorites: [] };
+const defaults = { view: 'table', mode: 'system', filter: 'default', sort: 'channel', favorites: [], showPayTv: false };
 const storageKey = 'TeVe-preferences-v1';
 
 function getSettings() {
@@ -20,6 +20,7 @@ function getSettings() {
       mode: modes.includes(value.mode) ? value.mode : modes.includes(value.theme) ? value.theme : defaults.mode,
       filter: ['default', 'favorites', 'all'].includes(value.filter) ? value.filter : defaults.filter,
       sort: ['channel', 'rating'].includes(value.sort) ? value.sort : defaults.sort,
+      showPayTv: value.showPayTv === true,
       favorites: Array.isArray(value.favorites) ? value.favorites.filter(id => typeof id === 'string') : [],
     };
   } catch {
@@ -275,7 +276,7 @@ function renderDetails(id) {
 
 function renderSenderChoices() {
   const query = $('channel-search').value.trim().toLocaleLowerCase('de');
-  const channels = guide?.channels.filter(channel => channel.name.toLocaleLowerCase('de').includes(query)) || [];
+  const channels = guide?.channels.filter(channel => (settings.showPayTv || !channel.payTv) && channel.name.toLocaleLowerCase('de').includes(query)) || [];
   $('channel-list').replaceChildren(...channels.map(channel => {
     const label = element('label', 'd-flex align-items-center gap-2 py-2 border-bottom');
     const input = element('input', 'check');
@@ -324,7 +325,8 @@ function render(now = Date.now()) {
   const heading = live ? 'Jetzt im TV' : date.format(at) + ' · ' + time.format(at) + ' Uhr';
   if ($('programme-results').textContent !== heading) $('programme-results').textContent = heading;
   const shown = channels.filter(channel => {
-    if (settings.filter === 'default') return footballOnly || channel.preferred;
+    if (channel.payTv && !settings.showPayTv) return false;
+    if (settings.filter === 'default') return footballOnly || channel.preferred || (settings.showPayTv && channel.payTv);
     if (settings.filter === 'favorites') return settings.favorites.includes(channel.id);
     return true;
   });
@@ -350,7 +352,7 @@ function render(now = Date.now()) {
   const note = $('message');
   if (note.textContent !== message) note.replaceChildren(...(message ? [element('div', 'alert', message)] : []));
   const slice = rows.slice(0, limit);
-  const signature = JSON.stringify([settings.view, settings.sort, settings.filter, settings.favorites, guide?.updated, selectedTime, footballOnly,
+  const signature = JSON.stringify([settings.view, settings.sort, settings.filter, settings.favorites, settings.showPayTv, guide?.updated, selectedTime, footballOnly,
     slice.map(({ channel, program }) => [channel.id, program?.start,
       program ? null : channel.entries.find(entry => entry.start >= at)?.start])]);
   if (renderedKey !== signature) {
@@ -465,6 +467,16 @@ $('done-channels').addEventListener('click', () => {
     syncControls();
     render();
   }
+});
+$('choose-settings').addEventListener('click', () => {
+  $('show-pay-tv').checked = settings.showPayTv;
+  $('settings-dialog').showModal();
+});
+$('show-pay-tv').addEventListener('change', event => {
+  settings.showPayTv = event.target.checked;
+  limit = 36;
+  saveSettings();
+  render();
 });
 $('choose-theme').addEventListener('click', () => {
   for (const input of $('theme-options').querySelectorAll('input')) {

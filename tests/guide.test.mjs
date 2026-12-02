@@ -78,3 +78,12 @@ test('Sport filter matches requested title keywords without genre restrictions',
   assert.equal(isMensFootball('Fußball', '', 'DFB-Pokal der Frauen'), false);
   assert.equal(isMensFootball('Nachrichten', '', 'Bundesliga'), false);
 });
+
+test('guide retains Sky and mapped pay-TV channels with explicit classification', async () => {
+  const feed = inputs.replace('</tv>', '<channel id="SkySport.de@HD"><display-name>Sky Sport</display-name></channel><channel id="SYFY.de@SD"><display-name>SYFY</display-name></channel><channel id="unknown"><display-name>Unknown</display-name></channel></tv>');
+  const guide = await parseGuide(new Response(feed).body, time, index);
+  assert.equal(guide.channels.find(c => c.id === 'DasErste.de@SD').payTv, false);
+  assert.equal(guide.channels.find(c => c.id === 'SkySport.de@HD').payTv, true);
+  assert.equal(guide.channels.find(c => c.id === 'SYFY.de@SD').payTv, true);
+  assert.equal(guide.channels.some(c => c.id === 'unknown'), false);
+});

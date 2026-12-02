@@ -141,3 +141,9 @@
   border-inline-start: 2px solid #e07838;
   pointer-events: none;
 }
+
+/* Bootstrap Icons: consistent alignment and touch targets. */
+.ui-icon { display: inline-block; flex: 0 0 auto; vertical-align: -.125em; fill: currentColor; }
+.view-icon-button { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.view-icon-button .ui-icon { width: 20px; height: 20px; }
+.favorite .ui-icon { width: 1.15em; height: 1.15em; }

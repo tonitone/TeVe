@@ -53,7 +53,9 @@
 }
 
 .programme-scroll-timeline {
-  overflow-x: auto;
+  overflow: auto;
+  max-block-size: 80vh;
+  max-block-size: 80dvh;
   overscroll-behavior-inline: contain;
   scroll-padding-inline-start: clamp(5.5rem, 19vw, 11rem);
 }
@@ -82,15 +84,27 @@
   min-height: 4.25rem;
   background: repeating-linear-gradient(to right, var(--bs-border-color) 0 1px, transparent 1px 120px);
 }
+.timeline-row:first-child {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 4;
+  background: var(--bs-bg-1, Canvas);
+}
+.timeline-row:first-child .timeline-channel { z-index: 2; }
 .timeline-scale { min-height: 3.25rem; }
 .timeline-tick {
   position: absolute;
   display: grid;
+  align-content: center;
+  inset-block: 0;
   padding: .25rem;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.timeline-tick-day { border-inline-start: 2px solid currentColor; }
+.timeline-tick-day { border-inline-start: 2px solid currentColor; align-content: start; }
+.timeline-tick-day > span { line-height: 2.75rem; }
+.timeline-tick-day > strong { position: absolute; inset-block-end: 0; inset-inline-start: .25rem; }
+.timeline-day { line-height: 1.5; }
 .timeline-tick-day strong, .timeline-day { font-size: .8125rem; }
 .timeline-slot {
   position: absolute;

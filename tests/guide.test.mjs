@@ -58,3 +58,10 @@ test('DFB-Pokal is recognized even with generic Sport category', () => {
   assert.equal(isMensFootball('Handball', '', '', ['Sport']), false);
   assert.equal(isMensFootball('Fußball: DFB-Pokal', '', '', ['Fußball']), true);
 });
+
+test('XMLTV ZDF generic Sport DFB-Pokal retains channel number and football flag', async () => {
+  const xml = '<tv><channel id="ZDF.de@SD"><display-name>ZDF</display-name></channel><programme start="20261202174000 +0100" stop="20261202184500 +0100" channel="ZDF.de@SD"><title>DFB-Pokal, Achtelfinale</title><category>Sport</category></programme></tv>';
+  const guide = await parseGuide(new Response(xml).body, Date.parse('2026-12-02T17:43:00Z'), index);
+  assert.equal(guide.channels[0].number, 2);
+  assert.equal(guide.channels[0].entries[0].mensFootball, true);
+});

@@ -87,3 +87,10 @@ test('guide retains Sky and mapped pay-TV channels with explicit classification'
   assert.equal(guide.channels.find(c => c.id === 'SYFY.de@SD').payTv, true);
   assert.equal(guide.channels.some(c => c.id === 'unknown'), false);
 });
+
+test('MagentaTV Sky numbers match normalized feed names and sort numerically', async () => {
+  const channels = [[825, 'Sky Sport 5 HD'], [822, 'Sky Sport 2'], [824, 'HD Sky Sport 4'], [823, 'Sky Sport 3'], [812, 'Sky Sport Bundesliga 2'], [807, 'Sky Sport Tennis']];
+  const xml = channels.map(([number, name]) => '<channel id="test-' + number + '"><display-name>' + name + '</display-name></channel>').join('');
+  const guide = await parseGuide(new Response(inputs.replace('</tv>', xml + '</tv>')).body, time, index);
+  assert.deepEqual(guide.channels.filter(c => c.payTv).map(c => c.number), [807, 812, 822, 823, 824, 825]);
+});

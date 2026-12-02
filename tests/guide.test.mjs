@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { epgTime, parseGuide, downloadGuide } from '../src/server/guide.mjs';
+import { epgTime, parseGuide, downloadGuide, isMensFootball } from '../src/server/guide.mjs';
 import { gzipSync } from 'node:zlib';
 
 const inputs = `<?xml version="1.0" encoding="UTF-8"?><tv>
@@ -49,4 +49,12 @@ test('the compressed provider response is decoded and expired feeds are rejected
   const feed = () => new Response(gzipSync(inputs), { headers: { 'Content-Type': 'application/gzip' } });
   assert.equal((await downloadGuide(index, feed, time)).channels.length, 1);
   await assert.rejects(downloadGuide(index, feed, time + 48 * 3600000), /keine aktuellen Sendungen/);
+});
+
+test('DFB-Pokal is recognized even with generic Sport category', () => {
+  assert.equal(isMensFootball('DFB-Pokal, Achtelfinale', '', '', ['Sport']), true);
+  assert.equal(isMensFootball('DFB-Pokal der Frauen', '', '', ['Sport']), false);
+  assert.equal(isMensFootball('DFB-Pokal Highlights', '', '', ['Sport']), false);
+  assert.equal(isMensFootball('Handball', '', '', ['Sport']), false);
+  assert.equal(isMensFootball('Fußball: DFB-Pokal', '', '', ['Fußball']), true);
 });

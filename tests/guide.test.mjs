@@ -54,7 +54,7 @@ test('the compressed provider response is decoded and expired feeds are rejected
 test('DFB-Pokal is recognized even with generic Sport category', () => {
   assert.equal(isMensFootball('DFB-Pokal, Achtelfinale', '', '', ['Sport']), true);
   assert.equal(isMensFootball('DFB-Pokal der Frauen', '', '', ['Sport']), false);
-  assert.equal(isMensFootball('DFB-Pokal Highlights', '', '', ['Sport']), false);
+  assert.equal(isMensFootball('DFB-Pokal Highlights', '', '', ['Sport']), true);
   assert.equal(isMensFootball('Handball', '', '', ['Sport']), false);
   assert.equal(isMensFootball('Fußball: DFB-Pokal', '', '', ['Fußball']), true);
 });
@@ -64,4 +64,17 @@ test('XMLTV ZDF generic Sport DFB-Pokal retains channel number and football flag
   const guide = await parseGuide(new Response(xml).body, Date.parse('2026-12-02T17:43:00Z'), index);
   assert.equal(guide.channels[0].number, 2);
   assert.equal(guide.channels[0].entries[0].mensFootball, true);
+});
+
+test('Sport filter matches requested title keywords without genre restrictions', () => {
+  for (const title of ['Sportschau', 'Sportschau live', 'DFB Pokal', 'DFB-Pokal, Achtelfinale', '2. Bundesliga', 'Champions League', 'Fußball', 'FUSSBALL', 'Fußball-Magazin']) {
+    assert.equal(isMensFootball(title), true, title);
+  }
+  assert.equal(isMensFootball('Live', 'DFB-Pokal'), true);
+  for (const title of ['Frauenfußball', 'Frauen-Bundesliga', 'DFB Pokal der Frauen', 'Champions League der Damen', "Women's Champions League", 'Handball', 'Tennis']) {
+    assert.equal(isMensFootball(title), false, title);
+  }
+  assert.equal(isMensFootball('Sportschau', 'Frauen-Bundesliga'), false);
+  assert.equal(isMensFootball('Fußball', '', 'DFB-Pokal der Frauen'), false);
+  assert.equal(isMensFootball('Nachrichten', '', 'Bundesliga'), false);
 });

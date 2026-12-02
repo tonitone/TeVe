@@ -92,16 +92,11 @@ function matchRating(program, index) {
   return { ...program, rating: ratedScore, ratingType: ratedType, imdbId: ratedId };
 }
 
-export function isMensFootball(title, subtitle, description, genres) {
-  const heading = title + ' ' + subtitle;
-  const text = heading + ' ' + description;
-  if (/frauen|damen|womens?|women’s|mädchen|junior|jugend|\bu[ -]?(?:1[5-9]|2[013])\b/i.test(text)) return false;
-  if (/\b(?:highlights?|kompakt|magazin|talk|pressekonferenz|torparade|doku|90in30|weekly|review|rewind|box2box|stories|spieltag komplett|goal of the season)|alle spiele|club 100|1 to 11\b|^Es folgt:/i.test(heading)) return false;
-  if (!genres.some(genre => /fußball|football|soccer/i.test(genre)) && !/fußball|football|soccer|\bdfb-pokal\b/i.test(heading)) return false;
-  if (!/\s(?:[-–—]|gegen|vs\.?)\s/i.test(heading) &&
-      !/^(?:live[ :]+)?(?:fußball[: ]+)?(?:premier league|2\. bundesliga|3\. liga|bundesliga|dfb-pokal|uefa champions league)(?:[\s,:–—-]|$)/i.test(title)) return false;
-  return /\b(?:herren|männer|premier league|serie a|la liga|ligue 1|2\. bundesliga|3\. liga|dfb-pokal|uefa champions league|conmebol libertadores)\b/i.test(text) ||
-    /\b(?:sky sport bundesliga|fußball[- :]+bundesliga)\b/i.test(text);
+export function isMensFootball(title, subtitle = '', description = '') {
+  const heading = keyTitle(title + ' ' + subtitle);
+  const text = keyTitle(title + ' ' + subtitle + ' ' + description);
+  if (/frauen|damen|womens?|women s|madchen/i.test(text)) return false;
+  return /sportschau|dfb\s*pokal|bundesliga|champions\s+league|fussball/i.test(heading);
 }
 
 function readProgram(header, xml, index) {
@@ -116,7 +111,7 @@ function readProgram(header, xml, index) {
   const subtitle = select(xml, 'sub-title');
   const description = select(xml, 'desc');
   return matchRating({
-    title, subtitle, description, mensFootball: isMensFootball(title, subtitle, description, genres),
+    title, subtitle, description, mensFootball: isMensFootball(title, subtitle, description),
     start: epgTime(attribute(header, 'start')), end: epgTime(attribute(header, 'stop')),
     genre, year: Number(select(xml, 'date').slice(0, 4)) || null,
     episode: episodeKey ? `S${Number(episodeKey[1])}E${Number(episodeKey[2])}` : '',

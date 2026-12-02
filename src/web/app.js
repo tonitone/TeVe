@@ -178,12 +178,6 @@ function showTable(rows, now, live = true) {
     if (label === 'IMDb') {
       th.className = 'programme-table-brand';
       if (settings.sort === 'rating') th.setAttribute('aria-sort', 'descending');
-      const icon = element('img');
-      icon.src = '/teve.svg';
-      icon.alt = '';
-      icon.width = 23;
-      icon.height = 23;
-      th.append(icon);
     }
     head.append(th);
   }

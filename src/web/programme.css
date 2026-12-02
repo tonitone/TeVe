@@ -44,7 +44,6 @@
 .programme-cards > [class*="col-"] { min-width: 0; }
 .programme-cards .card { min-width: 0; height: auto !important; }
 .table-wrap th.programme-table-brand { text-align: right; white-space: nowrap; }
-.programme-table-brand img { margin-inline-start: .5rem; vertical-align: middle; }
 
 @media (max-width: 575.98px) {
   .programme-sort { margin-inline-start: 0; }

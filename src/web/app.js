@@ -96,9 +96,23 @@ function image(program, channel, eager = false) {
   return frame;
 }
 
+function uiIcon(name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'ui-icon');
+  svg.setAttribute('width', '16');
+  svg.setAttribute('height', '16');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  use.setAttribute('href', '/icons.svg#' + name);
+  svg.append(use);
+  return svg;
+}
+
 function favoriteButton(channel) {
   const chosen = settings.favorites.includes(channel.id);
-  const button = element('button', 'btn btn-text favorite', chosen ? '★' : '☆');
+  const button = element('button', 'btn btn-text favorite');
+  button.append(uiIcon(chosen ? 'star-fill' : 'star'));
   button.type = 'button';
   button.dataset.favorite = channel.id;
   button.setAttribute('aria-label', channel.name + ' als Favorit');
@@ -414,7 +428,7 @@ function tick(now) {
 function applyAppearance() {
   const root = document.documentElement;
   root.dataset.bsTheme = settings.mode === 'system' ? (systemMode.matches ? 'dark' : 'light') : settings.mode;
-  $('theme-icon').textContent = { light: '☀', dark: '☾', system: '◐' }[settings.mode];
+  $('theme-icon').setAttribute('href', '/icons.svg#' + { light: 'sun', dark: 'moon-stars', system: 'circle-half' }[settings.mode]);
   document.querySelector('meta[name="theme-color"]').content = root.dataset.bsTheme === 'dark' ? '#212529' : '#ffffff';
 }
 function syncControls() {

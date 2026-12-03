@@ -453,8 +453,8 @@ function setupProgrammeToolbar() {
 function syncControls() {
   $('sort').value = settings.sort;
   $('programme-time-controls').hidden = settings.view === 'timeline';
-  $('imdb-only').setAttribute('aria-pressed', String(settings.imdbOnly));
-  $('imdb-only').classList.toggle('active', settings.imdbOnly);
+  $('imdb-only').checked = settings.imdbOnly;
+  $('imdb-only').closest('label').querySelector('use').setAttribute('href', settings.imdbOnly ? '/icons.svg#star-fill' : '/icons.svg#star');
   for (const key of ['filter', 'view']) {
     for (const button of document.querySelectorAll('[data-' + key + ']')) {
       const active = button.dataset[key] === settings[key];
@@ -596,8 +596,8 @@ for (const button of document.querySelectorAll('[data-slot]')) {
     render();
   });
 }
-$('imdb-only').addEventListener('click', () => {
-  settings.imdbOnly = !settings.imdbOnly;
+$('imdb-only').addEventListener('change', event => {
+  settings.imdbOnly = event.target.checked;
   limit = 36;
   saveSettings();
   syncControls();

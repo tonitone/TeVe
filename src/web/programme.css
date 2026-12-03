@@ -14,9 +14,23 @@
 .programme-controls-toggle:focus-visible { outline: var(--bs-focus-ring); outline-offset: 2px; }
 .programme-active-view { float: right; }
 .programme-controls[open] .programme-active-view { display: none; }
-.programme-options { display: grid; gap: .375rem; }
-.programme-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .25rem; }
-.programme-display { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.programme-options { display: grid; gap: .5rem; }
+.programme-toolbar {
+  --programme-group-gap: .5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--programme-group-gap);
+}
+.programme-filters { display: flex; flex-wrap: wrap; gap: .25rem; }
+.programme-display {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--programme-group-gap);
+  margin-inline-start: auto;
+}
 .programme-filter {
   display: inline-flex;
   justify-content: center;
@@ -29,14 +43,11 @@
 }
 .programme-filter .ui-icon { inline-size: 1em; block-size: 1em; }
 #imdb-only { padding-inline: .75rem; }
-@media (min-width: 768px) {
-  .programme-options { grid-template-columns: minmax(19rem, 1fr) auto; gap: .75rem; }
-}
 @media (max-width: 359.98px) {
   .programme-filters .ui-icon { display: none; }
   #imdb-only { padding-inline: .375rem; }
 }
-.programme-time-controls { grid-column: 1 / -1; justify-self: start; max-inline-size: 100%; }
+.programme-time-controls { justify-self: start; max-inline-size: 100%; }
 .programme-time-controls > .btn { min-block-size: 2.75rem; }
 .programme-time-controls .active {
   --bs-btn-bg: var(--teve-selected-bg, var(--bs-blue-700));

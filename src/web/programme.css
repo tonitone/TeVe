@@ -159,7 +159,7 @@
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--bs-border-color);
-  border-radius: .3rem;
+  border-radius: var(--teve-slot-radius, .3rem);
   background: var(--bs-bg-2, Canvas);
   color: inherit;
   text-align: start;
@@ -302,4 +302,55 @@ strong.timeline-slot-label { font-weight: var(--bs-font-weight-semibold, 600); }
 [data-teve-theme="pink"] {
   --teve-live-dark: #302535;
   --teve-live-border-dark: #b28ab8;
+}
+
+
+/* Appearance preferences are scoped to the page and applied without rebuilding the programme. */
+.appearance-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-block-size: 2.75rem;
+  cursor: pointer;
+}
+.appearance-switch .switch { flex: none; }
+.appearance-preview {
+  display: grid;
+  padding: .5rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--teve-slot-radius, .3rem);
+  background-color: var(--teve-selected-bg, var(--bs-blue-700));
+  color: var(--teve-selected-fg, var(--bs-white));
+}
+
+[data-teve-square] {
+  --bs-radius-1: 0px;
+  --bs-radius-2: 0px;
+  --bs-radius-3: 0px;
+  --bs-radius-4: 0px;
+  --bs-radius-5: 0px;
+  --bs-radius-6: 0px;
+  --bs-radius-7: 0px;
+  --bs-radius-8: 0px;
+  --bs-radius-9: 0px;
+  --teve-slot-radius: 0px;
+}
+[data-teve-square] .rounded { --bs-rounded-size: 0px; }
+[data-teve-gradients] :is(.appearance-preview, .programme-cards > .card, .timeline-slot) {
+  /* Keep the white overlay subtle over highlighted programme colours. */
+  background-image: linear-gradient(180deg, #ffffff0f, transparent);
+}
+[data-teve-shadows] :is(.appearance-preview, .programme-cards > .card, .table-wrap) {
+  box-shadow: var(--bs-box-shadow-sm);
+}
+[data-teve-compact] .timeline-track { min-height: 4.75rem; }
+[data-teve-compact] :is(.appearance-preview, .timeline-slot-content) { padding: .25rem .5rem; }
+[data-teve-compact] .table-wrap td { padding-block: .35rem; }
+[data-teve-compact] .programme-cards { gap: .5rem; }
+[data-teve-compact] .programme-cards > .card { --bs-card-spacer-y: .5rem; }
+[data-teve-static] :is(.btn, .dialog, .drawer, .check, .switch, .form-control),
+[data-teve-static] :is(.dialog, .drawer)::backdrop,
+[data-teve-static] .switch::before {
+  transition-duration: 0s;
 }

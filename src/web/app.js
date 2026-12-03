@@ -411,6 +411,27 @@ function applyAppearance() {
   $('theme-icon').setAttribute('href', '/icons.svg#' + { light: 'sun', dark: 'moon-stars', system: 'circle-half' }[settings.mode]);
   document.querySelector('meta[name="theme-color"]').content = themeColors[settings.theme][mode];
 }
+function setupProgrammeToolbar() {
+  const panel = $('programme-controls');
+  const toggle = $('programme-controls-toggle');
+  const wideScreen = window.matchMedia('(min-width: 768px)');
+  let compactOpen = panel.open;
+
+  function setLayout(wide) {
+    if (wide) compactOpen = panel.open;
+    const active = document.activeElement;
+    toggle.hidden = wide;
+    panel.open = wide || compactOpen;
+    if (wide && active === toggle) {
+      panel.querySelector('[data-filter].active').focus({ preventScroll: true });
+    } else if (!panel.open && panel.contains(active)) {
+      toggle.focus({ preventScroll: true });
+    }
+  }
+
+  wideScreen.addEventListener('change', event => setLayout(event.matches));
+  setLayout(wideScreen.matches);
+}
 function syncControls() {
   $('sort').value = settings.sort;
   $('programme-time-controls').hidden = settings.view === 'timeline';
@@ -616,6 +637,7 @@ for (const dialog of document.querySelectorAll('dialog')) {
 }
 applyAppearance();
 syncControls();
+setupProgrammeToolbar();
 refresh();
 setInterval(() => {
   if (document.hidden) return;

@@ -32,25 +32,27 @@
         <h1 id="programme-results" class="h2 mb-0">Zeitleiste</h1>
         <p id="clock" class="small fg-2 mb-0"></p>
       </header>
-      <details id="programme-controls" class="programme-controls border rounded bg-1 mb-3" open>
+      <details id="programme-controls" class="programme-controls border rounded bg-1 mb-3">
         <summary id="programme-controls-toggle" class="programme-controls-toggle px-3 py-2 fw-semibold">
           Ansicht &amp; Filter
           <span id="programme-active-view" class="programme-active-view small fg-2">Zeitleiste</span>
         </summary>
-        <div class="programme-options px-2 pb-2">
-          <div class="programme-filters" role="group" aria-label="Sendungskategorie">
-            <button type="button" class="btn btn-outline programme-filter active" data-filter="all" aria-pressed="true"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#list-ul"></use></svg> Alle</button>
-            <button type="button" class="btn btn-outline programme-filter" data-filter="movies" aria-pressed="false"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#film"></use></svg> Filme</button>
-            <button type="button" class="btn btn-outline programme-filter" data-filter="series" aria-pressed="false"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#collection-play"></use></svg> Serien</button>
-            <button type="button" class="btn btn-outline programme-filter" data-filter="sport" aria-pressed="false"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#trophy"></use></svg> Sport</button>
-          </div>
-          <div class="programme-display">
-            <div class="btn-group" role="group" aria-label="Ansicht">
-            <button type="button" class="btn btn-outline view-icon-button" data-view="table" aria-pressed="false" aria-label="Tabelle" title="Tabelle"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#table"></use></svg></button>
-            <button type="button" class="btn btn-outline" data-view="cards" aria-pressed="false" aria-label="Karten" title="Karten"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#grid"></use></svg></button>
-            <button type="button" class="btn btn-outline view-icon-button active" data-view="timeline" aria-pressed="true" aria-label="Zeitleiste" title="Zeitleiste"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#bar-chart-steps"></use></svg></button>
+        <div class="programme-options p-2">
+          <div class="programme-toolbar">
+            <div class="programme-filters" role="group" aria-label="Sendungskategorie">
+              <button type="button" class="btn btn-outline programme-filter active" data-filter="all" aria-pressed="true"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#list-ul"></use></svg> Alle</button>
+              <button type="button" class="btn btn-outline programme-filter" data-filter="movies" aria-pressed="false"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#film"></use></svg> Filme</button>
+              <button type="button" class="btn btn-outline programme-filter" data-filter="series" aria-pressed="false"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#collection-play"></use></svg> Serien</button>
+              <button type="button" class="btn btn-outline programme-filter" data-filter="sport" aria-pressed="false"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#trophy"></use></svg> Sport</button>
             </div>
-            <button id="imdb-only" type="button" class="btn btn-outline programme-filter" aria-pressed="false"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#star-fill"></use></svg> Nur mit IMDb</button>
+            <div class="programme-display">
+              <button id="imdb-only" type="button" class="btn btn-outline programme-filter" aria-pressed="false"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#star-fill"></use></svg> Nur mit IMDb</button>
+              <div class="btn-group" role="group" aria-label="Ansicht">
+                <button type="button" class="btn btn-outline view-icon-button" data-view="table" aria-pressed="false" aria-label="Tabelle" title="Tabelle"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#table"></use></svg></button>
+                <button type="button" class="btn btn-outline" data-view="cards" aria-pressed="false" aria-label="Karten" title="Karten"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#grid"></use></svg></button>
+                <button type="button" class="btn btn-outline view-icon-button active" data-view="timeline" aria-pressed="true" aria-label="Zeitleiste" title="Zeitleiste"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#bar-chart-steps"></use></svg></button>
+              </div>
+            </div>
           </div>
           <div id="programme-time-controls" class="btn-group programme-time-controls" role="group" aria-label="Sendezeit" hidden>
             <button class="btn btn-outline active" type="button" data-slot="now" aria-pressed="true">Jetzt</button>

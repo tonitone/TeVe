@@ -47,7 +47,7 @@ let selectedTime = null;
 let timelineStart;
 const hour = 3600000;
 const halfHour = hour / 2;
-const timelinePosition = duration => duration / 60000 * 4;
+const timelinePosition = duration => duration / 60000 * 5;
 
 function berlinTime(timestamp) {
   const parts = Object.fromEntries(berlinParts.formatToParts(timestamp).map(part => [part.type, Number(part.value)]));

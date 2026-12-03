@@ -14,8 +14,28 @@
 .programme-controls-toggle:focus-visible { outline: var(--bs-focus-ring); outline-offset: 2px; }
 .programme-active-view { float: right; }
 .programme-controls[open] .programme-active-view { display: none; }
-.programme-filters { margin-inline-start: auto; }
-.programme-sort .form-control { inline-size: auto; max-inline-size: 100%; }
+.programme-options { display: grid; gap: .375rem; }
+.programme-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .25rem; }
+.programme-display { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.programme-filter {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: .375rem;
+  min-block-size: 2.75rem;
+  padding-inline: .375rem;
+  font-size: .875rem;
+  white-space: nowrap;
+}
+.programme-filter .ui-icon { inline-size: 1em; block-size: 1em; }
+#imdb-only { padding-inline: .75rem; }
+@media (min-width: 768px) {
+  .programme-options { grid-template-columns: minmax(19rem, 1fr) auto; gap: .75rem; }
+}
+@media (max-width: 359.98px) {
+  .programme-filters .ui-icon { display: none; }
+  #imdb-only { padding-inline: .375rem; }
+}
 .programme-time-controls .active {
   --bs-btn-bg: var(--teve-selected-bg, var(--bs-blue-700));
   --bs-btn-color: var(--teve-selected-fg, var(--bs-white));
@@ -39,11 +59,13 @@
 
 .programme-skip:not(:focus) { position: absolute; clip-path: inset(50%); }
 .programme-skip:focus { position: absolute; z-index: 10; top: .5rem; left: .5rem; }
-.favorite { min-width: 2.75rem; min-height: 2.75rem; }
+.channel-number { font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 .programme-scroll { max-width: 100%; overflow-x: auto; padding-bottom: .5rem; }
 .programme-compact-rating { display: none; }
-.programme-cards > .card { flex: 0 0 min(80vw, 18rem); height: auto !important; }
+.programme-scroll-cards { overflow: visible; }
+.programme-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: .75rem; align-items: start; }
+.programme-cards > .card { min-inline-size: 0; }
 .table-wrap th.programme-table-brand { text-align: right; white-space: nowrap; }
 
 @media (max-width: 767.98px) {
@@ -51,14 +73,7 @@
   .table-wrap .programme-table-brand, .table-wrap .programme-rating { display: none; }
   .table-wrap th, .table-wrap td { padding-inline: .5rem; }
   .table-wrap td { vertical-align: top; }
-  .programme-channel .channel {
-    display: grid !important;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: .25rem !important;
-  }
-  .programme-channel .favorite { justify-self: start; padding-inline: 0; }
-  .programme-channel .channel > span:last-of-type,
-  .programme-channel .programme-image { grid-column: 1 / -1; }
+  .programme-channel .channel { display: grid !important; gap: .25rem !important; }
   .programme-channel .programme-image { width: min(100%, 3.25rem); margin-left: 0; }
   .programme-current { overflow-wrap: anywhere; }
   .programme-compact-rating { display: block; margin-block-start: .25rem; }
@@ -67,7 +82,6 @@
 }
 
 @media (max-width: 575.98px) {
-  .programme-filters { margin-inline-start: 0; }
   .programme-options .btn-group > .btn { padding-inline: .55rem; min-block-size: 2.75rem; }
   .programme-time-controls { display: flex; width: 100%; }
   .programme-time-controls .btn { flex: 1 1 0; min-width: 0; padding-inline: .2rem; }
@@ -165,7 +179,6 @@ strong.timeline-slot-label { font-weight: var(--bs-font-weight-semibold, 600); }
 .ui-icon { display: inline-block; flex: 0 0 auto; vertical-align: -.125em; fill: currentColor; }
 .view-icon-button { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
 .view-icon-button .ui-icon { width: 20px; height: 20px; }
-.favorite .ui-icon { width: 1.15em; height: 1.15em; }
 
 [data-teve-theme="pink"] {
   --bs-bg-body: light-dark(#fff7fb, #21121d);

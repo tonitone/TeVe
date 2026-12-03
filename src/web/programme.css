@@ -36,6 +36,8 @@
   .programme-filters .ui-icon { display: none; }
   #imdb-only { padding-inline: .375rem; }
 }
+.programme-time-controls { grid-column: 1 / -1; justify-self: start; max-inline-size: 100%; }
+.programme-time-controls > .btn { min-block-size: 2.75rem; }
 .programme-time-controls .active {
   --bs-btn-bg: var(--teve-selected-bg, var(--bs-blue-700));
   --bs-btn-color: var(--teve-selected-fg, var(--bs-white));
@@ -83,7 +85,7 @@
 
 @media (max-width: 575.98px) {
   .programme-options .btn-group > .btn { padding-inline: .55rem; min-block-size: 2.75rem; }
-  .programme-time-controls { display: flex; width: 100%; }
+  .programme-time-controls { width: 100%; }
   .programme-time-controls .btn { flex: 1 1 0; min-width: 0; padding-inline: .2rem; }
 }
 
@@ -101,10 +103,11 @@
   position: sticky;
   inset-block-start: 0;
   z-index: 3;
-  overflow: hidden;
+  border-bottom: 1px solid var(--bs-border-color);
   background: var(--bs-bg-1, Canvas);
 }
-.timeline-header .timeline-row { width: max-content; }
+.timeline-header:not([hidden]) { display: flex; }
+.timeline-axis { display: flex; flex: 1; min-inline-size: 0; overflow: hidden; }
 .timeline-row { display: flex; border-bottom: 1px solid var(--bs-border-color); }
 .timeline-channel {
   position: sticky;
@@ -125,7 +128,7 @@
   min-height: 5.75rem;
   background: repeating-linear-gradient(to right, var(--bs-border-color) 0 1px, transparent 1px 120px);
 }
-.timeline-scale { min-height: 3.25rem; }
+.timeline-scale { flex: 0 0 var(--timeline-width); min-height: 3.25rem; }
 .timeline-tick {
   position: absolute;
   display: grid;
@@ -136,7 +139,8 @@
 .timeline-tick-day { border-inline-start: 2px solid currentColor; }
 .timeline-tick-day strong { font-size: .8125rem; }
 .timeline-day, .timeline-tick > span { font-size: .875rem; line-height: 1.375rem; }
-.timeline-day { align-items: start; white-space: nowrap; }
+.timeline-day { align-content: start; justify-items: start; white-space: nowrap; }
+.timeline-day > .btn { min-block-size: 2.75rem; padding-inline: .5rem; font-size: .875rem; }
 .timeline-slot {
   position: absolute;
   inset-block: .2rem;

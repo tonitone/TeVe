@@ -99,20 +99,35 @@
     <form method="dialog" class="dialog-header d-flex justify-content-between align-items-center"><h2 class="h5 mb-0" id="theme-heading">Erscheinungsbild</h2><button class="btn-close" aria-label="Schließen"></button></form>
     <div class="dialog-body" id="theme-options">
       <fieldset class="mb-3">
-        <legend>Modus</legend>
-        <div class="d-flex flex-wrap gap-4">
-          <label><input class="check" type="radio" name="mode" value="system"> System</label>
-          <label><input class="check" type="radio" name="mode" value="light"> Hell</label>
-          <label><input class="check" type="radio" name="mode" value="dark"> Dunkel</label>
+        <legend class="h6">Helligkeit</legend>
+        <div class="btn-group">
+          <label class="btn btn-outline btn-check"><input type="radio" name="mode" value="system"> System</label>
+          <label class="btn btn-outline btn-check"><input type="radio" name="mode" value="light"> Hell</label>
+          <label class="btn btn-outline btn-check"><input type="radio" name="mode" value="dark"> Dunkel</label>
         </div>
       </fieldset>
-      <fieldset>
-        <legend>Theme</legend>
-        <div class="d-flex flex-wrap gap-4">
-          <label><input class="check" type="radio" name="theme" value="standard"> Standard</label>
-          <label><input class="check" type="radio" name="theme" value="pink"> Beerenpink</label>
+      <fieldset class="mb-3">
+        <legend class="h6">Farbthema</legend>
+        <div class="btn-group">
+          <label class="btn btn-outline btn-check"><input type="radio" name="theme" value="standard"> Standard</label>
+          <label class="btn btn-outline btn-check"><input type="radio" name="theme" value="pink"> Beerenpink</label>
         </div>
       </fieldset>
+      <fieldset class="mb-3">
+        <legend class="h6">Programm</legend>
+        <label class="appearance-switch"><span>Abgerundete Ecken</span><span class="switch"><input type="checkbox" role="switch" name="rounded"></span></label>
+        <label class="appearance-switch"><span>Farbverläufe</span><span class="switch"><input type="checkbox" role="switch" name="gradients"></span></label>
+        <label class="appearance-switch"><span>Schatten für Karten und Tabelle</span><span class="switch"><input type="checkbox" role="switch" name="shadows"></span></label>
+        <label class="appearance-switch"><span>Kompakte Darstellung</span><span class="switch"><input type="checkbox" role="switch" name="compact"></span></label>
+      </fieldset>
+      <fieldset class="mb-3">
+        <legend class="h6">Bewegung</legend>
+        <label class="appearance-switch"><span>Übergänge der Oberfläche</span><span class="switch"><input type="checkbox" role="switch" name="transitions"></span></label>
+        <label class="appearance-switch"><span>Sanfter Sprung zur aktuellen Uhrzeit</span><span class="switch"><input type="checkbox" role="switch" name="smoothJump"></span></label>
+        <p class="small fg-2 mb-0">Wenn dein Gerät weniger Bewegung anfordert, hat diese Einstellung Vorrang.</p>
+      </fieldset>
+      <p class="small fg-2 mb-2">Vorschau</p>
+      <div class="appearance-preview"><span class="small">20:15 Uhr</span><strong>Abendprogramm</strong></div>
     </div>
     <form method="dialog" class="dialog-footer d-flex justify-content-end"><button class="btn btn-solid">Fertig</button></form>
   </dialog>

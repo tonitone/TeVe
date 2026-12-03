@@ -13,7 +13,16 @@ const scoreFormat = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, m
 const modes = ['system', 'light', 'dark'];
 const themes = ['standard', 'pink'];
 const systemMode = window.matchMedia('(prefers-color-scheme: dark)');
-const defaults = { view: 'timeline', mode: 'system', theme: 'standard', filter: 'all', sort: 'channel', imdbOnly: false, showPayTv: false };
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const appearanceSwitches = {
+  rounded: true,
+  gradients: false,
+  shadows: false,
+  compact: false,
+  transitions: true,
+  smoothJump: false,
+};
+const defaults = { ...appearanceSwitches, view: 'timeline', mode: 'system', theme: 'standard', filter: 'all', sort: 'channel', imdbOnly: false, showPayTv: false };
 const storageKey = 'TeVe-preferences-v1';
 
 function getSettings() {
@@ -21,7 +30,11 @@ function getSettings() {
     const stored = localStorage.getItem(storageKey) ?? localStorage.getItem('fernsehblick-preferences-v1');
     const value = JSON.parse(stored) || {};
     const wasPink = value.mode === 'pink' || value.theme === 'pink';
+    const appearance = Object.fromEntries(Object.entries(appearanceSwitches).map(([name, fallback]) => [
+      name, typeof value[name] === 'boolean' ? value[name] : fallback,
+    ]));
     return {
+      ...appearance,
       view: ['table', 'cards', 'timeline'].includes(value.view) ? value.view : defaults.view,
       mode: modes.includes(value.mode) ? value.mode : modes.includes(value.theme) ? value.theme : wasPink ? 'light' : defaults.mode,
       theme: wasPink ? 'pink' : defaults.theme,
@@ -408,6 +421,11 @@ function applyAppearance() {
   };
   root.dataset.bsTheme = mode;
   root.dataset.teveTheme = settings.theme;
+  root.toggleAttribute('data-teve-square', !settings.rounded);
+  root.toggleAttribute('data-teve-gradients', settings.gradients);
+  root.toggleAttribute('data-teve-shadows', settings.shadows);
+  root.toggleAttribute('data-teve-compact', settings.compact);
+  root.toggleAttribute('data-teve-static', !settings.transitions);
   $('theme-icon').setAttribute('href', '/icons.svg#' + { light: 'sun', dark: 'moon-stars', system: 'circle-half' }[settings.mode]);
   document.querySelector('meta[name="theme-color"]').content = themeColors[settings.theme][mode];
 }
@@ -549,7 +567,10 @@ $('program').addEventListener('scroll', event => {
   if (board?.classList.contains('programme-timeline')) syncTimelineScroll(board, container.scrollLeft);
 }, { passive: true });
 $('timeline-now-button').addEventListener('click', () => {
-  $('program').scrollLeft = timelineNowOffset(Date.now());
+  $('program').scrollTo({
+    left: timelineNowOffset(Date.now()),
+    behavior: settings.smoothJump && !reducedMotion.matches ? 'smooth' : 'instant',
+  });
 });
 
 $('program').addEventListener('click', event => {
@@ -603,13 +624,14 @@ $('show-pay-tv').addEventListener('change', event => {
 });
 $('choose-theme').addEventListener('click', () => {
   for (const input of $('theme-options').querySelectorAll('input')) {
-    input.checked = input.value === settings[input.name];
+    input.checked = input.type === 'checkbox' ? settings[input.name] : input.value === settings[input.name];
   }
   $('theme-dialog').showModal();
 });
 $('theme-options').addEventListener('change', event => {
-  const { name, value } = event.target;
-  if (name === 'mode' && modes.includes(value)) settings.mode = value;
+  const { name, value, checked } = event.target;
+  if (Object.hasOwn(appearanceSwitches, name)) settings[name] = checked;
+  else if (name === 'mode' && modes.includes(value)) settings.mode = value;
   else if (name === 'theme' && themes.includes(value)) settings.theme = value;
   else return;
   saveSettings();

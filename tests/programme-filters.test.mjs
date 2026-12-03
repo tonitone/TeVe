@@ -6,7 +6,7 @@ const at = 150;
 const film = { title: 'Film', genre: 'Film', start: 100, end: 200, rating: 7.4 };
 const upcomingSeries = { title: 'Serie', genre: 'Krimi', episode: 'S1E2', start: 200, end: 300 };
 const news = { title: 'Nachrichten', genre: 'Nachrichten', start: 300, end: 400 };
-const ratedDocumentary = { title: 'Dokumentation', genre: 'Doku', start: 100, end: 200, rating: 8 };
+const ratedDocumentary = { title: 'Dokumentation', genre: 'Doku', episode: 'S1E1243', start: 100, end: 200, rating: 8, ratingType: 'Folge' };
 const sport = { title: 'DFB-Pokal', genre: 'Sport', mensFootball: true, start: 100, end: 200 };
 const channel = (id, entries, payTv = false) => ({ id, name: id, entries, payTv });
 const channels = [
@@ -37,4 +37,16 @@ test('sport retains the existing football rules and Pay-TV preference', () => {
   const sportSettings = { ...settings, filter: 'sport' };
   assert.deepEqual(getProgrammeRows(channels, sportSettings, at, false).map(row => row.channel.id), ['Das Erste']);
   assert.deepEqual(getProgrammeRows(channels, { ...sportSettings, showPayTv: true }, at, false).map(row => row.channel.id), ['Das Erste', 'Sky']);
+});
+
+test('editorial formats and year-based feed episode tags do not imply a television series', () => {
+  const programmes = [
+    { ...film, genre: 'Unterhaltung', episode: 'S9E10', ratingType: 'Serie' },
+    { ...film, genre: 'Kochen', episode: 'S1E5' },
+    { ...film, genre: 'Krimi', episode: 'S2016E22' },
+    { ...film, genre: 'Krimi', episode: 'S3E13', ratingType: 'Folge' },
+  ];
+  const candidates = programmes.map((entry, i) => channel(String(i), [entry]));
+  const rows = getProgrammeRows(candidates, { ...settings, filter: 'series' }, at, false);
+  assert.deepEqual(rows.map(row => row.channel.id), ['3']);
 });

@@ -43,10 +43,8 @@ let lastAttempt = 0;
 let limit = 36;
 let renderedKey = '';
 let visiblePrograms = new Map();
-let selectedSlot = 'now';
 let selectedTime = null;
 let timelineStart;
-let jumpToTimelineTime = true;
 const hour = 3600000;
 const halfHour = hour / 2;
 const timelinePosition = duration => duration / 60000 * 4;
@@ -261,7 +259,7 @@ function showCards(rows, live = true) {
   return wrapper;
 }
 
-function showTimeline(rows, updated, heading) {
+function showTimeline(rows, updated) {
   // Bound the visible axis even when a feed entry spans an implausibly long period.
   const windowStart = updated - 6 * hour;
   const windowEnd = updated + 26 * hour;
@@ -276,15 +274,13 @@ function showTimeline(rows, updated, heading) {
   }
   if (!Number.isFinite(first)) return element('p', 'p-3', 'Keine Programmdaten verfügbar.');
 
-  const previousStart = timelineStart;
   timelineStart = Math.floor(first / halfHour) * halfHour;
   const end = Math.ceil(last / halfHour) * halfHour;
   const board = element('div', 'programme-timeline');
   const width = timelinePosition(end - timelineStart) + 'px';
   board.style.setProperty('--timeline-width', width);
-  heading.style.setProperty('--timeline-width', width);
-  const header = element('div', 'timeline-row');
   const scale = element('div', 'timeline-track timeline-scale');
+  scale.style.setProperty('--timeline-width', width);
   let previousDay = timelineDate.format(timelineStart);
   for (let instant = timelineStart; instant < end; instant += halfHour) {
     const day = timelineDate.format(instant);
@@ -298,8 +294,7 @@ function showTimeline(rows, updated, heading) {
     }
     scale.append(label);
   }
-  header.append(element('div', 'timeline-channel timeline-day fw-semibold'), scale);
-  heading.replaceChildren(header);
+  $('timeline-axis').replaceChildren(scale);
 
   for (const { channel, entries } of rows) {
     const row = element('div', 'timeline-row');
@@ -336,18 +331,19 @@ function showTimeline(rows, updated, heading) {
     board.append(row);
   }
   board.append(element('div', 'timeline-now'));
-  if (!jumpToTimelineTime && previousStart !== undefined) {
-    board.dataset.scrollOffset = timelinePosition(previousStart - timelineStart);
-  }
   return board;
+}
+
+function timelineNowOffset(now) {
+  const context = Math.min(timelinePosition(halfHour), $('timeline-axis').clientWidth / 4);
+  return timelinePosition(now - timelineStart) - context;
 }
 
 function syncTimelineScroll(board, scrollLeft) {
   const offset = Math.max(0, scrollLeft);
   board.style.setProperty('--timeline-scroll-offset', offset + 'px');
-  const heading = $('timeline-header');
-  heading.scrollLeft = offset;
-  const day = heading.querySelector('.timeline-day');
+  $('timeline-axis').scrollLeft = offset;
+  const day = $('timeline-date');
   const label = timelineDate.format(timelineStart + offset / timelinePosition(1));
   if (day.textContent !== label) day.textContent = label;
 }
@@ -417,6 +413,7 @@ function applyAppearance() {
 }
 function syncControls() {
   $('sort').value = settings.sort;
+  $('programme-time-controls').hidden = settings.view === 'timeline';
   $('imdb-only').setAttribute('aria-pressed', String(settings.imdbOnly));
   $('imdb-only').classList.toggle('active', settings.imdbOnly);
   for (const key of ['filter', 'view']) {
@@ -430,10 +427,10 @@ function syncControls() {
 }
 function render(now = Date.now()) {
   const channels = guide?.channels || [];
-  const live = selectedTime === null;
-  const at = selectedTime ?? now;
   const timeline = settings.view === 'timeline';
-  const heading = live ? 'Jetzt im TV' : date.format(at) + ' · ' + time.format(at) + ' Uhr';
+  const live = timeline || selectedTime === null;
+  const at = live ? now : selectedTime;
+  const heading = timeline ? 'Zeitleiste' : live ? 'Jetzt im TV' : date.format(at) + ' · ' + time.format(at) + ' Uhr';
   if ($('programme-results').textContent !== heading) $('programme-results').textContent = heading;
   const rows = getProgrammeRows(channels, settings, at, timeline);
   if (settings.sort === 'rating') {
@@ -454,7 +451,7 @@ function render(now = Date.now()) {
   const note = $('message');
   if (note.textContent !== message) note.replaceChildren(...(message ? [element('div', 'alert', message)] : []));
   const slice = rows.slice(0, limit);
-  const signature = JSON.stringify([settings.view, settings.sort, settings.filter, settings.imdbOnly, settings.showPayTv, guide?.updated, selectedTime,
+  const signature = JSON.stringify([settings.view, settings.sort, settings.filter, settings.imdbOnly, settings.showPayTv, guide?.updated, live ? null : selectedTime,
     slice.map(({ channel, entries, program }) => timeline ? channel.id : [channel.id, program?.start,
       program ? null : entries.find(entry => entry.start >= at)?.start])]);
   if (renderedKey !== signature) {
@@ -462,9 +459,10 @@ function render(now = Date.now()) {
     visiblePrograms = new Map(slice.filter(row => row.program).map(row => [row.channel.id, row]));
     const container = $('program');
     const timelineHeading = $('timeline-header');
+    const previousStart = timelineHeading.hidden ? null : timelineStart;
     const scrollLeft = container.scrollLeft;
     const view = slice.length
-      ? timeline ? showTimeline(slice, guide.updated, timelineHeading) : settings.view === 'cards' ? showCards(slice, live) : showTable(slice, at, live)
+      ? timeline ? showTimeline(slice, guide.updated) : settings.view === 'cards' ? showCards(slice, live) : showTable(slice, at, live)
       : null;
     container.classList.toggle('programme-scroll-table', settings.view === 'table');
     container.classList.toggle('programme-scroll-cards', settings.view === 'cards');
@@ -472,13 +470,10 @@ function render(now = Date.now()) {
     container.replaceChildren(...(view ? [view] : []));
     timelineHeading.hidden = !view?.classList.contains('programme-timeline');
     if (!timelineHeading.hidden) {
-      container.scrollLeft = jumpToTimelineTime
-        ? timelinePosition(at - timelineStart - (live ? halfHour : 0))
-        : scrollLeft + Number(view.dataset.scrollOffset || 0);
+      container.scrollLeft = previousStart === null ? timelineNowOffset(now) : scrollLeft + timelinePosition(previousStart - timelineStart);
       syncTimelineScroll(view, container.scrollLeft);
-      jumpToTimelineTime = false;
     } else {
-      timelineHeading.replaceChildren();
+      $('timeline-axis').replaceChildren();
     }
   }
   $('show-more').hidden = rows.length <= limit;
@@ -513,7 +508,6 @@ async function refresh() {
 for (const key of ['view', 'filter']) {
   for (const button of document.querySelectorAll('[data-' + key + ']')) {
     button.addEventListener('click', () => {
-      if (key === 'view' && settings.view !== button.dataset.view) jumpToTimelineTime = true;
       settings[key] = button.dataset[key];
       if (key === 'filter') limit = 36;
       saveSettings();
@@ -533,6 +527,9 @@ $('program').addEventListener('scroll', event => {
   const board = container.firstElementChild;
   if (board?.classList.contains('programme-timeline')) syncTimelineScroll(board, container.scrollLeft);
 }, { passive: true });
+$('timeline-now-button').addEventListener('click', () => {
+  $('program').scrollLeft = timelineNowOffset(Date.now());
+});
 
 $('program').addEventListener('click', event => {
   const control = event.target.closest('button, a');
@@ -546,9 +543,7 @@ $('program').addEventListener('click', event => {
 });
 for (const button of document.querySelectorAll('[data-slot]')) {
   button.addEventListener('click', () => {
-    selectedSlot = button.dataset.slot;
-    jumpToTimelineTime = true;
-    if (settings.view === 'timeline') renderedKey = '';
+    const selectedSlot = button.dataset.slot;
     selectedTime = selectedSlot === 'now' ? null : nextSlot(selectedSlot, Date.now());
     limit = 36;
     for (const control of document.querySelectorAll('[data-slot]')) {

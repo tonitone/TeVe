@@ -1,13 +1,16 @@
 export const programmeFilters = ['all', 'movies', 'series', 'sport'];
 
+const nonSeriesGenre = /^(?:doku(?:mentation)?|reportage|magazin|nachrichten|sport|kochen|kochshow|unterhaltung|show|quiz|talk(?:show)?|reality|infotainment)(?:$|[\s/-])/i;
+
 function matchesProgramme(program, filter, imdbOnly) {
   if (imdbOnly && !Number.isFinite(program.rating)) return false;
   if (filter === 'sport') return program.mensFootball === true;
   const film = program.genre === 'Film' || program.ratingType === 'Film';
   if (filter === 'movies') return film;
   if (filter === 'series') {
-    return !film && (program.genre === 'Serie' || program.ratingType === 'Serie' || program.ratingType === 'Folge' ||
-      (Boolean(program.episode) && program.genre !== 'Sport' && !program.mensFootball));
+    if (film || program.mensFootball || nonSeriesGenre.test(program.genre)) return false;
+    return program.genre === 'Serie' || program.ratingType === 'Serie' || program.ratingType === 'Folge' ||
+      /^S\d{1,2}E\d+$/i.test(program.episode);
   }
   return true;
 }

@@ -81,12 +81,12 @@
       <span>Information courtesy of <a href="https://www.imdb.com">IMDb</a>. Used with permission.</span>
     </footer>
   </main>
-  <dialog class="dialog dialog-scrollable dialog-instant" id="channel-dialog" aria-labelledby="channel-heading">
+  <dialog closedby="any" class="dialog dialog-scrollable dialog-instant" id="channel-dialog" aria-labelledby="channel-heading">
     <form method="dialog" class="dialog-header d-flex justify-content-between align-items-center"><h2 id="channel-heading" class="h5 mb-0">Sender</h2><button class="btn-close" aria-label="Schließen"></button></form>
     <div class="dialog-body"><input id="channel-search" aria-label="Sender suchen" autofocus class="form-control mb-3" type="search" placeholder="Sender suchen"><ul id="channel-list" class="list-unstyled mb-0"></ul></div>
     <form method="dialog" class="dialog-footer d-flex justify-content-end"><button class="btn btn-solid">Fertig</button></form>
   </dialog>
-  <dialog class="drawer drawer-end" id="settings-dialog" aria-labelledby="settings-heading">
+  <dialog closedby="any" class="drawer drawer-end" id="settings-dialog" aria-labelledby="settings-heading">
     <form method="dialog" class="drawer-header d-flex justify-content-between align-items-center"><h2 id="settings-heading" class="h5 mb-0">Einstellungen</h2><button class="btn-close" aria-label="Schließen"></button></form>
     <div class="drawer-body">
       <label for="sort" class="fw-semibold">Sortierung</label>
@@ -95,7 +95,7 @@
     </div>
     <form method="dialog" class="drawer-footer d-flex justify-content-end"><button class="btn btn-solid">Fertig</button></form>
   </dialog>
-  <dialog class="dialog dialog-scrollable dialog-instant" id="theme-dialog" aria-labelledby="theme-heading">
+  <dialog closedby="any" class="dialog dialog-scrollable dialog-instant" id="theme-dialog" aria-labelledby="theme-heading">
     <form method="dialog" class="dialog-header d-flex justify-content-between align-items-center"><h2 class="h5 mb-0" id="theme-heading">Erscheinungsbild</h2><button class="btn-close" aria-label="Schließen"></button></form>
     <div class="dialog-body" id="theme-options">
       <fieldset class="mb-3">
@@ -116,7 +116,7 @@
     </div>
     <form method="dialog" class="dialog-footer d-flex justify-content-end"><button class="btn btn-solid">Fertig</button></form>
   </dialog>
-  <dialog class="dialog dialog-scrollable dialog-instant" id="detail-dialog" aria-labelledby="detail-heading">
+  <dialog closedby="any" class="dialog dialog-scrollable dialog-instant" id="detail-dialog" aria-labelledby="detail-heading">
     <form method="dialog" class="dialog-header d-flex justify-content-between align-items-center"><h2 id="detail-heading" class="h5 mb-0">Sendungsdetails</h2><button class="btn-close" aria-label="Schließen"></button></form>
     <div id="detail" class="dialog-body"></div>
   </dialog>

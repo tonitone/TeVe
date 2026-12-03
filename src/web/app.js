@@ -618,22 +618,24 @@ $('theme-options').addEventListener('change', event => {
 systemMode.addEventListener('change', () => {
   if (settings.mode === 'system') applyAppearance();
 });
-for (const dialog of document.querySelectorAll('dialog')) {
-  let pressedBackdrop = false;
-  const onBackdrop = event => {
-    if (event.target !== dialog) return false;
-    const bounds = dialog.getBoundingClientRect();
-    return event.clientX < bounds.left || event.clientX >= bounds.right ||
-      event.clientY < bounds.top || event.clientY >= bounds.bottom;
-  };
-  dialog.addEventListener('pointerdown', event => {
-    pressedBackdrop = event.button === 0 && onBackdrop(event);
-  });
-  dialog.addEventListener('pointercancel', () => { pressedBackdrop = false; });
-  dialog.addEventListener('click', event => {
-    if (pressedBackdrop && dialog.open && onBackdrop(event)) dialog.close();
-    pressedBackdrop = false;
-  });
+if (!('closedBy' in HTMLDialogElement.prototype)) {
+  for (const dialog of document.querySelectorAll('dialog[closedby="any"]')) {
+    let pressedBackdrop = false;
+    const onBackdrop = event => {
+      if (event.target !== dialog) return false;
+      const bounds = dialog.getBoundingClientRect();
+      return event.clientX < bounds.left || event.clientX >= bounds.right ||
+        event.clientY < bounds.top || event.clientY >= bounds.bottom;
+    };
+    dialog.addEventListener('pointerdown', event => {
+      pressedBackdrop = event.button === 0 && onBackdrop(event);
+    });
+    dialog.addEventListener('pointercancel', () => { pressedBackdrop = false; });
+    dialog.addEventListener('click', event => {
+      if (pressedBackdrop && dialog.open && onBackdrop(event)) dialog.close();
+      pressedBackdrop = false;
+    });
+  }
 }
 applyAppearance();
 syncControls();

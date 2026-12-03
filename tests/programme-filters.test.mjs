@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { getProgrammeRows } from '../src/web/programme-filters.js';
+
+const at = 150;
+const film = { title: 'Film', genre: 'Film', start: 100, end: 200, rating: 7.4 };
+const upcomingSeries = { title: 'Serie', genre: 'Krimi', episode: 'S1E2', start: 200, end: 300 };
+const news = { title: 'Nachrichten', genre: 'Nachrichten', start: 300, end: 400 };
+const ratedDocumentary = { title: 'Dokumentation', genre: 'Doku', start: 100, end: 200, rating: 8 };
+const sport = { title: 'DFB-Pokal', genre: 'Sport', mensFootball: true, start: 100, end: 200 };
+const channel = (id, entries, payTv = false) => ({ id, name: id, entries, payTv });
+const channels = [
+  channel('ZDF', [film, upcomingSeries, news]), channel('Arte', [ratedDocumentary]),
+  channel('Das Erste', [sport]), channel('KiKA.de@SD', [sport]), channel('Sky', [sport], true),
+];
+
+const settings = { filter: 'all', imdbOnly: false, showPayTv: false };
+
+test('category filters apply both to the current programme and to all slots on the timeline', () => {
+  const movies = getProgrammeRows(channels, { ...settings, filter: 'movies' }, at, false);
+  assert.deepEqual(movies.map(row => row.program.title), ['Film']);
+  assert.deepEqual(movies[0].entries, [film]);
+  assert.deepEqual(getProgrammeRows(channels, { ...settings, filter: 'series' }, at, false), []);
+  const series = getProgrammeRows(channels, { ...settings, filter: 'series' }, at, true);
+  assert.deepEqual(series[0].entries, [upcomingSeries]);
+});
+
+test('IMDb includes any rated programme under All and narrows the selected category', () => {
+  const rated = getProgrammeRows(channels, { ...settings, imdbOnly: true }, at, true);
+  assert.deepEqual(rated.flatMap(row => row.entries.map(entry => entry.title)), ['Film', 'Dokumentation']);
+  const ratedFilms = getProgrammeRows(channels, { ...settings, filter: 'movies', imdbOnly: true }, at, true);
+  assert.deepEqual(ratedFilms.flatMap(row => row.entries.map(entry => entry.title)), ['Film']);
+  assert.deepEqual(getProgrammeRows(channels, { ...settings, filter: 'series', imdbOnly: true }, at, true), []);
+});
+
+test('sport retains the existing football rules and Pay-TV preference', () => {
+  const sportSettings = { ...settings, filter: 'sport' };
+  assert.deepEqual(getProgrammeRows(channels, sportSettings, at, false).map(row => row.channel.id), ['Das Erste']);
+  assert.deepEqual(getProgrammeRows(channels, { ...sportSettings, showPayTv: true }, at, false).map(row => row.channel.id), ['Das Erste', 'Sky']);
+});

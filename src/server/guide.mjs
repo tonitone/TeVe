@@ -80,8 +80,10 @@ function readProgram(header, xml, index) {
   const episode = select(xml.match(/<episode-num\s+system=["']onscreen["'][^>]*>[\s\S]*?<\/episode-num>/i)?.[0] || '', 'episode-num');
   const episodeKey = /S0*(\d+)E0*(\d+)$/i.exec(episode);
   const genres = cats.map(category => category.replace(/^\d+-/, ''));
-  const genre = genres.includes('Spielfilm') ? 'Film' : genres.includes('Serie') ? 'Serie' :
-    genres.includes('Sport') ? 'Sport' : genres[0] || '';
+  const categories = genres.map(keyTitle);
+  const genre = categories.some(category => /^(?:spielfilm|film|fernsehfilm|tv film|kurzfilm)$/.test(category)) ? 'Film' :
+    categories.some(category => /^(?:serie|serien|sitcom|soap|soap opera|telenovela|.+ serie)$/.test(category)) ? 'Serie' :
+      categories.includes('sport') ? 'Sport' : genres[0] || '';
   const subtitle = select(xml, 'sub-title');
   const description = select(xml, 'desc');
   return matchRating({

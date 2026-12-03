@@ -1,3 +1,5 @@
+import { getProgrammeRows, programmeFilters } from './programme-filters.js';
+
 const $ = id => document.getElementById(id);
 const zone = 'Europe/Berlin';
 const berlinParts = new Intl.DateTimeFormat('en-GB', {
@@ -11,7 +13,7 @@ const scoreFormat = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, m
 const modes = ['system', 'light', 'dark'];
 const themes = ['standard', 'pink'];
 const systemMode = window.matchMedia('(prefers-color-scheme: dark)');
-const defaults = { view: 'timeline', mode: 'system', theme: 'standard', filter: 'default', sort: 'channel', favorites: [], showPayTv: false };
+const defaults = { view: 'timeline', mode: 'system', theme: 'standard', filter: 'all', sort: 'channel', imdbOnly: false, showPayTv: false };
 const storageKey = 'TeVe-preferences-v1';
 
 function getSettings() {
@@ -23,10 +25,10 @@ function getSettings() {
       view: ['table', 'cards', 'timeline'].includes(value.view) ? value.view : defaults.view,
       mode: modes.includes(value.mode) ? value.mode : modes.includes(value.theme) ? value.theme : wasPink ? 'light' : defaults.mode,
       theme: wasPink ? 'pink' : defaults.theme,
-      filter: ['default', 'favorites', 'all'].includes(value.filter) ? value.filter : defaults.filter,
+      filter: programmeFilters.includes(value.filter) ? value.filter : defaults.filter,
       sort: ['channel', 'rating'].includes(value.sort) ? value.sort : defaults.sort,
+      imdbOnly: value.imdbOnly === true,
       showPayTv: value.showPayTv === true,
-      favorites: Array.isArray(value.favorites) ? value.favorites.filter(id => typeof id === 'string') : [],
     };
   } catch {
     return { ...defaults };
@@ -43,7 +45,6 @@ let renderedKey = '';
 let visiblePrograms = new Map();
 let selectedSlot = 'now';
 let selectedTime = null;
-let footballOnly = false;
 let timelineStart;
 let jumpToTimelineTime = true;
 const hour = 3600000;
@@ -101,34 +102,9 @@ function image(program, channel, eager = false) {
   return frame;
 }
 
-function uiIcon(name) {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('class', 'ui-icon');
-  svg.setAttribute('width', '16');
-  svg.setAttribute('height', '16');
-  svg.setAttribute('aria-hidden', 'true');
-  svg.setAttribute('focusable', 'false');
-  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
-  use.setAttribute('href', '/icons.svg#' + name);
-  svg.append(use);
-  return svg;
-}
-
-function favoriteButton(channel) {
-  const chosen = settings.favorites.includes(channel.id);
-  const button = element('button', 'btn btn-text favorite');
-  button.append(uiIcon(chosen ? 'star-fill' : 'star'));
-  button.type = 'button';
-  button.dataset.favorite = channel.id;
-  button.setAttribute('aria-label', channel.name + ' als Favorit');
-  button.setAttribute('aria-pressed', String(chosen));
-  return button;
-}
-
 function channelHeading(channel) {
-  const heading = element('div', 'channel d-flex flex-wrap align-items-center gap-2 fw-semibold');
-  heading.append(favoriteButton(channel));
-  if (channel.number) heading.append(element('span', 'small fg-2', String(channel.number)));
+  const heading = element('div', 'channel d-flex align-items-center gap-2 fw-semibold');
+  if (channel.number) heading.append(element('span', 'channel-number small fg-2', String(channel.number)));
   heading.append(element('span', '', channel.name));
   return heading;
 }
@@ -208,14 +184,13 @@ function showTable(rows, now, live = true) {
   }
   const body = table.createTBody();
   body.setAttribute('role', 'rowgroup');
-  rows.forEach(({ channel, program }, i) => {
+  rows.forEach(({ channel, entries, program }, i) => {
     const row = body.insertRow();
     row.setAttribute('role', 'row');
     const senderCell = row.insertCell();
     senderCell.className = 'programme-channel';
     senderCell.setAttribute('role', 'cell');
     const sender = channelHeading(channel);
-    sender.classList.remove('flex-wrap');
     if (program) sender.append(image(program, channel, i < 8));
     senderCell.append(sender);
     const programCell = row.insertCell();
@@ -238,7 +213,7 @@ function showTable(rows, now, live = true) {
       }
     }
 
-    const next = channel.entries.find(entry => entry.start >= (program?.end ?? now));
+    const next = entries.find(entry => entry.start >= (program?.end ?? now));
     if (next) {
       const line = element('div', 'programme-next d-flex flex-wrap gap-2 mt-2 small fg-2');
       line.append(element('span', 'fw-semibold', 'Danach ' + time.format(next.start)),
@@ -251,12 +226,12 @@ function showTable(rows, now, live = true) {
 }
 
 function showCards(rows, live = true) {
-  const wrapper = element('div', 'programme-cards d-flex gap-3');
-  rows.forEach(({ channel, program }, i) => {
-    const card = element('article', 'card h-100');
+  const wrapper = element('div', 'programme-cards');
+  rows.forEach(({ channel, entries, program }, i) => {
+    const card = element('article', 'card');
     const body = element('div', 'card-body d-flex flex-column gap-2');
     body.append(channelHeading(channel));
-    card.append(image(program || {}, channel, i < 8));
+    if (program) card.append(image(program, channel, i < 4));
     if (program) {
       card.dataset.details = channel.id;
       const badge = rating(program, true);
@@ -272,7 +247,7 @@ function showCards(rows, live = true) {
       if (live) timer.append(remaining);
       body.append(titleBlock(program), timer);
       if (live) body.append(progressFor(channel));
-      const next = channel.entries.find(entry => entry.start >= program.end);
+      const next = entries.find(entry => entry.start >= program.end);
       if (next) {
         const line = element('div', 'programme-next d-flex flex-wrap gap-2 mt-2 small fg-2');
         line.append(element('span', 'fw-semibold', 'Danach ' + time.format(next.start)),
@@ -326,13 +301,12 @@ function showTimeline(rows, updated, heading) {
   header.append(element('div', 'timeline-channel timeline-day fw-semibold'), scale);
   heading.replaceChildren(header);
 
-  for (const { channel } of rows) {
+  for (const { channel, entries } of rows) {
     const row = element('div', 'timeline-row');
     const track = element('div', 'timeline-track');
     track.setAttribute('role', 'group');
     track.setAttribute('aria-label', channel.name);
-    for (const program of channel.entries) {
-      if (footballOnly && !program.mensFootball) continue;
+    for (const program of entries) {
       const start = Math.max(program.start, windowStart);
       const stop = Math.min(program.end, windowEnd);
       if (stop <= start) continue;
@@ -397,17 +371,12 @@ function renderSenderChoices() {
   const query = $('channel-search').value.trim().toLocaleLowerCase('de');
   const channels = guide?.channels.filter(channel => (settings.showPayTv || !channel.payTv) && channel.name.toLocaleLowerCase('de').includes(query)) || [];
   $('channel-list').replaceChildren(...channels.map(channel => {
-    const label = element('label', 'd-flex align-items-center gap-2 py-2 border-bottom');
-    const input = element('input', 'check');
-    input.type = 'checkbox';
-    input.value = channel.id;
-    input.checked = settings.favorites.includes(channel.id);
-    label.append(input);
-    if (channel.number) label.append(element('span', 'small fg-2', String(channel.number)));
-    label.append(element('span', '', channel.name));
-    return label;
+    const item = element('li', 'd-flex align-items-center gap-2 py-2 border-bottom');
+    if (channel.number) item.append(element('span', 'channel-number small fg-2', String(channel.number)));
+    item.append(element('span', '', channel.name));
+    return item;
   }));
-  if (!channels.length) $('channel-list').append(element('p', 'small', guide ? 'Keine passenden Sender.' : 'Lade zuerst das aktuelle Programm.'));
+  if (!channels.length) $('channel-list').append(element('li', 'small', guide ? 'Keine passenden Sender.' : 'Lade zuerst das aktuelle Programm.'));
 }
 
 function tick(now) {
@@ -448,6 +417,8 @@ function applyAppearance() {
 }
 function syncControls() {
   $('sort').value = settings.sort;
+  $('imdb-only').setAttribute('aria-pressed', String(settings.imdbOnly));
+  $('imdb-only').classList.toggle('active', settings.imdbOnly);
   for (const key of ['filter', 'view']) {
     for (const button of document.querySelectorAll('[data-' + key + ']')) {
       const active = button.dataset[key] === settings[key];
@@ -464,16 +435,7 @@ function render(now = Date.now()) {
   const timeline = settings.view === 'timeline';
   const heading = live ? 'Jetzt im TV' : date.format(at) + ' · ' + time.format(at) + ' Uhr';
   if ($('programme-results').textContent !== heading) $('programme-results').textContent = heading;
-  const shown = channels.filter(channel => {
-    if (footballOnly && (/^kika\.de(?:@|$)/i.test(channel.id) || /^kika(?:\s+hd)?$/i.test(channel.name.trim()))) return false;
-    if (channel.payTv && !settings.showPayTv) return false;
-    if (settings.filter === 'default') return footballOnly || channel.preferred || (settings.showPayTv && channel.payTv);
-    if (settings.filter === 'favorites') return settings.favorites.includes(channel.id);
-    return true;
-  });
-  const rows = shown.map(channel => ({
-    channel, program: [...channel.entries].reverse().find(p => p.start <= at && p.end > at),
-  })).filter(({ channel, program }) => !footballOnly || (timeline ? channel.entries.some(entry => entry.mensFootball) : program?.mensFootball));
+  const rows = getProgrammeRows(channels, settings, at, timeline);
   if (settings.sort === 'rating') {
     rows.sort((left, right) => (right.program?.rating ?? -1) - (left.program?.rating ?? -1));
   }
@@ -482,8 +444,7 @@ function render(now = Date.now()) {
   let message = errorMessage;
   if (!message && usingOldGuide) message = 'Älterer Datenstand · ' + time.format(guide.updated) + ' Uhr.';
   if (!message && !guide) message = loading ? 'Das TV-Programm wird geladen.' : 'Das TV-Programm ist derzeit nicht verfügbar.';
-  if (!message && footballOnly && !rows.length) message = 'Keine passende Sportsendung zu dieser Zeit.';
-  if (!message && !rows.length) message = 'Markiere im Sender-Menü oder über den Stern deine Favoriten.';
+  if (!message && !rows.length) message = timeline ? 'Keine passenden Sendungen im verfügbaren Programm.' : 'Keine passenden Sendungen zu dieser Zeit.';
   if (!message && !timeline && guide && rows.length && !active) message = 'Für diese Sender sind zu diesem Zeitpunkt keine Programmdaten verfügbar.';
   const resultStatus = $('result-status');
   const resultText = guide ? rows.length + ' Sender' : '';
@@ -493,9 +454,9 @@ function render(now = Date.now()) {
   const note = $('message');
   if (note.textContent !== message) note.replaceChildren(...(message ? [element('div', 'alert', message)] : []));
   const slice = rows.slice(0, limit);
-  const signature = JSON.stringify([settings.view, settings.sort, settings.filter, settings.favorites, settings.showPayTv, guide?.updated, selectedTime, footballOnly,
-    slice.map(({ channel, program }) => timeline ? channel.id : [channel.id, program?.start,
-      program ? null : channel.entries.find(entry => entry.start >= at)?.start])]);
+  const signature = JSON.stringify([settings.view, settings.sort, settings.filter, settings.imdbOnly, settings.showPayTv, guide?.updated, selectedTime,
+    slice.map(({ channel, entries, program }) => timeline ? channel.id : [channel.id, program?.start,
+      program ? null : entries.find(entry => entry.start >= at)?.start])]);
   if (renderedKey !== signature) {
     renderedKey = signature;
     visiblePrograms = new Map(slice.filter(row => row.program).map(row => [row.channel.id, row]));
@@ -506,6 +467,7 @@ function render(now = Date.now()) {
       ? timeline ? showTimeline(slice, guide.updated, timelineHeading) : settings.view === 'cards' ? showCards(slice, live) : showTable(slice, at, live)
       : null;
     container.classList.toggle('programme-scroll-table', settings.view === 'table');
+    container.classList.toggle('programme-scroll-cards', settings.view === 'cards');
     container.classList.toggle('programme-scroll-timeline', timeline);
     container.replaceChildren(...(view ? [view] : []));
     timelineHeading.hidden = !view?.classList.contains('programme-timeline');
@@ -574,18 +536,6 @@ $('program').addEventListener('scroll', event => {
 
 $('program').addEventListener('click', event => {
   const control = event.target.closest('button, a');
-  if (control?.dataset.favorite) {
-    const id = control.dataset.favorite;
-    settings.favorites = settings.favorites.includes(id) ? settings.favorites.filter(value => id !== value) : [...settings.favorites, id];
-    saveSettings();
-    render();
-    const favorite = [...$('program').querySelectorAll('[data-favorite]')].find(button => button.dataset.favorite === id);
-    const fallback = $('programme-controls').open
-      ? document.querySelector('[data-filter="favorites"]')
-      : $('programme-controls-toggle');
-    (favorite || fallback)?.focus({ preventScroll: true });
-    return;
-  }
   if (control && !control.classList.contains('title-button') && !control.matches('button[data-details]')) return;
 
   const item = event.target.closest('[data-details]');
@@ -609,9 +559,11 @@ for (const button of document.querySelectorAll('[data-slot]')) {
     render();
   });
 }
-$('football').addEventListener('change', event => {
-  footballOnly = event.target.checked;
+$('imdb-only').addEventListener('click', () => {
+  settings.imdbOnly = !settings.imdbOnly;
   limit = 36;
+  saveSettings();
+  syncControls();
   render();
 });
 $('sort').addEventListener('change', event => selectSort(event.target.value));
@@ -623,21 +575,6 @@ $('choose-channels').addEventListener('click', () => {
   $('channel-dialog').showModal();
 });
 $('channel-search').addEventListener('input', renderSenderChoices);
-$('channel-list').addEventListener('change', event => {
-  const input = event.target;
-  if (input.type !== 'checkbox') return;
-  settings.favorites = input.checked ? [...new Set([...settings.favorites, input.value])] : settings.favorites.filter(id => id !== input.value);
-  saveSettings();
-  render();
-});
-$('done-channels').addEventListener('click', () => {
-  if (settings.favorites.length) {
-    settings.filter = 'favorites';
-      saveSettings();
-    syncControls();
-    render();
-  }
-});
 $('choose-settings').addEventListener('click', () => {
   $('show-pay-tv').checked = settings.showPayTv;
   $('settings-dialog').showModal();

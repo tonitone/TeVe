@@ -292,8 +292,18 @@ function showTimeline(rows, updated) {
   const board = element('div', 'programme-timeline');
   const width = timelinePosition(end - timelineStart) + 'px';
   board.style.setProperty('--timeline-width', width);
+  // The ruler lives inside the scroll container, so it scrolls natively with the programmes.
+  const header = element('div', 'timeline-header');
+  const corner = element('div', 'timeline-channel timeline-day');
+  const nowButton = element('button', 'btn btn-outline', 'Jetzt');
+  nowButton.type = 'button';
+  nowButton.id = 'timeline-now-button';
+  nowButton.title = 'Zur aktuellen Uhrzeit springen';
+  const dateLabel = element('span', 'fw-semibold');
+  dateLabel.id = 'timeline-date';
+  corner.append(dateLabel, nowButton);
   const scale = element('div', 'timeline-track timeline-scale');
-  scale.style.setProperty('--timeline-width', width);
+  header.append(corner, scale);
   let previousDay = timelineDate.format(timelineStart);
   for (let instant = timelineStart; instant < end; instant += halfHour) {
     const day = timelineDate.format(instant);
@@ -307,7 +317,7 @@ function showTimeline(rows, updated) {
     }
     scale.append(label);
   }
-  $('timeline-axis').replaceChildren(scale);
+  board.append(header);
 
   for (const { channel, entries } of rows) {
     const row = element('div', 'timeline-row');
@@ -348,14 +358,14 @@ function showTimeline(rows, updated) {
 }
 
 function timelineNowOffset(now) {
-  const context = Math.min(timelinePosition(halfHour), $('timeline-axis').clientWidth / 4);
+  const visible = $('program').clientWidth - $('timeline-date').parentElement.offsetWidth;
+  const context = Math.min(timelinePosition(halfHour), visible / 4);
   return timelinePosition(now - timelineStart) - context;
 }
 
 function syncTimelineScroll(board, scrollLeft) {
   const offset = Math.max(0, scrollLeft);
   board.style.setProperty('--timeline-scroll-offset', offset + 'px');
-  $('timeline-axis').scrollLeft = offset;
   const day = $('timeline-date');
   const label = timelineDate.format(timelineStart + offset / timelinePosition(1));
   if (day.textContent !== label) day.textContent = label;
@@ -497,8 +507,7 @@ function render(now = Date.now()) {
     renderedKey = signature;
     visiblePrograms = new Map(slice.filter(row => row.program).map(row => [row.channel.id, row]));
     const container = $('program');
-    const timelineHeading = $('timeline-header');
-    const previousStart = timelineHeading.hidden ? null : timelineStart;
+    const previousStart = container.querySelector(':scope > .programme-timeline') ? timelineStart : null;
     const scrollLeft = container.scrollLeft;
     const view = slice.length
       ? timeline ? showTimeline(slice, guide.updated) : settings.view === 'cards' ? showCards(slice, live) : showTable(slice, at, live)
@@ -507,12 +516,9 @@ function render(now = Date.now()) {
     container.classList.toggle('programme-scroll-cards', settings.view === 'cards');
     container.classList.toggle('programme-scroll-timeline', timeline);
     container.replaceChildren(...(view ? [view] : []));
-    timelineHeading.hidden = !view?.classList.contains('programme-timeline');
-    if (!timelineHeading.hidden) {
+    if (view?.classList.contains('programme-timeline')) {
       container.scrollLeft = previousStart === null ? timelineNowOffset(now) : scrollLeft + timelinePosition(previousStart - timelineStart);
       syncTimelineScroll(view, container.scrollLeft);
-    } else {
-      $('timeline-axis').replaceChildren();
     }
   }
   $('show-more').hidden = rows.length <= limit;
@@ -566,7 +572,8 @@ $('program').addEventListener('scroll', event => {
   const board = container.firstElementChild;
   if (board?.classList.contains('programme-timeline')) syncTimelineScroll(board, container.scrollLeft);
 }, { passive: true });
-$('timeline-now-button').addEventListener('click', () => {
+$('program').addEventListener('click', event => {
+  if (!event.target.closest('#timeline-now-button')) return;
   $('program').scrollTo({
     left: timelineNowOffset(Date.now()),
     behavior: settings.smoothJump && !reducedMotion.matches ? 'smooth' : 'instant',

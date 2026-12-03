@@ -42,10 +42,10 @@
   white-space: nowrap;
 }
 .programme-filter .ui-icon { inline-size: 1em; block-size: 1em; }
-#imdb-only { padding-inline: .75rem; }
+.programme-filter:has(> #imdb-only) { padding-inline: .75rem; }
 @media (max-width: 359.98px) {
   .programme-filters .ui-icon { display: none; }
-  #imdb-only { padding-inline: .375rem; }
+  .programme-filter:has(> #imdb-only) { padding-inline: .375rem; }
 }
 .programme-time-controls { justify-self: start; max-inline-size: 100%; }
 .programme-time-controls > .btn { min-block-size: 2.75rem; }

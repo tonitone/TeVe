@@ -82,6 +82,8 @@
 .table-wrap th.programme-table-brand { text-align: right; white-space: nowrap; }
 
 @media (max-width: 767.98px) {
+  .table-wrap col.programme-col-sender { width: 26%; }
+  .table-wrap col.programme-col-rating { display: none; }
   .table-wrap thead th:first-child { width: 26%; }
   .table-wrap .programme-table-brand, .table-wrap .programme-rating { display: none; }
   .table-wrap th, .table-wrap td { padding-inline: .5rem; }

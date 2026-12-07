@@ -110,3 +110,21 @@ test('the guide retains recent history for the timeline and drops older broadcas
   assert.deepEqual(result.channels[0].entries.map(program => program.title),
     ['Vergangene Sendung', 'Ärger & Freude', 'Der doppelte Titel']);
 });
+
+test('film genres classify standalone features without IMDb and keep episodic programmes out', async () => {
+  const guide = await parseGuide(new Response(`<tv>
+    <channel id="ZDF.de@SD"><display-name>ZDF</display-name></channel>
+    <channel id="ProSieben.de@SD"><display-name>ProSieben</display-name></channel>
+    <programme channel="ZDF.de@SD" start="20261207191500 +0000" stop="20261207204500 +0000">
+      <title>Ein Ticket zur Bescherung</title><category>Komödie</category>
+    </programme>
+    <programme channel="ProSieben.de@SD" start="20261207191500 +0000" stop="20261207221203 +0000">
+      <title>Mission: Impossible - Fallout</title><category>Action</category><category>Abenteuer</category><category>Thriller</category>
+    </programme>
+    <programme channel="ProSieben.de@SD" start="20261207221203 +0000" stop="20261207234203 +0000">
+      <title>Actionserie</title><category>Action</category><episode-num system="xmltv_ns">0.1.0/1</episode-num>
+    </programme>
+  </tv>`).body, Date.parse('2026-12-07T19:21:00Z'), index);
+  assert.deepEqual(guide.channels.flatMap(channel => channel.entries.map(({ genre, rating }) => [genre, rating])),
+    [['Film', undefined], ['Film', undefined], ['Action', undefined]]);
+});

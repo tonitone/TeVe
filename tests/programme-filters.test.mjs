@@ -50,3 +50,14 @@ test('editorial formats and year-based feed episode tags do not imply a televisi
   const rows = getProgrammeRows(candidates, { ...settings, filter: 'series' }, at, false);
   assert.deepEqual(rows.map(row => row.channel.id), ['3']);
 });
+
+test('music programmes stay out of Movies even when IMDb classifies them as films', () => {
+  const concert = { ...film, title: 'George Michael: Live In London', genre: 'Musik', ratingType: 'Film' };
+  const unratedFilm = { ...film, title: 'Ein Ticket zur Bescherung', rating: undefined };
+  const candidates = [channel('Stingray iConcerts', [concert]), channel('ZDF', [unratedFilm])];
+  for (const timeline of [false, true]) {
+    const rows = getProgrammeRows(candidates, { ...settings, filter: 'movies' }, at, timeline);
+    assert.deepEqual(rows.map(row => row.program.title), [unratedFilm.title]);
+    assert.deepEqual(getProgrammeRows(candidates, { ...settings, filter: 'movies', imdbOnly: true }, at, timeline), []);
+  }
+});

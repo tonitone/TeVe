@@ -295,14 +295,8 @@ function showTimeline(rows, updated) {
   const board = element('div', 'programme-timeline');
   const width = timelinePosition(end - timelineStart) + 'px';
   board.style.setProperty('--timeline-width', width);
-  // The ruler lives inside the scroll container, so it scrolls natively with the programmes.
-  const header = element('div', 'timeline-header');
-  const corner = element('div', 'timeline-channel timeline-day');
-  const dateLabel = element('span', 'fw-semibold');
-  dateLabel.id = 'timeline-date';
-  corner.append(dateLabel);
   const scale = element('div', 'timeline-track timeline-scale');
-  header.append(corner, scale);
+  scale.style.setProperty('--timeline-width', width);
   let previousDay = timelineDate.format(timelineStart);
   timelineDays = [0];
   for (let instant = timelineStart; instant < end; instant += halfHour) {
@@ -318,7 +312,7 @@ function showTimeline(rows, updated) {
     }
     scale.append(label);
   }
-  board.append(header);
+  $('timeline-axis').replaceChildren(scale);
 
   for (const { channel, entries } of rows) {
     const row = element('div', 'timeline-row');
@@ -389,6 +383,7 @@ function syncTimelineScroll(container, board) {
     if (button.getAttribute('aria-disabled') !== disabled) button.setAttribute('aria-disabled', disabled);
   }
   board.style.setProperty('--timeline-scroll-offset', offset + 'px');
+  $('timeline-axis').firstElementChild.style.translate = -offset + 'px';
   const day = $('timeline-date');
   const label = timelineDate.format(timelineStart + offset / timelinePosition(1));
   if (day.textContent !== label) day.textContent = label;
@@ -540,6 +535,7 @@ function render(now = Date.now()) {
     container.classList.toggle('programme-scroll-timeline', timeline);
     container.replaceChildren(...(view ? [view] : []));
     const hasTimeline = view?.classList.contains('programme-timeline');
+    $('timeline-header').hidden = !hasTimeline;
     timelineNavigation.hidden = !hasTimeline;
     if (hasTimeline) {
       container.scrollLeft = previousStart === null ? timelineNowOffset(now) : scrollLeft + timelinePosition(previousStart - timelineStart);

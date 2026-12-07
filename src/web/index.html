@@ -75,6 +75,12 @@
       </div>
       <div id="message" role="status"><div class="alert"><strong>Das TV-Programm wird geladen.</strong></div></div>
       <div class="programme-grid">
+        <div id="timeline-header" class="timeline-header" hidden>
+          <div class="timeline-channel timeline-day">
+            <span id="timeline-date" class="fw-semibold"></span>
+          </div>
+          <div id="timeline-axis" class="timeline-axis"></div>
+        </div>
         <div id="program" class="programme-scroll" role="region" aria-labelledby="programme-results" aria-busy="true" tabindex="0"></div>
       </div>
       <button id="show-more" type="button" class="btn btn-outline my-4" hidden>Weitere Sender anzeigen</button>

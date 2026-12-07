@@ -47,6 +47,24 @@
   .programme-filters .ui-icon { display: none; }
   .programme-filter:has(> #imdb-only) { padding-inline: .375rem; }
 }
+.programme-status-row {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+  align-items: center;
+  gap: .25rem;
+}
+.timeline-navigation { grid-column: 2; justify-self: center; }
+.programme-refresh { grid-column: 3; justify-self: end; }
+.timeline-navigation > .btn, .programme-refresh {
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+}
+.timeline-navigation > .btn { padding-inline: .5rem; }
+.timeline-navigation > [aria-disabled="true"] { opacity: var(--bs-btn-disabled-opacity, .65); cursor: default; }
+@media (max-width: 419.98px) {
+  .programme-status-row:has(.timeline-navigation:not([hidden])) > #result-status { grid-column: 1 / -1; }
+  .timeline-navigation { grid-column: 1 / 3; justify-self: start; }
+}
 .programme-time-controls { justify-self: start; max-inline-size: 100%; }
 .programme-time-controls > .btn { min-block-size: 2.75rem; }
 .programme-time-controls .active {
@@ -153,7 +171,6 @@
 .timeline-tick-day strong { font-size: .8125rem; }
 .timeline-day, .timeline-tick > span { font-size: .875rem; line-height: 1.375rem; }
 .timeline-day { align-content: start; justify-items: start; white-space: nowrap; }
-.timeline-day > .btn { min-block-size: 2.75rem; padding-inline: .5rem; font-size: .875rem; }
 .timeline-slot {
   position: absolute;
   inset-block: .2rem;
@@ -165,7 +182,7 @@
   background: var(--bs-bg-2, Canvas);
   color: inherit;
   text-align: start;
-  scroll-margin-block-start: 5rem;
+  scroll-margin-block-start: calc(3.25rem + 1px);
 }
 .timeline-slot:focus-visible { z-index: 1; outline: 2px solid currentColor; outline-offset: -3px; }
 .timeline-slot-content {

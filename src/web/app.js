@@ -12,6 +12,8 @@ const timelineDate = new Intl.DateTimeFormat('de-DE', { timeZone: zone, weekday:
 const scoreFormat = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const modes = ['system', 'light', 'dark'];
 const themes = ['standard', 'pink'];
+const timelineNavigation = $('timeline-navigation');
+const timelineButtons = [...timelineNavigation.querySelectorAll('button')];
 const systemMode = window.matchMedia('(prefers-color-scheme: dark)');
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const appearanceSwitches = {
@@ -58,6 +60,7 @@ let renderedKey = '';
 let visiblePrograms = new Map();
 let selectedTime = null;
 let timelineStart;
+let timelineDays = [];
 const hour = 3600000;
 const halfHour = hour / 2;
 const timelinePosition = duration => duration / 60000 * 5;
@@ -295,12 +298,14 @@ function showTimeline(rows, updated) {
   const scale = element('div', 'timeline-track timeline-scale');
   scale.style.setProperty('--timeline-width', width);
   let previousDay = timelineDate.format(timelineStart);
+  timelineDays = [0];
   for (let instant = timelineStart; instant < end; instant += halfHour) {
     const day = timelineDate.format(instant);
     const label = element('span', 'timeline-tick');
     label.style.left = timelinePosition(instant - timelineStart) + 'px';
     label.append(element('span', '', time.format(instant)));
     if (day !== previousDay) {
+      timelineDays.push(timelinePosition(instant - timelineStart));
       label.classList.add('timeline-tick-day');
       label.append(element('strong', '', day));
       previousDay = day;
@@ -347,14 +352,36 @@ function showTimeline(rows, updated) {
   return board;
 }
 
-function timelineNowOffset(now) {
-  const visible = $('timeline-axis').clientWidth;
+function timelineViewportWidth(container) {
+  return Math.max(0, container.clientWidth - $('timeline-date').parentElement.offsetWidth);
+}
+
+function timelineNowOffset(now, visible = timelineViewportWidth($('program'))) {
   const context = Math.min(timelinePosition(halfHour), visible / 4);
   return timelinePosition(now - timelineStart) - context;
 }
 
-function syncTimelineScroll(board, scrollLeft) {
-  const offset = Math.max(0, scrollLeft);
+function timelineJumpTargets(container, offset) {
+  const max = container.scrollWidth - container.clientWidth;
+  const visible = timelineViewportWidth(container);
+  const nextDay = timelineDays.findIndex(start => start > offset + .5);
+  const day = nextDay < 0 ? timelineDays.length - 1 : nextDay - 1;
+  return {
+    'previous-day': timelineDays[day - 1],
+    'previous-page': offset > .5 ? Math.max(0, offset - visible) : undefined,
+    now: Math.max(0, Math.min(max, timelineNowOffset(Date.now(), visible))),
+    'next-page': offset < max - .5 ? Math.min(max, offset + visible) : undefined,
+    'next-day': nextDay >= 0 && offset < max - .5 ? Math.min(max, timelineDays[nextDay]) : undefined,
+  };
+}
+
+function syncTimelineScroll(container, board) {
+  const offset = Math.max(0, container.scrollLeft);
+  const targets = timelineJumpTargets(container, offset);
+  for (const button of timelineButtons) {
+    const disabled = String(targets[button.dataset.timelineJump] === undefined);
+    if (button.getAttribute('aria-disabled') !== disabled) button.setAttribute('aria-disabled', disabled);
+  }
   board.style.setProperty('--timeline-scroll-offset', offset + 'px');
   $('timeline-axis').firstElementChild.style.translate = -offset + 'px';
   const day = $('timeline-date');
@@ -507,11 +534,12 @@ function render(now = Date.now()) {
     container.classList.toggle('programme-scroll-cards', settings.view === 'cards');
     container.classList.toggle('programme-scroll-timeline', timeline);
     container.replaceChildren(...(view ? [view] : []));
-    const showRuler = view?.classList.contains('programme-timeline');
-    $('timeline-header').hidden = !showRuler;
-    if (showRuler) {
+    const hasTimeline = view?.classList.contains('programme-timeline');
+    $('timeline-header').hidden = !hasTimeline;
+    timelineNavigation.hidden = !hasTimeline;
+    if (hasTimeline) {
       container.scrollLeft = previousStart === null ? timelineNowOffset(now) : scrollLeft + timelinePosition(previousStart - timelineStart);
-      syncTimelineScroll(view, container.scrollLeft);
+      syncTimelineScroll(container, view);
     }
   }
   $('show-more').hidden = rows.length <= limit;
@@ -560,14 +588,22 @@ function selectSort(value) {
   syncControls();
   render();
 }
-$('program').addEventListener('scroll', event => {
-  const container = event.currentTarget;
-  const board = container.firstElementChild;
-  if (board?.classList.contains('programme-timeline')) syncTimelineScroll(board, container.scrollLeft);
-}, { passive: true });
-$('timeline-now-button').addEventListener('click', () => {
-  $('program').scrollTo({
-    left: timelineNowOffset(Date.now()),
+const programmeScroller = $('program');
+function updateTimelineNavigation() {
+  const board = programmeScroller.firstElementChild;
+  if (board?.classList.contains('programme-timeline')) syncTimelineScroll(programmeScroller, board);
+}
+programmeScroller.addEventListener('scroll', updateTimelineNavigation, { passive: true });
+new ResizeObserver(updateTimelineNavigation).observe(programmeScroller);
+
+timelineNavigation.addEventListener('click', event => {
+  const button = event.target.closest('[data-timeline-jump]');
+  if (!button || timelineNavigation.hidden) return;
+  const offset = Math.max(0, programmeScroller.scrollLeft);
+  const target = timelineJumpTargets(programmeScroller, offset)[button.dataset.timelineJump];
+  if (target === undefined) return;
+  programmeScroller.scrollTo({
+    left: target,
     behavior: settings.smoothJump && !reducedMotion.matches ? 'smooth' : 'instant',
   });
 });

@@ -62,13 +62,22 @@
           </div>
         </div>
       </details>
-      <div class="d-flex justify-content-between align-items-center gap-3 mb-2 fg-2 small"><span id="result-status" role="status"></span><button id="refresh" class="btn btn-text" type="button" aria-label="Aktualisieren" title="Aktualisieren"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#arrow-clockwise"></use></svg></button></div>
+      <div class="programme-status-row mb-2 fg-2 small">
+        <span id="result-status" role="status"></span>
+        <div id="timeline-navigation" class="btn-group timeline-navigation" role="group" aria-label="In der Zeitleiste springen" hidden>
+          <button class="btn btn-outline" type="button" data-timeline-jump="previous-day" aria-label="Zum vorherigen Tag" title="Zum vorherigen Tag"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#chevron-double-left"></use></svg></button>
+          <button class="btn btn-outline" type="button" data-timeline-jump="previous-page" aria-label="Einen Ausschnitt zurück" title="Einen Ausschnitt zurück"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#chevron-left"></use></svg></button>
+          <button class="btn btn-solid theme-primary" type="button" data-timeline-jump="now" title="Zur aktuellen Uhrzeit springen">Jetzt</button>
+          <button class="btn btn-outline" type="button" data-timeline-jump="next-page" aria-label="Einen Ausschnitt weiter" title="Einen Ausschnitt weiter"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#chevron-right"></use></svg></button>
+          <button class="btn btn-outline" type="button" data-timeline-jump="next-day" aria-label="Zum nächsten Tag" title="Zum nächsten Tag"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#chevron-double-right"></use></svg></button>
+        </div>
+        <button id="refresh" class="btn btn-text programme-refresh" type="button" aria-label="Aktualisieren" title="Aktualisieren"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#arrow-clockwise"></use></svg></button>
+      </div>
       <div id="message" role="status"><div class="alert"><strong>Das TV-Programm wird geladen.</strong></div></div>
       <div class="programme-grid">
         <div id="timeline-header" class="timeline-header" hidden>
           <div class="timeline-channel timeline-day">
             <span id="timeline-date" class="fw-semibold"></span>
-            <button type="button" class="btn btn-outline" id="timeline-now-button" title="Zur aktuellen Uhrzeit springen">Jetzt</button>
           </div>
           <div id="timeline-axis" class="timeline-axis"></div>
         </div>
@@ -123,7 +132,7 @@
       <fieldset class="mb-3">
         <legend class="h6">Bewegung</legend>
         <label class="appearance-switch"><span>Übergänge der Oberfläche</span><span class="switch"><input type="checkbox" role="switch" name="transitions"></span></label>
-        <label class="appearance-switch"><span>Sanfter Sprung zur aktuellen Uhrzeit</span><span class="switch"><input type="checkbox" role="switch" name="smoothJump"></span></label>
+        <label class="appearance-switch"><span>Sanfte Sprünge in der Zeitleiste</span><span class="switch"><input type="checkbox" role="switch" name="smoothJump"></span></label>
         <p class="small fg-2 mb-0">Wenn dein Gerät weniger Bewegung anfordert, hat diese Einstellung Vorrang.</p>
       </fieldset>
       <p class="small fg-2 mb-2">Vorschau</p>

@@ -5,7 +5,8 @@ const nonSeriesGenre = /^(?:doku(?:mentation)?|reportage|magazin|nachrichten|spo
 function matchesProgramme(program, filter, imdbOnly) {
   if (imdbOnly && !Number.isFinite(program.rating)) return false;
   if (filter === 'sport') return program.mensFootball === true;
-  const film = program.genre === 'Film' || program.ratingType === 'Film';
+  const musicProgramme = /^(?:musik|konzert)(?:$|[\s/-])/i.test(program.genre);
+  const film = program.genre === 'Film' || (program.ratingType === 'Film' && !musicProgramme);
   if (filter === 'movies') return film;
   if (filter === 'series') {
     if (film || program.mensFootball || nonSeriesGenre.test(program.genre)) return false;

@@ -73,6 +73,11 @@ export function isMensFootball(title, subtitle = '', description = '') {
   return keywords.test(heading) || (/sportschau/.test(heading) && keywords.test(details));
 }
 
+const filmGenres = new Set([
+  'action', 'abenteuer', 'animation', 'biografie', 'comedy', 'drama', 'fantasy',
+  'horror', 'komodie', 'krimi', 'romantik', 'science fiction', 'sciencefiction', 'thriller', 'western',
+]);
+
 function readProgram(header, xml, index) {
   const title = select(xml, 'title');
   if (!title) return null;
@@ -86,7 +91,7 @@ function readProgram(header, xml, index) {
       categories.includes('sport') ? 'Sport' : genres[0] || '';
   const subtitle = select(xml, 'sub-title');
   const description = select(xml, 'desc');
-  return matchRating({
+  const program = matchRating({
     title, subtitle, description, mensFootball: isMensFootball(title, subtitle, description),
     start: epgTime(attribute(header, 'start')), end: epgTime(attribute(header, 'stop')),
     genre, year: Number(select(xml, 'date').slice(0, 4)) || null,
@@ -94,6 +99,14 @@ function readProgram(header, xml, index) {
     images: httpsImages(xml),
     imdbId: select(xml, 'url').match(/imdb\.com\/title\/(tt\d+)/i)?.[1] || null,
   }, index);
+  // Some XMLTV entries provide genres without a programme type.
+  const standalone = !subtitle && !/<episode-num\b/i.test(xml);
+  const featureLength = program.end - program.start >= 75 * 60_000;
+  if (standalone && featureLength && genres.length && categories.every(category => filmGenres.has(category)) &&
+      !['Serie', 'Folge'].includes(program.ratingType)) {
+    return { ...program, genre: 'Film' };
+  }
+  return program;
 }
 export async function parseGuide(stream, now, index) {
   const labels = new Map();

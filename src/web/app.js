@@ -292,18 +292,8 @@ function showTimeline(rows, updated) {
   const board = element('div', 'programme-timeline');
   const width = timelinePosition(end - timelineStart) + 'px';
   board.style.setProperty('--timeline-width', width);
-  // The ruler lives inside the scroll container, so it scrolls natively with the programmes.
-  const header = element('div', 'timeline-header');
-  const corner = element('div', 'timeline-channel timeline-day');
-  const nowButton = element('button', 'btn btn-outline', 'Jetzt');
-  nowButton.type = 'button';
-  nowButton.id = 'timeline-now-button';
-  nowButton.title = 'Zur aktuellen Uhrzeit springen';
-  const dateLabel = element('span', 'fw-semibold');
-  dateLabel.id = 'timeline-date';
-  corner.append(dateLabel, nowButton);
   const scale = element('div', 'timeline-track timeline-scale');
-  header.append(corner, scale);
+  scale.style.setProperty('--timeline-width', width);
   let previousDay = timelineDate.format(timelineStart);
   for (let instant = timelineStart; instant < end; instant += halfHour) {
     const day = timelineDate.format(instant);
@@ -317,7 +307,7 @@ function showTimeline(rows, updated) {
     }
     scale.append(label);
   }
-  board.append(header);
+  $('timeline-axis').replaceChildren(scale);
 
   for (const { channel, entries } of rows) {
     const row = element('div', 'timeline-row');
@@ -358,7 +348,7 @@ function showTimeline(rows, updated) {
 }
 
 function timelineNowOffset(now) {
-  const visible = $('program').clientWidth - $('timeline-date').parentElement.offsetWidth;
+  const visible = $('timeline-axis').clientWidth;
   const context = Math.min(timelinePosition(halfHour), visible / 4);
   return timelinePosition(now - timelineStart) - context;
 }
@@ -366,6 +356,7 @@ function timelineNowOffset(now) {
 function syncTimelineScroll(board, scrollLeft) {
   const offset = Math.max(0, scrollLeft);
   board.style.setProperty('--timeline-scroll-offset', offset + 'px');
+  $('timeline-axis').firstElementChild.style.translate = -offset + 'px';
   const day = $('timeline-date');
   const label = timelineDate.format(timelineStart + offset / timelinePosition(1));
   if (day.textContent !== label) day.textContent = label;
@@ -516,7 +507,9 @@ function render(now = Date.now()) {
     container.classList.toggle('programme-scroll-cards', settings.view === 'cards');
     container.classList.toggle('programme-scroll-timeline', timeline);
     container.replaceChildren(...(view ? [view] : []));
-    if (view?.classList.contains('programme-timeline')) {
+    const showRuler = view?.classList.contains('programme-timeline');
+    $('timeline-header').hidden = !showRuler;
+    if (showRuler) {
       container.scrollLeft = previousStart === null ? timelineNowOffset(now) : scrollLeft + timelinePosition(previousStart - timelineStart);
       syncTimelineScroll(view, container.scrollLeft);
     }
@@ -572,8 +565,7 @@ $('program').addEventListener('scroll', event => {
   const board = container.firstElementChild;
   if (board?.classList.contains('programme-timeline')) syncTimelineScroll(board, container.scrollLeft);
 }, { passive: true });
-$('program').addEventListener('click', event => {
-  if (!event.target.closest('#timeline-now-button')) return;
+$('timeline-now-button').addEventListener('click', () => {
   $('program').scrollTo({
     left: timelineNowOffset(Date.now()),
     behavior: settings.smoothJump && !reducedMotion.matches ? 'smooth' : 'instant',

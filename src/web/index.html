@@ -65,6 +65,13 @@
       <div class="d-flex justify-content-between align-items-center gap-3 mb-2 fg-2 small"><span id="result-status" role="status"></span><button id="refresh" class="btn btn-text" type="button" aria-label="Aktualisieren" title="Aktualisieren"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#arrow-clockwise"></use></svg></button></div>
       <div id="message" role="status"><div class="alert"><strong>Das TV-Programm wird geladen.</strong></div></div>
       <div class="programme-grid">
+        <div id="timeline-header" class="timeline-header" hidden>
+          <div class="timeline-channel timeline-day">
+            <span id="timeline-date" class="fw-semibold"></span>
+            <button type="button" class="btn btn-outline" id="timeline-now-button" title="Zur aktuellen Uhrzeit springen">Jetzt</button>
+          </div>
+          <div id="timeline-axis" class="timeline-axis"></div>
+        </div>
         <div id="program" class="programme-scroll" role="region" aria-labelledby="programme-results" aria-busy="true" tabindex="0"></div>
       </div>
       <button id="show-more" type="button" class="btn btn-outline my-4" hidden>Weitere Sender anzeigen</button>

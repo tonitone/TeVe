@@ -104,14 +104,9 @@
 
 .programme-grid { --timeline-channel-width: clamp(5.5rem, 19vw, 11rem); }
 .programme-scroll-timeline {
-  /* One scroll container for ruler and programmes, so both move together without JavaScript.
-     It scrolls in both directions and fills at most the viewport, keeping the ruler sticky on top. */
-  overflow: auto;
-  max-block-size: 100dvh;
   padding-bottom: 0;
   overscroll-behavior-inline: contain;
   scroll-padding-inline-start: var(--timeline-channel-width);
-  scroll-padding-block-start: 3.25rem;
 }
 .programme-timeline {
   position: relative;
@@ -121,10 +116,11 @@
   position: sticky;
   inset-block-start: 0;
   z-index: 3;
-  display: flex;
   border-bottom: 1px solid var(--bs-border-color);
   background: var(--bs-bg-1, Canvas);
 }
+.timeline-header:not([hidden]) { display: flex; }
+.timeline-axis { display: flex; flex: 1; min-inline-size: 0; overflow: clip; }
 .timeline-row { display: flex; border-bottom: 1px solid var(--bs-border-color); }
 .timeline-channel {
   position: sticky;
@@ -169,6 +165,7 @@
   background: var(--bs-bg-2, Canvas);
   color: inherit;
   text-align: start;
+  scroll-margin-block-start: 5rem;
 }
 .timeline-slot:focus-visible { z-index: 1; outline: 2px solid currentColor; outline-offset: -3px; }
 .timeline-slot-content {

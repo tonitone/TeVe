@@ -217,101 +217,6 @@ strong.timeline-slot-label { font-weight: var(--bs-font-weight-semibold, 600); }
 .view-icon-button { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
 .view-icon-button .ui-icon { width: 20px; height: 20px; }
 
-[data-teve-theme="pink"] {
-  --bs-bg-body: light-dark(#fff7fb, #101014);
-  --bs-bg-1: light-dark(#fcebf4, #15141a);
-  --bs-bg-2: light-dark(#f8deed, #1c1a21);
-  --bs-bg-3: light-dark(#efd0e2, #24212a);
-  --bs-bg-4: light-dark(#edccdf, #2c2833);
-  --bs-fg-body: light-dark(#2c1424, #fff0fa);
-  --bs-fg-1: light-dark(#3e2235, #f8e6f4);
-  --bs-fg-2: light-dark(#52364b, #eed8e9);
-  --bs-fg-3: light-dark(#53364a, #e6cee0);
-  --bs-border-color: light-dark(#895b7a, #777080);
-  --bs-link-color: var(--bs-primary-fg);
-  --bs-link-hover-color: var(--bs-primary-fg-emphasis);
-  --bs-focus-ring-width: 3px;
-  --teve-selected-bg: var(--bs-primary-bg);
-  --teve-selected-fg: var(--bs-primary-contrast);
-  --teve-now-marker: var(--bs-warning-fg);
-
-  --bs-primary-base: light-dark(#731946, #ffbce3);
-  --bs-primary-bg: var(--bs-primary-base);
-  --bs-primary-fg: var(--bs-primary-base);
-  --bs-primary-fg-emphasis: light-dark(#6e175e, #ffd6ee);
-  --bs-primary-bg-subtle: light-dark(#fce5f1, #382034);
-  --bs-primary-bg-muted: light-dark(#f2c8e0, #4d2944);
-  --bs-primary-border: var(--bs-primary-base);
-  --bs-primary-focus-ring: light-dark(#6e175e, #ffbce3);
-  --bs-primary-contrast: light-dark(#fff, #291521);
-
-  --bs-secondary-base: light-dark(#50345f, #e8c9ff);
-  --bs-secondary-bg: var(--bs-secondary-base);
-  --bs-secondary-fg: var(--bs-secondary-base);
-  --bs-secondary-fg-emphasis: light-dark(#4d2e5e, #f4e3ff);
-  --bs-secondary-bg-subtle: light-dark(#f4eaf8, #31253c);
-  --bs-secondary-bg-muted: light-dark(#e4d1ec, #453352);
-  --bs-secondary-border: var(--bs-secondary-base);
-  --bs-secondary-focus-ring: light-dark(#654278, #e8c9ff);
-  --bs-secondary-contrast: light-dark(#fff, #291521);
-
-  --bs-accent-base: light-dark(#50345f, #e8c9ff);
-  --bs-accent-bg: var(--bs-accent-base);
-  --bs-accent-fg: var(--bs-accent-base);
-  --bs-accent-fg-emphasis: light-dark(#4d2e5e, #f4e3ff);
-  --bs-accent-bg-subtle: light-dark(#f4eaf8, #31253c);
-  --bs-accent-bg-muted: light-dark(#e4d1ec, #453352);
-  --bs-accent-border: var(--bs-accent-base);
-  --bs-accent-focus-ring: light-dark(#654278, #e8c9ff);
-  --bs-accent-contrast: light-dark(#fff, #291521);
-
-  --bs-info-base: light-dark(#114453, #a8e4f0);
-  --bs-info-bg: var(--bs-info-base);
-  --bs-info-fg: var(--bs-info-base);
-  --bs-info-fg-emphasis: light-dark(#0f3c49, #d0f4fa);
-  --bs-info-bg-subtle: light-dark(#e1f3f8, #1d3038);
-  --bs-info-bg-muted: light-dark(#c2e7f1, #25434d);
-  --bs-info-border: var(--bs-info-base);
-  --bs-info-focus-ring: light-dark(#114453, #a8e4f0);
-  --bs-info-contrast: light-dark(#fff, #291521);
-
-  --bs-warning-base: light-dark(#5f3406, #ffd79c);
-  --bs-warning-bg: var(--bs-warning-base);
-  --bs-warning-fg: var(--bs-warning-base);
-  --bs-warning-fg-emphasis: light-dark(#542e05, #ffe8c8);
-  --bs-warning-bg-subtle: light-dark(#fff1db, #382a1e);
-  --bs-warning-bg-muted: light-dark(#f8dfb5, #493626);
-  --bs-warning-border: var(--bs-warning-base);
-  --bs-warning-focus-ring: light-dark(#5f3406, #ffd79c);
-  --bs-warning-contrast: light-dark(#fff, #291521);
-
-  --bs-success-base: light-dark(#174736, #b9edcf);
-  --bs-success-bg: var(--bs-success-base);
-  --bs-success-fg: var(--bs-success-base);
-  --bs-success-fg-emphasis: light-dark(#143e30, #daf8e6);
-  --bs-success-bg-subtle: light-dark(#e5f4ed, #20342d);
-  --bs-success-bg-muted: light-dark(#cce9db, #2b4538);
-  --bs-success-border: var(--bs-success-base);
-  --bs-success-focus-ring: light-dark(#174736, #b9edcf);
-  --bs-success-contrast: light-dark(#fff, #291521);
-
-  --bs-danger-base: light-dark(#771c29, #ffc0ca);
-  --bs-danger-bg: var(--bs-danger-base);
-  --bs-danger-fg: var(--bs-danger-base);
-  --bs-danger-fg-emphasis: light-dark(#691924, #ffdde3);
-  --bs-danger-bg-subtle: light-dark(#fce7eb, #3b242c);
-  --bs-danger-bg-muted: light-dark(#f6cbd3, #4f2c37);
-  --bs-danger-border: var(--bs-danger-base);
-  --bs-danger-focus-ring: light-dark(#771c29, #ffc0ca);
-  --bs-danger-contrast: light-dark(#fff, #291521);
-}
-
-[data-teve-theme="pink"] .programme-controls .btn-outline.active {
-  --bs-btn-active-bg: var(--bs-primary-bg);
-  --bs-btn-active-color: var(--bs-primary-contrast);
-  --bs-btn-active-border-color: var(--bs-primary-border);
-}
-
 /* Keep live programmes distinct without flooding dark surfaces with color. */
 .timeline-slot-live {
   background: light-dark(var(--teve-selected-bg, var(--bs-blue-700, #084298)), var(--teve-live-dark, #202b38));
@@ -319,11 +224,6 @@ strong.timeline-slot-label { font-weight: var(--bs-font-weight-semibold, 600); }
   border-color: light-dark(var(--bs-border-color), var(--teve-live-border-dark, #6688ad));
 }
 .timeline-now { --teve-now-marker: light-dark(#a64b10, #ffb45e); }
-[data-teve-theme="pink"] {
-  --teve-live-dark: #302535;
-  --teve-live-border-dark: #b28ab8;
-}
-
 
 /* Appearance preferences are scoped to the page and applied without rebuilding the programme. */
 .appearance-switch {

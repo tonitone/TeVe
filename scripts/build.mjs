@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
 import { copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { extname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
 
 const web = new URL('../src/web/', import.meta.url);
 const dist = new URL('../dist/', import.meta.url);
@@ -20,6 +22,29 @@ for (const filename of (await readdir(web)).sort()) {
   const content = await readFile(new URL(filename, web), extension === '.png' ? 'base64' : 'utf8');
   assets['/' + filename] = [mimeTypes[extension], content];
 }
+
+const reactLab = new URL('../src/lab/react/', import.meta.url);
+const { outputFiles } = await build({
+  absWorkingDir: fileURLToPath(reactLab),
+  entryPoints: { app: 'app.jsx' },
+  outdir: 'out',
+  write: false,
+  bundle: true,
+  minify: true,
+  format: 'esm',
+  jsx: 'automatic',
+  legalComments: 'eof',
+  target: 'safari17',
+  entryNames: '[name]-[hash]',
+});
+let labPage = await readFile(new URL('index.html', reactLab), 'utf8');
+for (const file of outputFiles) {
+  const name = `/lab/react/${file.path.split('/').pop()}`;
+  const extension = extname(name);
+  assets[name] = [mimeTypes[extension], file.text];
+  labPage = labPage.replace(`/lab/react/app${extension}`, name);
+}
+assets['/lab/react/'] = [mimeTypes['.html'], labPage];
 
 for (const name of ['/app.js', '/programme.css']) {
   const version = createHash('sha256').update(assets[name][1]).digest('hex').slice(0, 12);

@@ -9,6 +9,7 @@ In der Ansicht „Zeitleiste“ bleibt die Senderliste beim horizontalen Scrolle
 | Pfad | Inhalt |
 | --- | --- |
 | `src/web/` | Browseroberfläche, Styles, PWA-Manifest und Icons |
+| `src/lab/react/` | React-Zeitleiste mit dem Standard-Theme von Material UI |
 | `src/server/` | Worker, XMLTV-Import und IMDb-Zuordnung |
 | `data/` | Lokal erzeugter IMDb-Index |
 | `scripts/` | Build und lokaler Entwicklungsserver |
@@ -19,7 +20,7 @@ In der Ansicht „Zeitleiste“ bleibt die Senderliste beim horizontalen Scrolle
 
 ## Entwicklung
 
-Node.js 24 oder neuer. Es sind keine npm-Abhängigkeiten erforderlich.
+Node.js 24 oder neuer. `npm ci` installiert die Abhängigkeiten für die React-Zeitleiste und den Build.
 
 ```sh
 npm ci
@@ -29,6 +30,8 @@ npm run dev
 ```
 
 Der Entwicklungsserver ist unter http://localhost:3000 erreichbar. Mit `PORT` lässt sich der Port ändern.
+
+In TeVe unter **Anzeige → Oberfläche** lässt sich das Frontend wechseln. Die React-Zeitleiste ist auch direkt unter `/lab/react/` erreichbar. Beide Oberflächen beziehen das Programm vom selben Endpunkt `/api/guide`.
 
 Der Build erzeugt den Worker unter `dist/server/index.js`. `TEVE_FEED_FILE` kann bei lokaler Entwicklung auf eine heruntergeladene XMLTV-Gzip-Datei zeigen.
 

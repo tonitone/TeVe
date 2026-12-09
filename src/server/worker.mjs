@@ -31,14 +31,22 @@ export function makeWorker(assets, index, downloadGuide) {
       }
       const path = new URL(request.url).pathname;
       if (path === '/api/guide') return guideResponse(env);
-      const asset = assets[path === '/' ? '/index.html' : path];
-      if (!Object.hasOwn(assets, path === '/' ? '/index.html' : path) || !asset) {
+      const assetPath = path === '/' ? '/index.html' : path === '/lab/react' ? '/lab/react/' : path;
+      if (!Object.hasOwn(assets, assetPath)) {
         return new Response('Seite nicht gefunden', { status: 404, headers });
       }
-      const [type, content] = asset;
-      const body = type === 'image/png' ? Uint8Array.from(atob(content), char => char.charCodeAt(0)) : content;
+      const [type, content] = assets[assetPath];
+      const responseHeaders = { ...headers, 'Content-Type': type, 'Cache-Control': 'no-cache' };
+      let body = type === 'image/png' ? Uint8Array.from(atob(content), char => char.charCodeAt(0)) : content;
+      if (assetPath === '/lab/react/') {
+        // Emotion uses this nonce for the Material UI style elements it inserts at runtime.
+        const nonce = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
+        responseHeaders['Content-Security-Policy'] += `; style-src 'self' 'nonce-${nonce}'`;
+        responseHeaders['Cache-Control'] = 'no-store';
+        body = content.replace('TEVE_STYLE_NONCE', nonce);
+      }
       return new Response(request.method === 'HEAD' ? null : body, {
-        headers: { ...headers, 'Content-Type': type, 'Cache-Control': 'no-cache' },
+        headers: responseHeaders,
       });
     },
   };

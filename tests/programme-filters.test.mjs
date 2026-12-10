@@ -61,3 +61,11 @@ test('music programmes stay out of Movies even when IMDb classifies them as film
     assert.deepEqual(getProgrammeRows(candidates, { ...settings, filter: 'movies', imdbOnly: true }, at, timeline), []);
   }
 });
+
+test('sport shows Europa League broadcasts and still excludes KiKA and hidden Pay-TV', () => {
+  const europa = { title: 'UEFA Europa League', genre: 'Sport', mensFootball: true, start: 100, end: 200 };
+  const list = [channel('RTL', [europa]), channel('KiKA', [europa]), channel('Sky Sport', [europa], true)];
+  const sportSettings = { ...settings, filter: 'sport' };
+  assert.deepEqual(getProgrammeRows(list, sportSettings, at, false).map(row => row.channel.id), ['RTL']);
+  assert.deepEqual(getProgrammeRows(list, { ...sportSettings, showPayTv: true }, at, false).map(row => row.channel.id), ['RTL', 'Sky Sport']);
+});

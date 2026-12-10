@@ -69,8 +69,10 @@ export function isMensFootball(title, subtitle = '', description = '') {
   const heading = keyTitle(title + ' ' + subtitle);
   const details = keyTitle(description);
   if (/frauen|damen|womens?|women s|madchen/.test(heading + ' ' + details)) return false;
-  const keywords = /dfb\s*pokal|bundesliga|champions\s+league|fussball/;
-  return keywords.test(heading) || (/sportschau/.test(heading) && keywords.test(details));
+  // Women's sport is excluded above for every keyword, competition and field.
+  const europaLeague = /europa\s+league/;
+  const keywords = /dfb\s*pokal|bundesliga|champions\s+league|europa\s+league|fussball/;
+  return keywords.test(heading) || europaLeague.test(details) || (/sportschau/.test(heading) && keywords.test(details));
 }
 
 const filmGenres = new Set([

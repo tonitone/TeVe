@@ -128,3 +128,25 @@ test('film genres classify standalone features without IMDb and keep episodic pr
   assert.deepEqual(guide.channels.flatMap(channel => channel.entries.map(({ genre, rating }) => [genre, rating])),
     [['Film', undefined], ['Film', undefined], ['Action', undefined]]);
 });
+
+test('Europa League is recognized in title, subtitle or description without other football keywords', () => {
+  assert.equal(isMensFootball('UEFA Europa League'), true);
+  assert.equal(isMensFootball('Europa League: Eintracht Frankfurt – AS Rom'), true);
+  assert.equal(isMensFootball('Live', 'UEFA Europa League, 6. Spieltag'), true);
+  assert.equal(isMensFootball('Highlights', '', 'Alle Tore der UEFA Europa League'), true);
+  assert.equal(isMensFootball('Europa-League'), true);
+});
+
+test('women\'s sport stays excluded for Europa League and existing keywords', () => {
+  assert.equal(isMensFootball('UEFA Europa League der Frauen'), false);
+  assert.equal(isMensFootball('Europa League', '', 'Spiel der Frauen-Mannschaften'), false);
+  assert.equal(isMensFootball('Highlights', '', 'Women\'s Europa League'), false);
+  assert.equal(isMensFootball('Bundesliga', 'Frauen'), false);
+  assert.equal(isMensFootball('Bundesliga', '', 'Topspiel der Damen'), false);
+});
+
+test('XMLTV Europa League broadcast without other football keyword is flagged', async () => {
+  const xml = '<tv><channel id="RTL.de@SD"><display-name>RTL</display-name></channel><programme start="20261210210000 +0100" stop="20261210230000 +0100" channel="RTL.de@SD"><title>UEFA Europa League</title><sub-title>Live</sub-title><category>Sport</category></programme></tv>';
+  const guide = await parseGuide(new Response(xml).body, Date.parse('2026-12-10T20:30:00Z'), index);
+  assert.equal(guide.channels[0]?.entries[0]?.mensFootball, true);
+});

@@ -102,3 +102,32 @@
   .timeline-scroll { --channel-width: 6rem; }
   .channel-name { font-size: .8125rem; }
 }
+
+.lab-controls {
+  margin-block-end: 1rem;
+  padding: .75rem;
+  border: 1px solid var(--mui-palette-divider, #aaa);
+  border-radius: var(--mui-shape-borderRadius, 4px);
+}
+.lab-control-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem 1rem;
+  margin-block-start: .5rem;
+}
+.lab-control-row .MuiTextField-root { min-width: 7rem; }
+.lab-control-row .MuiToggleButton-root { min-height: 44px; }
+.lab-control-row .MuiFormControlLabel-root { margin: 0; }
+.lab-programme-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 1rem;
+}
+.lab-programme-cards img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.lab-programme-cards img[hidden] { display: none; }
+.lab-programme-title.MuiButton-root { min-height: 44px; text-align: start; text-transform: none; }
+.lab-programme-table th, .lab-programme-table td { vertical-align: top; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .lab-programme-table th, .lab-programme-table td { padding-inline: .5rem; }
+}

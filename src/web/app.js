@@ -1,12 +1,9 @@
+import { nextSlot } from './programme-time.js';
 import { frontendVariants } from './frontend-variants.js';
 import { getProgrammeRows, programmeFilters } from './programme-filters.js';
 
 const $ = id => document.getElementById(id);
 const zone = 'Europe/Berlin';
-const berlinParts = new Intl.DateTimeFormat('en-GB', {
-  timeZone: zone, year: 'numeric', month: 'numeric', day: 'numeric',
-  hour: 'numeric', minute: 'numeric', hourCycle: 'h23',
-});
 const time = new Intl.DateTimeFormat('de-DE', { timeZone: zone, hour: '2-digit', minute: '2-digit' });
 const date = new Intl.DateTimeFormat('de-DE', { timeZone: zone, weekday: 'long', day: 'numeric', month: 'long' });
 const timelineDate = new Intl.DateTimeFormat('de-DE', { timeZone: zone, weekday: 'short', day: '2-digit', month: '2-digit' });
@@ -62,24 +59,6 @@ let timelineDays = [];
 const hour = 3600000;
 const halfHour = hour / 2;
 const timelinePosition = duration => duration / 60000 * 5;
-
-function berlinTime(timestamp) {
-  const parts = Object.fromEntries(berlinParts.formatToParts(timestamp).map(part => [part.type, Number(part.value)]));
-  return Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute);
-}
-
-function nextSlot(slot, now) {
-  const [hour, minute] = slot.split(':').map(Number);
-  const day = new Date(berlinTime(now));
-  day.setUTCHours(hour, minute, 0, 0);
-  const toInstant = wallTime => wallTime - (berlinTime(wallTime) - wallTime);
-  let result = toInstant(day.getTime());
-  if (result + 60000 <= now) {
-    day.setUTCDate(day.getUTCDate() + 1);
-    result = toInstant(day.getTime());
-  }
-  return result;
-}
 
 function saveSettings() {
   try { localStorage.setItem(storageKey, JSON.stringify(settings)); } catch { /* Session state is still available. */ }

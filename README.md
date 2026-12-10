@@ -20,11 +20,13 @@ In der Ansicht „Zeitleiste“ bleibt die Senderliste beim horizontalen Scrolle
 
 ## Entwicklung
 
-Node.js 24 oder neuer. `npm ci` installiert die Abhängigkeiten für die React-Zeitleiste und den Build.
+Node.js 24 oder neuer. `npm ci` installiert die Abhängigkeiten für die React-Zeitleiste, den Build und die Browser-Tests (Playwright).
 
 ```sh
 npm ci
 npm test
+npx playwright install chromium   # einmalig für die Browser-Tests
+npm run test:browser
 npm run build
 npm run dev
 ```

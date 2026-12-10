@@ -19,11 +19,13 @@ In der Ansicht „Zeitleiste“ bleibt die Senderliste beim horizontalen Scrolle
 
 ## Entwicklung
 
-Node.js 24 oder neuer. Es sind keine npm-Abhängigkeiten erforderlich.
+Node.js 24 oder neuer. Zur Laufzeit sind keine npm-Abhängigkeiten erforderlich; Playwright wird nur für die Browser-Tests gebraucht.
 
 ```sh
 npm ci
 npm test
+npx playwright install chromium   # einmalig für die Browser-Tests
+npm run test:browser
 npm run build
 npm run dev
 ```

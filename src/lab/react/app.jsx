@@ -2,7 +2,29 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import { createRoot } from 'react-dom/client';
 import createCache from '@emotion/cache';
 import { CacheProvider } from '@emotion/react';
+import Accordion from '@mui/material/Accordion';
+import AccordionDetails from '@mui/material/AccordionDetails';
+import AccordionSummary from '@mui/material/AccordionSummary';
 import Alert from '@mui/material/Alert';
+import AppBar from '@mui/material/AppBar';
+import Box from '@mui/material/Box';
+import Container from '@mui/material/Container';
+import Divider from '@mui/material/Divider';
+import IconButton from '@mui/material/IconButton';
+import ListItemIcon from '@mui/material/ListItemIcon';
+import ListItemText from '@mui/material/ListItemText';
+import ListSubheader from '@mui/material/ListSubheader';
+import Menu from '@mui/material/Menu';
+import Paper from '@mui/material/Paper';
+import Stack from '@mui/material/Stack';
+import Toolbar from '@mui/material/Toolbar';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import CheckIcon from '@mui/icons-material/Check';
+import DarkModeIcon from '@mui/icons-material/DarkMode';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import LightModeIcon from '@mui/icons-material/LightMode';
+import SettingsIcon from '@mui/icons-material/Settings';
+import SettingsBrightnessIcon from '@mui/icons-material/SettingsBrightness';
 import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
 import FormControlLabel from '@mui/material/FormControlLabel';
@@ -17,7 +39,7 @@ import LinearProgress from '@mui/material/LinearProgress';
 import MenuItem from '@mui/material/MenuItem';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { createTheme, ThemeProvider } from '@mui/material/styles';
+import { createTheme, ThemeProvider, useColorScheme } from '@mui/material/styles';
 import { frontendVariants } from '../../web/frontend-variants.js';
 import { getProgrammeRows, programmeFilters } from '../../web/programme-filters.js';
 import { nextSlot } from '../../web/programme-time.js';
@@ -33,6 +55,11 @@ const viewLabels = { timeline: 'Zeitleiste', table: 'Tabelle', cards: 'Karten' }
 const filterLabels = { all: 'Alle', movies: 'Filme', series: 'Serien', sport: 'Sport' };
 const slots = ['now', '18:00', '20:15', '22:15'];
 const preferencesKey = 'TeVe-preferences-v1';
+const colorModes = [
+  { value: 'system', label: 'System', Icon: SettingsBrightnessIcon },
+  { value: 'light', label: 'Hell', Icon: LightModeIcon },
+  { value: 'dark', label: 'Dunkel', Icon: DarkModeIcon },
+];
 
 function readPreferences() {
   try {
@@ -52,30 +79,102 @@ function initialProgrammeSettings() {
   };
 }
 
-function ProgrammeControls({ settings, slot, onChange, onSlot }) {
+function ProgrammeControlFields({ settings, slot, onChange, onSlot }) {
   return (
-    <section className="lab-controls" aria-labelledby="programme-controls-heading">
-      <Typography id="programme-controls-heading" component="h2" variant="subtitle1">Ansicht &amp; Filter</Typography>
-      <div className="lab-control-row">
-        <TextField select size="small" label="Ansicht" value={settings.view} onChange={event => onChange('view', event.target.value)}>
-          {Object.entries(viewLabels).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
+    <Stack direction="row" useFlexGap spacing={2} sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
+      <TextField select size="small" label="Ansicht" value={settings.view} sx={{ minWidth: 140 }}
+        onChange={event => onChange('view', event.target.value)}>
+        {Object.entries(viewLabels).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
+      </TextField>
+      <ToggleButtonGroup exclusive color="primary" value={settings.filter} aria-label="Sendungskategorie"
+        onChange={(_, value) => { if (value) onChange('filter', value); }}>
+        {programmeFilters.map(value => <ToggleButton key={value} value={value}>{filterLabels[value]}</ToggleButton>)}
+      </ToggleButtonGroup>
+      <FormControlLabel label="Nur mit IMDb" control={<Checkbox checked={settings.imdbOnly}
+        onChange={event => onChange('imdbOnly', event.target.checked)} />} />
+      {settings.view !== 'timeline' && (
+        <TextField select size="small" label="Sendezeit" value={slot} sx={{ minWidth: 140 }} onChange={event => onSlot(event.target.value)}>
+          {slots.map(value => <MenuItem key={value} value={value}>{value === 'now' ? 'Jetzt' : value}</MenuItem>)}
         </TextField>
-        <ToggleButtonGroup exclusive size="small" value={settings.filter} aria-label="Sendungskategorie"
-          onChange={(_, value) => { if (value) onChange('filter', value); }}>
-          {programmeFilters.map(value => <ToggleButton key={value} value={value}>{filterLabels[value]}</ToggleButton>)}
-        </ToggleButtonGroup>
-        <FormControlLabel label="Nur mit IMDb" control={<Checkbox checked={settings.imdbOnly}
-          onChange={event => onChange('imdbOnly', event.target.checked)} />} />
-        {settings.view !== 'timeline' && (
-          <TextField select size="small" label="Sendezeit" value={slot} onChange={event => onSlot(event.target.value)}>
-            {slots.map(value => <MenuItem key={value} value={value}>{value === 'now' ? 'Jetzt' : value}</MenuItem>)}
-          </TextField>
-        )}
-      </div>
-    </section>
+      )}
+    </Stack>
   );
 }
-const theme = createTheme({ cssVariables: true });
+
+function ProgrammeControls(props) {
+  const wide = useMediaQuery(theme => theme.breakpoints.up('md'));
+  const [expanded, setExpanded] = useState(false);
+  if (wide) {
+    return (
+      <Paper component="section" variant="outlined" aria-labelledby="programme-controls-heading" sx={{ p: 2, mb: 2 }}>
+        <Typography id="programme-controls-heading" component="h2" variant="subtitle1" gutterBottom>Ansicht &amp; Filter</Typography>
+        <ProgrammeControlFields {...props} />
+      </Paper>
+    );
+  }
+  // On narrow screens the controls fold away; the settings live in App state and survive collapsing.
+  return (
+    <Accordion disableGutters variant="outlined" expanded={expanded} onChange={(_, open) => setExpanded(open)} sx={{ mb: 2 }}>
+      <AccordionSummary expandIcon={<ExpandMoreIcon />} id="programme-controls-heading" aria-controls="programme-controls-content">
+        <Typography component="h2" variant="subtitle1">Ansicht &amp; Filter</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ ml: 'auto', mr: 1, alignSelf: 'center' }}>
+          {viewLabels[props.settings.view]} · {filterLabels[props.settings.filter]}
+        </Typography>
+      </AccordionSummary>
+      <AccordionDetails id="programme-controls-content">
+        <ProgrammeControlFields {...props} />
+      </AccordionDetails>
+    </Accordion>
+  );
+}
+
+function SettingsMenu() {
+  const { mode, setMode } = useColorScheme();
+  const [anchor, setAnchor] = useState(null);
+  useEffect(() => {
+    // Follow the brightness chosen in the Bootstrap interface.
+    const saved = readPreferences().mode;
+    if (colorModes.some(item => item.value === saved)) setMode(saved);
+  }, [setMode]);
+  function chooseMode(value) {
+    setMode(value);
+    try {
+      localStorage.setItem(preferencesKey, JSON.stringify({ ...readPreferences(), mode: value }));
+    } catch { /* The mode is still kept by Material UI. */ }
+  }
+  const open = Boolean(anchor);
+  return (
+    <>
+      <IconButton color="inherit" aria-label="Einstellungen" id="settings-button" aria-haspopup="true"
+        aria-controls={open ? 'settings-menu' : undefined} aria-expanded={open || undefined}
+        onClick={event => setAnchor(event.currentTarget)}>
+        <SettingsIcon />
+      </IconButton>
+      <Menu id="settings-menu" anchorEl={anchor} open={open} onClose={() => setAnchor(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }} transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+        slotProps={{ list: { 'aria-labelledby': 'settings-button' } }}>
+        <ListSubheader>Helligkeit</ListSubheader>
+        {colorModes.map(({ value, label, Icon }) => (
+          <MenuItem key={value} selected={mode === value} onClick={() => chooseMode(value)}>
+            <ListItemIcon><Icon fontSize="small" /></ListItemIcon>
+            <ListItemText>{label}</ListItemText>
+            {mode === value && <CheckIcon fontSize="small" />}
+          </MenuItem>
+        ))}
+        <Divider />
+        <ListSubheader>Oberfläche</ListSubheader>
+        {frontendVariants.map(variant => (
+          <MenuItem key={variant.id} selected={variant.id === 'react'} onClick={() => { if (variant.id !== 'react') location.assign(variant.href); setAnchor(null); }}>
+            <ListItemText>{variant.label}</ListItemText>
+            {variant.id === 'react' && <CheckIcon fontSize="small" />}
+          </MenuItem>
+        ))}
+      </Menu>
+    </>
+  );
+}
+
+const theme = createTheme({ cssVariables: { colorSchemeSelector: 'data' }, colorSchemes: { light: true, dark: true } });
 const cache = createCache({ key: 'mui', nonce: document.querySelector('meta[name="csp-nonce"]').content });
 
 function useGuide() {
@@ -251,21 +350,19 @@ function App() {
   }, [guide, queryTime, settings, timeline]);
 
   return (
-    <main className="lab-page">
-      <header className="lab-header">
-        <Typography component="h1" variant="h5">TeVe · {viewLabels[settings.view]}</Typography>
-        <TextField select size="small" label="Erscheinungsbild" value="react" onChange={event => {
-          const variant = frontendVariants.find(item => item.id === event.target.value);
-          if (variant) location.assign(variant.href);
-        }}>
-          {frontendVariants.map(variant => <MenuItem key={variant.id} value={variant.id}>{variant.label}</MenuItem>)}
-        </TextField>
-      </header>
+    <>
+      <AppBar position="sticky" color="default" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
+        <Toolbar>
+          <Typography component="h1" variant="h6" sx={{ flexGrow: 1 }}>TeVe · {viewLabels[settings.view]}</Typography>
+          <SettingsMenu />
+        </Toolbar>
+      </AppBar>
+      <Container component="main" maxWidth="xl" sx={{ py: 2 }}>
       <ProgrammeControls settings={settings} slot={slot} onChange={changeSetting} onSlot={changeSlot} />
       {loading && <LinearProgress aria-label="TV-Programm wird geladen" />}
       {error && <Alert severity="error">{error}</Alert>}
       {guide?.stale && <Alert severity="warning">Der zuletzt verfügbare Programmstand wird angezeigt.</Alert>}
-      <div className="lab-actions"><Button onClick={refresh} disabled={loading}>Aktualisieren</Button>{guide && <span role="status">{rows.length} Sender</span>}</div>
+      <Stack direction="row" spacing={2} sx={{ alignItems: 'center', my: 1.5 }}><Button onClick={refresh} disabled={loading}>Aktualisieren</Button>{guide && <Typography variant="body2" role="status">{rows.length} Sender</Typography>}</Stack>
       {rows.length > 0 && (timeline
         ? <Timeline rows={rows} bounds={bounds} now={now} onOpen={setSelection} />
         : <ProgrammeList view={settings.view} rows={rows} at={at} onOpen={setSelection} />)}
@@ -279,7 +376,8 @@ function App() {
         </DialogContent>}
         <DialogActions><Button onClick={() => setSelection(null)}>Schließen</Button></DialogActions>
       </Dialog>
-    </main>
+      </Container>
+    </>
   );
 }
 

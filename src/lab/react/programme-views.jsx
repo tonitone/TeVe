@@ -1,6 +1,8 @@
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
+import CardMedia from '@mui/material/CardMedia';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
@@ -19,7 +21,7 @@ function Schedule({ row, at, onOpen }) {
     <>
       {program ? (
         <>
-          <Button className="lab-programme-title" onClick={() => onOpen({ channel, programme: program })}>{program.title}</Button>
+          <Button sx={{ minHeight: 44, textAlign: 'start', textTransform: 'none' }} onClick={() => onOpen({ channel, programme: program })}>{program.title}</Button>
           <Typography variant="body2">{clock.format(program.start)}–{clock.format(program.end)} Uhr</Typography>
         </>
       ) : <Typography variant="body2">Keine Sendung zu dieser Zeit</Typography>}
@@ -31,10 +33,10 @@ function Schedule({ row, at, onOpen }) {
 export function ProgrammeList({ view, rows, at, onOpen }) {
   if (view === 'cards') {
     return (
-      <div className="lab-programme-cards" aria-label="TV-Programm als Karten">
+      <Box aria-label="TV-Programm als Karten" sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 16rem), 1fr))', gap: 2 }}>
         {rows.map(row => (
           <Card component="article" variant="outlined" key={row.channel.id}>
-            {row.program?.images?.[0] && <img alt="" decoding="async" loading="lazy" src={row.program.images[0]} onError={event => { event.currentTarget.hidden = true; }} />}
+            {row.program?.images?.[0] && <CardMedia component="img" alt="" decoding="async" loading="lazy" image={row.program.images[0]} sx={{ aspectRatio: '16 / 9' }} onError={event => { event.currentTarget.hidden = true; }} />}
             <CardContent>
               <Typography component="h2" variant="subtitle1">{row.channel.name}</Typography>
               <Schedule row={row} at={at} onOpen={onOpen} />
@@ -42,12 +44,12 @@ export function ProgrammeList({ view, rows, at, onOpen }) {
             </CardContent>
           </Card>
         ))}
-      </div>
+      </Box>
     );
   }
   return (
     <TableContainer>
-      <Table size="small" className="lab-programme-table" aria-label="TV-Programm als Tabelle">
+      <Table size="small" sx={{ '& th, & td': { verticalAlign: 'top', overflowWrap: 'anywhere' } }} aria-label="TV-Programm als Tabelle">
         <TableHead><TableRow><TableCell>Sender</TableCell><TableCell>Programm</TableCell><TableCell align="right">IMDb</TableCell></TableRow></TableHead>
         <TableBody>
           {rows.map(row => (

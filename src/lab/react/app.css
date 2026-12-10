@@ -1,0 +1,89 @@
+.timeline-scroll {
+  --channel-width: 9.5rem;
+  position: relative;
+  overflow: auto;
+  height: clamp(14rem, calc(100dvh - 13rem), 48rem);
+  margin-block-start: .5rem;
+  border: 1px solid var(--mui-palette-divider, #aaa);
+  border-radius: var(--mui-shape-borderRadius, 4px);
+  overscroll-behavior: contain;
+}
+.timeline-track {
+  position: relative;
+  width: calc(var(--time-width) + var(--channel-width));
+  min-width: 100%;
+  isolation: isolate;
+}
+.timeline-ruler {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 4;
+  height: 48px;
+  background: var(--mui-palette-background-paper, #fff);
+  border-block-end: 1px solid var(--mui-palette-divider, #aaa);
+}
+.channel-heading, .channel-name {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  width: var(--channel-width);
+  height: 100%;
+  padding: .5rem;
+  background: var(--mui-palette-background-paper, #fff);
+  border-inline-end: 1px solid var(--mui-palette-divider, #aaa);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  overflow: hidden;
+}
+.channel-row {
+  position: absolute;
+  inset-inline: 0;
+  height: 64px;
+  border-block-end: 1px solid var(--mui-palette-divider, #aaa);
+}
+.timeline-tick, .programme-slot, .timeline-now {
+  position: absolute;
+  inset-inline-start: var(--channel-width);
+}
+.timeline-tick {
+  inset-block: 0;
+  width: 150px;
+  display: grid;
+  align-content: center;
+  padding-inline: .5rem;
+  border-inline-start: 1px solid var(--mui-palette-divider, #aaa);
+}
+.timeline-tick small { color: var(--mui-palette-text-secondary, #555); }
+.programme-slot {
+  inset-block: 3px;
+  display: grid;
+  align-content: center;
+  padding: 0 .45rem;
+  border: 1px solid var(--mui-palette-divider, #aaa);
+  border-radius: var(--mui-shape-borderRadius, 4px);
+  background: var(--mui-palette-background-paper, #fff);
+  color: var(--mui-palette-text-primary, #111);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  overflow: hidden;
+  min-inline-size: 0;
+}
+.programme-slot span, .programme-slot strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.programme-slot span { font-size: .75rem; }
+.programme-slot strong { font-weight: 500; }
+.programme-slot[data-live] { border-color: var(--mui-palette-primary-main, #1976d2); }
+.programme-slot:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+.timeline-now {
+  inset-block: 48px 0;
+  z-index: 2;
+  width: 3px;
+  background: var(--mui-palette-primary-main, #1976d2);
+  pointer-events: none;
+}
+@media (max-width: 600px) {
+  .timeline-scroll { --channel-width: 6rem; }
+  .channel-name { font-size: .8125rem; }
+}

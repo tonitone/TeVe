@@ -1,17 +1,14 @@
+import { nextSlot } from './programme-time.js';
+import { frontendVariants } from './frontend-variants.js';
 import { getProgrammeRows, programmeFilters } from './programme-filters.js';
 
 const $ = id => document.getElementById(id);
 const zone = 'Europe/Berlin';
-const berlinParts = new Intl.DateTimeFormat('en-GB', {
-  timeZone: zone, year: 'numeric', month: 'numeric', day: 'numeric',
-  hour: 'numeric', minute: 'numeric', hourCycle: 'h23',
-});
 const time = new Intl.DateTimeFormat('de-DE', { timeZone: zone, hour: '2-digit', minute: '2-digit' });
 const date = new Intl.DateTimeFormat('de-DE', { timeZone: zone, weekday: 'long', day: 'numeric', month: 'long' });
 const timelineDate = new Intl.DateTimeFormat('de-DE', { timeZone: zone, weekday: 'short', day: '2-digit', month: '2-digit' });
 const scoreFormat = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const modes = ['system', 'light', 'dark'];
-const themes = ['standard', 'pink'];
 const timelineNavigation = $('timeline-navigation');
 const timelineButtons = [...timelineNavigation.querySelectorAll('button')];
 const systemMode = window.matchMedia('(prefers-color-scheme: dark)');
@@ -24,22 +21,20 @@ const appearanceSwitches = {
   transitions: true,
   smoothJump: false,
 };
-const defaults = { ...appearanceSwitches, view: 'timeline', mode: 'system', theme: 'standard', filter: 'all', sort: 'channel', imdbOnly: false, showPayTv: false };
+const defaults = { ...appearanceSwitches, view: 'timeline', mode: 'system', filter: 'all', sort: 'channel', imdbOnly: false, showPayTv: false };
 const storageKey = 'TeVe-preferences-v1';
 
 function getSettings() {
   try {
     const stored = localStorage.getItem(storageKey) ?? localStorage.getItem('fernsehblick-preferences-v1');
     const value = JSON.parse(stored) || {};
-    const wasPink = value.mode === 'pink' || value.theme === 'pink';
     const appearance = Object.fromEntries(Object.entries(appearanceSwitches).map(([name, fallback]) => [
       name, typeof value[name] === 'boolean' ? value[name] : fallback,
     ]));
     return {
       ...appearance,
       view: ['table', 'cards', 'timeline'].includes(value.view) ? value.view : defaults.view,
-      mode: modes.includes(value.mode) ? value.mode : modes.includes(value.theme) ? value.theme : wasPink ? 'light' : defaults.mode,
-      theme: wasPink ? 'pink' : defaults.theme,
+      mode: modes.includes(value.mode) ? value.mode : modes.includes(value.theme) ? value.theme : defaults.mode,
       filter: programmeFilters.includes(value.filter) ? value.filter : defaults.filter,
       sort: ['channel', 'rating'].includes(value.sort) ? value.sort : defaults.sort,
       imdbOnly: value.imdbOnly === true,
@@ -64,24 +59,6 @@ let timelineDays = [];
 const hour = 3600000;
 const halfHour = hour / 2;
 const timelinePosition = duration => duration / 60000 * 5;
-
-function berlinTime(timestamp) {
-  const parts = Object.fromEntries(berlinParts.formatToParts(timestamp).map(part => [part.type, Number(part.value)]));
-  return Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute);
-}
-
-function nextSlot(slot, now) {
-  const [hour, minute] = slot.split(':').map(Number);
-  const day = new Date(berlinTime(now));
-  day.setUTCHours(hour, minute, 0, 0);
-  const toInstant = wallTime => wallTime - (berlinTime(wallTime) - wallTime);
-  let result = toInstant(day.getTime());
-  if (result + 60000 <= now) {
-    day.setUTCDate(day.getUTCDate() + 1);
-    result = toInstant(day.getTime());
-  }
-  return result;
-}
 
 function saveSettings() {
   try { localStorage.setItem(storageKey, JSON.stringify(settings)); } catch { /* Session state is still available. */ }
@@ -443,19 +420,15 @@ function tick(now) {
 function applyAppearance() {
   const root = document.documentElement;
   const mode = settings.mode === 'system' ? (systemMode.matches ? 'dark' : 'light') : settings.mode;
-  const themeColors = {
-    standard: { light: '#ffffff', dark: '#212529' },
-    pink: { light: '#fff7fb', dark: '#21121d' },
-  };
+  const themeColors = { light: '#ffffff', dark: '#212529' };
   root.dataset.bsTheme = mode;
-  root.dataset.teveTheme = settings.theme;
   root.toggleAttribute('data-teve-square', !settings.rounded);
   root.toggleAttribute('data-teve-gradients', settings.gradients);
   root.toggleAttribute('data-teve-shadows', settings.shadows);
   root.toggleAttribute('data-teve-compact', settings.compact);
   root.toggleAttribute('data-teve-static', !settings.transitions);
   $('theme-icon').setAttribute('href', '/icons.svg#' + { light: 'sun', dark: 'moon-stars', system: 'circle-half' }[settings.mode]);
-  document.querySelector('meta[name="theme-color"]').content = themeColors[settings.theme][mode];
+  document.querySelector('meta[name="theme-color"]').content = themeColors[mode];
 }
 function setupProgrammeToolbar() {
   const panel = $('programme-controls');
@@ -657,7 +630,11 @@ $('show-pay-tv').addEventListener('change', event => {
   saveSettings();
   render();
 });
+const frontendSwitch = $('frontend-variant');
+for (const variant of frontendVariants) frontendSwitch.add(new Option(variant.label, variant.href));
+frontendSwitch.addEventListener('change', () => location.assign(frontendSwitch.value));
 $('choose-theme').addEventListener('click', () => {
+  frontendSwitch.value = '/';
   for (const input of $('theme-options').querySelectorAll('input')) {
     input.checked = input.type === 'checkbox' ? settings[input.name] : input.value === settings[input.name];
   }
@@ -667,7 +644,6 @@ $('theme-options').addEventListener('change', event => {
   const { name, value, checked } = event.target;
   if (Object.hasOwn(appearanceSwitches, name)) settings[name] = checked;
   else if (name === 'mode' && modes.includes(value)) settings.mode = value;
-  else if (name === 'theme' && themes.includes(value)) settings.theme = value;
   else return;
   saveSettings();
   applyAppearance();

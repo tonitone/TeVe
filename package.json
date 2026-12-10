@@ -12,7 +12,17 @@
     "test": "node --test",
     "test:browser": "node --test tests/browser/*.browser.mjs"
   },
+  "dependencies": {
+    "@emotion/cache": "^11.14.0",
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@mui/icons-material": "9.6.0",
+    "@mui/material": "^9.6.0",
+    "react": "19.3",
+    "react-dom": "19.3"
+  },
   "devDependencies": {
+    "esbuild": "^0.28.2",
     "playwright": "1.63.0"
   }
 }

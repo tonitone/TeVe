@@ -67,14 +67,6 @@
 }
 .programme-time-controls { justify-self: start; max-inline-size: 100%; }
 .programme-time-controls > .btn { min-block-size: 2.75rem; }
-.programme-time-controls .active {
-  --bs-btn-bg: var(--teve-selected-bg, var(--bs-blue-700));
-  --bs-btn-color: var(--teve-selected-fg, var(--bs-white));
-  --bs-btn-active-bg: var(--teve-selected-bg, var(--bs-blue-700));
-  --bs-btn-active-color: var(--teve-selected-fg, var(--bs-white));
-  background-color: var(--teve-selected-bg, var(--bs-blue-700));
-  color: var(--teve-selected-fg, var(--bs-white));
-}
 .table-wrap th:last-child, .table-wrap td:last-child { text-align: center; }
 .channel, .schedule-details, .title-text { min-width: 0; overflow-wrap: anywhere; }
 .title-button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }

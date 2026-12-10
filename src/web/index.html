@@ -40,25 +40,25 @@
         <div class="programme-options p-2">
           <div class="programme-toolbar">
             <div class="programme-filters" role="group" aria-label="Sendungskategorie">
-              <button type="button" class="btn btn-outline programme-filter active" data-filter="all" aria-pressed="true"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#list-ul"></use></svg> Alle</button>
-              <button type="button" class="btn btn-outline programme-filter" data-filter="movies" aria-pressed="false"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#film"></use></svg> Filme</button>
-              <button type="button" class="btn btn-outline programme-filter" data-filter="series" aria-pressed="false"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#collection-play"></use></svg> Serien</button>
-              <button type="button" class="btn btn-outline programme-filter" data-filter="sport" aria-pressed="false"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#trophy"></use></svg> Sport</button>
+              <button type="button" class="btn btn-outline theme-primary programme-filter active" data-filter="all" aria-pressed="true"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#list-ul"></use></svg> Alle</button>
+              <button type="button" class="btn btn-outline theme-primary programme-filter" data-filter="movies" aria-pressed="false"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#film"></use></svg> Filme</button>
+              <button type="button" class="btn btn-outline theme-primary programme-filter" data-filter="series" aria-pressed="false"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#collection-play"></use></svg> Serien</button>
+              <button type="button" class="btn btn-outline theme-primary programme-filter" data-filter="sport" aria-pressed="false"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#trophy"></use></svg> Sport</button>
             </div>
             <div class="programme-display">
-              <label class="btn btn-outline btn-check programme-filter"><input id="imdb-only" type="checkbox"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#star"></use></svg> Nur mit IMDb</label>
+              <label class="btn btn-outline theme-primary btn-check programme-filter"><input id="imdb-only" type="checkbox"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#star"></use></svg> Nur mit IMDb</label>
               <div class="btn-group" role="group" aria-label="Ansicht">
-                <button type="button" class="btn btn-outline view-icon-button" data-view="table" aria-pressed="false" aria-label="Tabelle" title="Tabelle"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#table"></use></svg></button>
-                <button type="button" class="btn btn-outline" data-view="cards" aria-pressed="false" aria-label="Karten" title="Karten"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#grid"></use></svg></button>
-                <button type="button" class="btn btn-outline view-icon-button active" data-view="timeline" aria-pressed="true" aria-label="Zeitleiste" title="Zeitleiste"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#bar-chart-steps"></use></svg></button>
+                <button type="button" class="btn btn-outline theme-primary view-icon-button" data-view="table" aria-pressed="false" aria-label="Tabelle" title="Tabelle"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#table"></use></svg></button>
+                <button type="button" class="btn btn-outline theme-primary" data-view="cards" aria-pressed="false" aria-label="Karten" title="Karten"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#grid"></use></svg></button>
+                <button type="button" class="btn btn-outline theme-primary view-icon-button active" data-view="timeline" aria-pressed="true" aria-label="Zeitleiste" title="Zeitleiste"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#bar-chart-steps"></use></svg></button>
               </div>
             </div>
           </div>
           <div id="programme-time-controls" class="btn-group programme-time-controls" role="group" aria-label="Sendezeit" hidden>
-            <button class="btn btn-outline active" type="button" data-slot="now" aria-pressed="true">Jetzt</button>
-            <button class="btn btn-outline" type="button" data-slot="18:00" aria-pressed="false">18:00</button>
-            <button class="btn btn-outline" type="button" data-slot="20:15" aria-pressed="false">20:15</button>
-            <button class="btn btn-outline" type="button" data-slot="22:15" aria-pressed="false">22:15</button>
+            <button class="btn btn-outline theme-primary active" type="button" data-slot="now" aria-pressed="true">Jetzt</button>
+            <button class="btn btn-outline theme-primary" type="button" data-slot="18:00" aria-pressed="false">18:00</button>
+            <button class="btn btn-outline theme-primary" type="button" data-slot="20:15" aria-pressed="false">20:15</button>
+            <button class="btn btn-outline theme-primary" type="button" data-slot="22:15" aria-pressed="false">22:15</button>
           </div>
         </div>
       </details>
@@ -109,15 +109,15 @@
     <div class="dialog-body" id="theme-options">
       <fieldset class="mb-3">
         <legend class="h6">Helligkeit</legend>
-        <div class="btn-group">
-          <label class="btn btn-outline btn-check"><input type="radio" name="mode" value="system"> System</label>
-          <label class="btn btn-outline btn-check"><input type="radio" name="mode" value="light"> Hell</label>
-          <label class="btn btn-outline btn-check"><input type="radio" name="mode" value="dark"> Dunkel</label>
+        <div class="btn-group w-100" role="radiogroup" aria-label="Helligkeit">
+          <label class="btn btn-outline theme-primary btn-check flex-fill"><input type="radio" name="mode" value="system"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#circle-half"></use></svg> System</label>
+          <label class="btn btn-outline theme-primary btn-check flex-fill"><input type="radio" name="mode" value="light"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#sun"></use></svg> Hell</label>
+          <label class="btn btn-outline theme-primary btn-check flex-fill"><input type="radio" name="mode" value="dark"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#moon-stars"></use></svg> Dunkel</label>
         </div>
       </fieldset>
       <div class="mb-3">
-        <label class="form-label h6" for="frontend-variant">Oberfläche</label>
-        <select class="form-select" id="frontend-variant"></select>
+        <label class="h6 d-block" for="frontend-variant">Oberfläche</label>
+        <select class="form-control" id="frontend-variant"></select>
       </div>
       <fieldset class="mb-3">
         <legend class="h6">Programm</legend>

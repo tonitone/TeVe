@@ -69,3 +69,14 @@ test('sport shows Europa League broadcasts and still excludes KiKA and hidden Pa
   assert.deepEqual(getProgrammeRows(list, sportSettings, at, false).map(row => row.channel.id), ['RTL']);
   assert.deepEqual(getProgrammeRows(list, { ...sportSettings, showPayTv: true }, at, false).map(row => row.channel.id), ['RTL', 'Sky Sport']);
 });
+
+test('sport hides women\'s youth football matched via description or title', async () => {
+  const { isMensFootball } = await import('../src/server/guide.mjs');
+  const entry = (title, description = '') => ({ title, description, genre: 'Sport', mensFootball: isMensFootball(title, '', description), start: 100, end: 200 });
+  const list = [
+    channel('ZDF', [entry('Sport kompakt', 'Die U19-Juniorinnen spielen gegen Frankreich. Außerdem ein Ausblick auf die UEFA Europa League.')]),
+    channel('Sport1', [entry('Fußball live: U19-Juniorinnen')]),
+    channel('RTL', [entry('UEFA Europa League')]),
+  ];
+  assert.deepEqual(getProgrammeRows(list, { ...settings, filter: 'sport' }, at, false).map(row => row.channel.id), ['RTL']);
+});

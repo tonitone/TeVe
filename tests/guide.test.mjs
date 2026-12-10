@@ -150,3 +150,10 @@ test('XMLTV Europa League broadcast without other football keyword is flagged', 
   const guide = await parseGuide(new Response(xml).body, Date.parse('2026-12-10T20:30:00Z'), index);
   assert.equal(guide.channels[0]?.entries[0]?.mensFootball, true);
 });
+
+test('women\'s youth and other female terms are excluded for description and title matches', () => {
+  assert.equal(isMensFootball('Sport kompakt', '', 'Die U19-Juniorinnen spielen gegen Frankreich. Außerdem ein Ausblick auf die UEFA Europa League.'), false);
+  assert.equal(isMensFootball('Fußball live: U19-Juniorinnen'), false);
+  assert.equal(isMensFootball('Bundesliga', '', 'Die Nationalspielerinnen im Porträt'), false);
+  assert.equal(isMensFootball('Fußball: U19-Junioren'), true);
+});

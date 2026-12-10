@@ -114,14 +114,15 @@ function ProgrammeControls(props) {
   }
   // On narrow screens the controls fold away; the settings live in App state and survive collapsing.
   return (
-    <Accordion disableGutters variant="outlined" expanded={expanded} onChange={(_, open) => setExpanded(open)} sx={{ mb: 2 }}>
+    <Accordion disableGutters variant="outlined" expanded={expanded} onChange={(_, open) => setExpanded(open)} sx={{ mb: 2 }}
+      slotProps={{ heading: { component: 'h2' } }}>
       <AccordionSummary expandIcon={<ExpandMoreIcon />} id="programme-controls-heading" aria-controls="programme-controls-content">
-        <Typography component="h2" variant="subtitle1">Ansicht &amp; Filter</Typography>
+        <Typography component="span" variant="subtitle1">Ansicht &amp; Filter</Typography>
         <Typography variant="body2" color="text.secondary" sx={{ ml: 'auto', mr: 1, alignSelf: 'center' }}>
           {viewLabels[props.settings.view]} · {filterLabels[props.settings.filter]}
         </Typography>
       </AccordionSummary>
-      <AccordionDetails id="programme-controls-content">
+      <AccordionDetails>
         <ProgrammeControlFields {...props} />
       </AccordionDetails>
     </Accordion>

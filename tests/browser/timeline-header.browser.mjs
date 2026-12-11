@@ -391,7 +391,7 @@ test('React lab keeps "Jetzt" at the current time when the EPG update moves the 
     const before = await page.evaluate(marker);
     await page.getByRole('button', { name: 'Aktualisieren' }).click();
     // Wait for the new EPG: the "now" marker moves left once the timeline starts at 16:00 UTC.
-    await page.waitForFunction(`(${marker})() < ${before} - 100`);
+    await page.waitForFunction(before => parseFloat(document.querySelector('.timeline-now').style.marginInlineStart) < before - 100, before);
     const nowButton = rail.getByRole('button', { name: /Jetzt.*21:05/ });
     assert.equal(await nowButton.getAttribute('aria-pressed'), 'true');
     assert.ok(Math.abs(await nowOffset(page)) <= 1, `the timeline follows "Jetzt" to 21:05 (${await nowOffset(page)})`);

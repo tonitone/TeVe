@@ -155,16 +155,24 @@ test('ruler follows the programmes natively, without handling scroll events (#28
 });
 
 test('timeline uses an app shell: the page does not scroll, navigation stays reachable (#32)', async () => {
-  for (const viewport of [{ width: 390, height: 844 }, { width: 820, height: 1180 }, { width: 1280, height: 800 }]) {
+  for (const [viewport, openFilters] of [[{ width: 390, height: 844 }], [{ width: 820, height: 1180 }], [{ width: 1280, height: 800 }],
+    [{ width: 667, height: 375 }, true], [{ width: 390, height: 844 }, true], [{ width: 568, height: 320 }, true]]) {
     const page = await openTimeline(viewport);
     try {
+      if (openFilters) {
+        await page.evaluate(() => { document.getElementById('programme-controls').open = true; });
+        await settle(page);
+      }
       const pageScroll = () => page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
-      assert.ok(await pageScroll() <= 1, `${viewport.width}px: the page itself does not scroll`);
+      assert.ok(await pageScroll() <= 1, `${viewport.width}x${viewport.height}${openFilters ? ' with open filters' : ''}: the page itself does not scroll`);
       await page.evaluate(() => document.getElementById('program').scrollBy(0, 100000));
       await settle(page);
       const reachable = await page.evaluate(() => [document.querySelector('body > header'), document.getElementById('programme-controls-toggle').closest('details')]
         .every(element => { const box = element.getBoundingClientRect(); return box.top >= 0 && box.bottom <= innerHeight; }));
-      assert.ok(reachable, `${viewport.width}px: navigation and filters stay on screen at the end of the timeline`);
+      assert.ok(reachable || openFilters, `${viewport.width}px: navigation and filters stay on screen at the end of the timeline`);
+      assert.ok(await pageScroll() <= 1, `${viewport.width}x${viewport.height}${openFilters ? ' with open filters' : ''}: the page still does not scroll`);
+      const timelineHeight = await page.evaluate(() => document.getElementById('program').getBoundingClientRect().height);
+      assert.ok(timelineHeight >= Math.min(150, viewport.height * 0.4), `${viewport.width}x${viewport.height}: timeline keeps room (${timelineHeight}px)`);
     } finally {
       await page.close();
     }

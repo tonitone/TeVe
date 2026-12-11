@@ -191,6 +191,25 @@ test('programme titles stay readable next to the channel column', async () => {
     }
     const slot = page.locator('.timeline-slot-content').first();
     assert.equal(await slot.evaluate(element => element.tagName), 'BUTTON');
+    // The running programme is announced on the focusable button, the slot keeps the visual state.
+    const live = await page.evaluate(() => [...document.querySelectorAll('.timeline-slot-live')].map(slot => [
+      slot.getAttribute('aria-current'), slot.querySelector('.timeline-slot-content').getAttribute('aria-current')]));
+    assert.ok(live.length > 0 && live.every(([outer, inner]) => outer === null && inner === 'time'), JSON.stringify(live.slice(0, 3)));
+    // A click on the free slot area focuses the slot's button, so closing the dialog returns focus there.
+    const point = await page.evaluate(() => {
+      for (const slot of document.querySelectorAll('.timeline-slot')) {
+        const box = slot.getBoundingClientRect(), title = slot.querySelector('.timeline-slot-content').getBoundingClientRect();
+        if (box.right - title.right > 30 && title.right + 15 < innerWidth && box.top > 100 && box.bottom < innerHeight) {
+          slot.querySelector('.timeline-slot-content').dataset.testTarget = '';
+          return { x: title.right + 15, y: box.top + box.height / 2 };
+        }
+      }
+    });
+    await page.mouse.click(point.x, point.y);
+    await page.waitForSelector('#detail-dialog[open]');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('#detail-dialog[open]'));
+    assert.ok(await page.evaluate(() => document.activeElement?.hasAttribute('data-test-target')), 'focus returns to the slot button');
   } finally {
     await page.close();
   }

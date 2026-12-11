@@ -409,8 +409,10 @@ function tick(now) {
     for (const slot of board.querySelectorAll('[data-timeline-start]')) {
       const current = Number(slot.dataset.timelineStart) <= now && now < Number(slot.dataset.timelineEnd);
       slot.classList.toggle('timeline-slot-live', current);
-      if (current) slot.setAttribute('aria-current', 'time');
-      else slot.removeAttribute('aria-current');
+      // The focusable button announces the running programme; the slot keeps the visual state.
+      const button = slot.querySelector('.timeline-slot-content');
+      if (current) button.setAttribute('aria-current', 'time');
+      else button.removeAttribute('aria-current');
     }
   }
   for (const progress of document.querySelectorAll('[data-progress]')) {
@@ -593,7 +595,9 @@ $('program').addEventListener('click', event => {
 
   const item = event.target.closest('[data-details]');
   if (item) {
-    item.querySelector('.title-button')?.focus({ preventScroll: true });
+    // Focus the item's button, so the dialog returns focus to it when it closes.
+    const trigger = event.target.closest('.title-button, button[data-details]') ?? item.querySelector('.title-button, .timeline-slot-content');
+    trigger?.focus({ preventScroll: true });
     renderDetails(item.dataset.details);
   }
 });

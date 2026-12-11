@@ -57,6 +57,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .cell .t{font-size:11px;color:var(--muted);white-space:nowrap}
 .cell .t em{font-style:normal}
 .cell .t .st{color:var(--ink)}
+.cell.live .t .st{color:var(--accInk)}
+.cell.dim.live .t .st{color:var(--ink)}
 .cell .ti{font-size:16px;line-height:1.18;font-weight:650;letter-spacing:-.35px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .cell .g{font-size:11px;color:var(--muted);margin-top:auto}
 .cell.tiny{padding:4px 10px;flex-direction:row;align-items:center;gap:8px}

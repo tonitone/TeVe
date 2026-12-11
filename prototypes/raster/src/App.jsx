@@ -45,6 +45,14 @@ export default function App() {
   const [sel, setSel] = useState(null)
   const [saved, setSaved] = useState(new Set())
   const scrollRef = useRef(null)
+  const triggerRef = useRef(null)
+  // Detail öffnen: auslösendes Element merken, damit der Fokus beim Schließen zurückkehrt
+  const openDetail = useCallback(s => { triggerRef.current = document.activeElement; setSel(s) }, [])
+  const closeDetail = useCallback(() => {
+    setSel(null)
+    const t = triggerRef.current; triggerRef.current = null
+    if (t && t.isConnected) requestAnimationFrame(() => t.focus())
+  }, [])
 
   useEffect(() => { document.documentElement.dataset.theme = theme; localStorage.setItem('teve-theme', theme)
     const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() }, [theme])
@@ -81,7 +89,7 @@ export default function App() {
 
   return (
     <div className={'app' + (land ? ' land' : '')}>
-      <header className="top">
+      <header className="top" inert={!!sel}>
         <div className="logo">teve<i /></div>
         <div className="seg">
           {['Heute', 'Morgen'].map((d, i) => (
@@ -108,20 +116,20 @@ export default function App() {
           </motion.div>)}
       </AnimatePresence>
 
-      <div className="scroll" ref={scrollRef}>
+      <div className="scroll" ref={scrollRef} inert={!!sel}>
         {land
-          ? <Horizontal shows={shows} chans={chans} S={S} now={nowOnDay} match={match} onPick={setSel} saved={saved} />
-          : <Vertical shows={shows} chans={chans} S={S} now={nowOnDay} match={match} onPick={setSel} saved={saved} />}
+          ? <Horizontal shows={shows} chans={chans} S={S} now={nowOnDay} match={match} onPick={openDetail} saved={saved} />
+          : <Vertical shows={shows} chans={chans} S={S} now={nowOnDay} match={match} onPick={openDetail} saved={saved} />}
       </div>
 
-      <FilterSheet land={land} open={params.has('filter')} count={count}
+      <FilterSheet land={land} blocked={!!sel} open={params.has('filter')} count={count}
         genres={genres} toggleGenre={g => toggle(genres, setGenres, g)} clearGenres={() => setGenres(new Set())}
         hidden={hidden} toggleCh={c => toggle(hidden, setHidden, c)}
         liveOnly={liveOnly} setLiveOnly={setLiveOnly} size={size} setSize={setSize}
         jump={m => { setDay(m >= 1440 + DAY_START ? 1 : 0); setTimeout(() => jump(m >= 1440 + DAY_START ? m - 1440 : m), 30) }} now={now} />
 
       <AnimatePresence>
-        {sel && <Detail key="d" show={sel} shows={shows} now={nowOnDay} onClose={() => setSel(null)} onPick={setSel}
+        {sel && <Detail key="d" show={sel} shows={shows} now={nowOnDay} onClose={closeDetail} onPick={setSel}
           saved={saved.has(sel.id)} toggleSave={() => toggle(saved, setSaved, sel.id)} land={land} />}
       </AnimatePresence>
     </div>
@@ -204,7 +212,7 @@ function Horizontal({ shows, chans, S, now, match, onPick, saved }) {
   )
 }
 
-function FilterSheet({ land, open, count, genres, toggleGenre, clearGenres, hidden, toggleCh, liveOnly, setLiveOnly, size, setSize, jump, now }) {
+function FilterSheet({ land, blocked, open, count, genres, toggleGenre, clearGenres, hidden, toggleCh, liveOnly, setLiveOnly, size, setSize, jump, now }) {
   const SH = land ? 340 : 640, PEEK = land ? 52 : 92
   const closed = SH - PEEK
   const y = useMotionValue(open ? 0 : closed)
@@ -220,14 +228,14 @@ function FilterSheet({ land, open, count, genres, toggleGenre, clearGenres, hidd
     setOpenState(v === 0); animate(y, v, spring)
   }
   useEffect(() => {
-    const onKey = e => { if (e.key === 'Escape' && isOpenState) to(closed) }
+    const onKey = e => { if (e.key === 'Escape' && isOpenState && !blocked) to(closed) }
     window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey)
-  }, [isOpenState, closed])
+  }, [isOpenState, closed, blocked])
   const summary = [genres.size ? [...genres].join(', ') : 'Alle Genres', liveOnly && 'nur live', hidden.size && `${hidden.size} Sender aus`].filter(Boolean).join(' · ')
   return (
     <>
       <motion.div className="shade" style={{ opacity: shade, pointerEvents: shadePe }} onClick={() => to(closed)} />
-      <motion.section className="sheet" style={{ y, height: SH }} drag="y" dragConstraints={{ top: 0, bottom: closed }} dragElastic={{ top: 0.04, bottom: 0.15 }}
+      <motion.section className="sheet" inert={blocked} style={{ y, height: SH }} drag="y" dragConstraints={{ top: 0, bottom: closed }} dragElastic={{ top: 0.04, bottom: 0.15 }}
         dragMomentum={false} onDragEnd={(e, i) => to(i.velocity.y < -250 ? 0 : i.velocity.y > 250 ? closed : (y.get() < closed / 2 ? 0 : closed))}>
         <button type="button" ref={grabRef} className="grab" aria-expanded={isOpenState} aria-controls="filter-body"
           aria-label={`Filter ${isOpenState ? 'schließen' : 'öffnen'}: ${summary}, ${count} Sendungen`}
@@ -263,6 +271,12 @@ function FilterSheet({ land, open, count, genres, toggleGenre, clearGenres, hidd
 }
 
 function Detail({ show, shows, now, onClose, onPick, saved, toggleSave, land }) {
+  const closeRef = useRef(null)
+  useEffect(() => { closeRef.current?.focus() }, [])
+  useEffect(() => {
+    const onKey = e => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
   const ch = CHANNELS.find(c => c.id === show.ch)
   const live = show.start <= now && show.end > now
   const next = shows.filter(s => s.ch === show.ch && s.start >= show.end).slice(0, 3)
@@ -270,11 +284,11 @@ function Detail({ show, shows, now, onClose, onPick, saved, toggleSave, land }) 
   return (
     <>
       <motion.div className="shade on" initial={{ opacity: 0 }} animate={{ opacity: 0.28 }} exit={{ opacity: 0 }} onClick={onClose} />
-      <motion.aside className={'detail' + (land ? ' land' : '')} initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={spring}
+      <motion.aside role="dialog" aria-modal="true" aria-labelledby="detail-title" className={'detail' + (land ? ' land' : '')} initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={spring}
         drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={{ left: 0, right: 0.9 }} onDragEnd={(e, i) => (i.offset.x > 90 || i.velocity.x > 400) && onClose()}>
-        <div className="dtop"><button className="ib" onClick={onClose} aria-label="Schließen">✕</button><span className="edge">→ wischen zum Schließen</span></div>
+        <div className="dtop"><button ref={closeRef} className="ib" onClick={onClose} aria-label="Detailansicht schließen">✕</button><span className="edge">→ wischen zum Schließen</span></div>
         <div className="dch"><b>{ch.short}</b>{ch.name}</div>
-        <motion.h2 key={show.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>{show.title}</motion.h2>
+        <motion.h2 id="detail-title" key={show.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>{show.title}</motion.h2>
         <div className="dmeta">{fmt(show.start)} – {fmt(show.end)} · {show.end - show.start} Min · {show.genre}</div>
         {live && <div className="dlive"><span>Läuft · noch {show.end - now} Min</span><span className="pr"><i style={{ width: `${((now - show.start) / (show.end - show.start)) * 100}%` }} /></span></div>}
         <p className="desc">{show.desc}</p>

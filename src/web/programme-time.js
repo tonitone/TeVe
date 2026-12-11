@@ -8,15 +8,15 @@ function berlinTime(timestamp) {
   return Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute);
 }
 
-export function nextSlot(slot, now) {
+export function slotOnDay(slot, now, dayOffset = 0) {
   const [hour, minute] = slot.split(':').map(Number);
   const day = new Date(berlinTime(now));
-  day.setUTCHours(hour, minute, 0, 0);
-  const toInstant = wallTime => wallTime - (berlinTime(wallTime) - wallTime);
-  let result = toInstant(day.getTime());
-  if (result + 60000 <= now) {
-    day.setUTCDate(day.getUTCDate() + 1);
-    result = toInstant(day.getTime());
-  }
-  return result;
+  day.setUTCDate(day.getUTCDate() + dayOffset);
+  const wallTime = day.setUTCHours(hour, minute, 0, 0);
+  return wallTime - (berlinTime(wallTime) - wallTime);
+}
+
+export function nextSlot(slot, now) {
+  const today = slotOnDay(slot, now);
+  return today + 60_000 <= now ? slotOnDay(slot, now, 1) : today;
 }

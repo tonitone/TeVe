@@ -287,6 +287,130 @@ async function openLab(preferences, viewport = { width: 390, height: 844 }) {
   return page;
 }
 
+test('React lab jumps to earlier times, tomorrow morning and back to now', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  const now = Date.parse('2026-12-11T20:04:00Z');
+  await page.clock.setFixedTime(now);
+  await page.route('**/api/guide', route => route.fulfill({ json: {
+    updated: now,
+    channels: [{
+      id: 'test', name: 'Testsender', entries: [{
+        start: Date.parse('2026-12-11T13:00:00Z'),
+        end: Date.parse('2026-12-12T08:00:00Z'),
+        title: 'Sendung',
+      }],
+    }],
+  } }));
+  try {
+    await page.goto(base + 'lab/react/');
+    const rail = page.getByRole('group', { name: 'Springe zu' });
+    const nowButton = rail.getByRole('button', { name: /Jetzt.*21:04/ });
+    const scrollPosition = () => page.getByRole('region', { name: 'TV-Zeitleiste' }).evaluate(element => element.scrollLeft);
+    await nowButton.waitFor();
+    await page.waitForFunction(() => document.querySelector('[aria-labelledby="timeline-jump-label"]').scrollLeft > 0);
+    const initialPosition = await scrollPosition();
+    assert.equal(await nowButton.getAttribute('aria-pressed'), 'true');
+
+    const earlier = rail.getByRole('button', { name: '20:15', exact: true });
+    await earlier.click();
+    assert.ok(await scrollPosition() < initialPosition);
+    assert.equal(await earlier.getAttribute('aria-pressed'), 'true');
+
+    const tomorrow = rail.getByRole('button', { name: 'Morgen früh' });
+    await tomorrow.click();
+    assert.ok(await scrollPosition() > initialPosition);
+    assert.equal(await tomorrow.getAttribute('aria-pressed'), 'true');
+    assert.match(await page.getByRole('status').filter({ hasText: /Sa\.,? 12\.12\./ }).textContent(), /06:00/);
+
+    await nowButton.click();
+    assert.equal(await scrollPosition(), initialPosition);
+    assert.equal(await nowButton.getAttribute('aria-pressed'), 'true');
+  } finally {
+    await page.close();
+  }
+});
+
+// Opens the React lab with a controllable clock; `guide` returns the EPG for each request.
+async function openJumpLab(now, guide) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  await page.clock.install({ time: now });
+  await page.route('**/api/guide', route => route.fulfill({ json: guide() }));
+  await page.goto(base + 'lab/react/');
+  await page.getByRole('group', { name: 'Springe zu' }).waitFor();
+  // Stop the clock; from here on only fastForward moves it and fires the app's 30-second tick.
+  await page.clock.pauseAt(now + 60_000);
+  return page;
+}
+
+// The timeline must be aligned to the current time: the "now" marker sits 20px from the left edge.
+function nowOffset(page) {
+  return page.evaluate(() => {
+    const scroller = document.querySelector('[aria-label="TV-Zeitleiste"]');
+    return parseFloat(scroller.querySelector('.timeline-now').style.marginInlineStart) - 20 - scroller.scrollLeft;
+  });
+}
+
+test('React lab resets a jump that no longer fits after the Berlin date changes (#38)', async () => {
+  const now = Date.parse('2026-12-11T22:45:00Z'); // 23:45 in Berlin
+  const page = await openJumpLab(now, () => ({ updated: now, channels: [{ id: 'test', name: 'Testsender', entries: [{
+    start: Date.parse('2026-12-11T13:00:00Z'), end: Date.parse('2026-12-13T08:00:00Z'), title: 'Sendung' }] }] }));
+  try {
+    const rail = page.getByRole('group', { name: 'Springe zu' });
+    const tomorrow = rail.getByRole('button', { name: 'Morgen früh' });
+    await tomorrow.click();
+    assert.equal(await tomorrow.getAttribute('aria-pressed'), 'true');
+    await page.getByRole('status').filter({ hasText: /12\.12\..*06:00/ }).waitFor();
+
+    // 00:16 on 12.12.: "Morgen früh" now means 13.12., so the old selection falls back to "Jetzt".
+    await page.clock.fastForward('30:00');
+    const nowButton = rail.getByRole('button', { name: /Jetzt.*00:16/ });
+    await nowButton.waitFor();
+    assert.equal(await nowButton.getAttribute('aria-pressed'), 'true');
+    assert.equal(await tomorrow.getAttribute('aria-pressed'), 'false');
+    await page.getByRole('status').filter({ hasText: /12\.12\..*00:16/ }).waitFor();
+    assert.ok(Math.abs(await nowOffset(page)) <= 1, 'the timeline shows the current time');
+  } finally {
+    await page.close();
+  }
+});
+
+test('React lab keeps "Jetzt" at the current time when the EPG update moves the timeline (#38)', async () => {
+  const now = Date.parse('2026-12-11T19:04:00Z'); // 20:04 in Berlin
+  let first = Date.parse('2026-12-11T13:00:00Z');
+  let last = Date.parse('2026-12-12T08:00:00Z');
+  const page = await openJumpLab(now, () => ({ updated: Date.now(), channels: [{ id: 'test', name: 'Testsender', entries: [{
+    start: first, end: last, title: 'Sendung' }] }] }));
+  try {
+    const rail = page.getByRole('group', { name: 'Springe zu' });
+    await rail.getByRole('button', { name: /Jetzt/ }).click();
+    assert.ok(Math.abs(await nowOffset(page)) <= 1, 'the timeline starts at the current time');
+
+    // An hour later the refreshed EPG begins later, so the timeline gets a new start.
+    await page.clock.fastForward('01:00:00');
+    first = Date.parse('2026-12-11T16:00:00Z');
+    const marker = () => parseFloat(document.querySelector('.timeline-now').style.marginInlineStart);
+    const before = await page.evaluate(marker);
+    await page.getByRole('button', { name: 'Aktualisieren' }).click();
+    // Wait for the new EPG: the "now" marker moves left once the timeline starts at 16:00 UTC.
+    await page.waitForFunction(before => parseFloat(document.querySelector('.timeline-now').style.marginInlineStart) < before - 100, before);
+    const nowButton = rail.getByRole('button', { name: /Jetzt.*21:05/ });
+    assert.equal(await nowButton.getAttribute('aria-pressed'), 'true');
+    assert.ok(Math.abs(await nowOffset(page)) <= 1, `the timeline follows "Jetzt" to 21:05 (${await nowOffset(page)})`);
+
+    // Another hour later only the end of the EPG moves; the start stays in the same half hour.
+    await page.clock.fastForward('01:00:00');
+    last = Date.parse('2026-12-12T12:00:00Z');
+    const width = () => parseFloat(document.querySelector('.timeline-track').style.getPropertyValue('--time-width'));
+    const widthBefore = await page.evaluate(width);
+    await page.getByRole('button', { name: 'Aktualisieren' }).click();
+    await page.waitForFunction(before => parseFloat(document.querySelector('.timeline-track').style.getPropertyValue('--time-width')) > before, widthBefore);
+    await rail.getByRole('button', { name: /Jetzt.*22:05/ }).waitFor();
+    assert.ok(Math.abs(await nowOffset(page)) <= 1, `the timeline follows "Jetzt" to 22:05 with an unchanged start (${await nowOffset(page)})`);
+  } finally {
+    await page.close();
+  }
+});
+
 test('React lab shows the programme image in the detail dialog, falling back to the next URL (#33)', async () => {
   const page = await openLab();
   try {

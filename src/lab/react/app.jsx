@@ -42,7 +42,7 @@ import Typography from '@mui/material/Typography';
 import { createTheme, ThemeProvider, useColorScheme } from '@mui/material/styles';
 import { frontendVariants } from '../../web/frontend-variants.js';
 import { getProgrammeRows, programmeFilters } from '../../web/programme-filters.js';
-import { nextSlot } from '../../web/programme-time.js';
+import { nextSlot, slotOnDay } from '../../web/programme-time.js';
 import { ProgrammeImage, ProgrammeList } from './programme-views.jsx';
 import { getTimelineBounds, getVisibleEntries, halfHour, indexEntries, pixelsPerMs, rowHeight, rulerHeight } from './timeline.js';
 import './app.css';
@@ -54,6 +54,7 @@ const verticalBuffer = 5;
 const viewLabels = { timeline: 'Zeitleiste', table: 'Tabelle', cards: 'Karten' };
 const filterLabels = { all: 'Alle', movies: 'Filme', series: 'Serien', sport: 'Sport' };
 const slots = ['now', '18:00', '20:15', '22:15'];
+const jumpTimes = ['14:00', '16:30', '18:00', '19:00', '20:15', '22:00', '23:30'];
 const preferencesKey = 'TeVe-preferences-v1';
 const colorModes = [
   { value: 'system', label: 'System', Icon: SettingsBrightnessIcon },
@@ -237,19 +238,82 @@ const ChannelRow = memo(function ChannelRow({ row, index, start, from, until, no
   );
 });
 
+function jumpTargets(now) {
+  return [
+    ...jumpTimes.map(label => ({ id: label, label, time: slotOnDay(label, now) })),
+    { id: 'now', label: 'Jetzt', time: now },
+    { id: 'tomorrow', label: 'Morgen früh', time: slotOnDay('06:00', now, 1) },
+  ].sort((a, b) => a.time - b.time);
+}
+
+function TimelineJumpBar({ bounds, now, targets, onJump, selected }) {
+  const rail = useRef(null);
+  const nowButton = useRef(null);
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+
+  useLayoutEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const strip = rail.current;
+      const button = nowButton.current.getBoundingClientRect();
+      const position = button.left + button.width / 2 - strip.getBoundingClientRect().left - strip.clientWidth / 2;
+      strip.scrollTo({ left: strip.scrollLeft + position, behavior: reducedMotion ? 'instant' : 'smooth' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [reducedMotion]);
+
+  const selectedTime = selected?.id === 'now' || !selected ? now : selected.time;
+
+  return (
+    <Box sx={{ mb: 1 }}>
+      <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', gap: 1 }}>
+        <Typography id="timeline-jump-label" variant="subtitle2">Springe zu</Typography>
+        <Typography variant="body2" color="text.secondary" role="status">
+          {date.format(selectedTime)} · {clock.format(selectedTime)}
+        </Typography>
+      </Stack>
+      <Stack ref={rail} direction="row" useFlexGap spacing={0.75} role="group" aria-labelledby="timeline-jump-label"
+        sx={{ overflowX: 'auto', overscrollBehaviorX: 'contain', scrollbarWidth: 'thin', p: 0.5 }}>
+        {targets.map(({ id, label, time }) => (
+          <ToggleButton key={id} ref={id === 'now' ? nowButton : undefined} value={id} color="primary"
+            selected={id === 'now' ? !selected || selected.id === 'now' : selected?.id === id && selected.time === time}
+            disabled={id !== 'now' && (time < bounds.start || time >= bounds.end)}
+            onClick={() => onJump(id === 'now' ? { id } : { id, time })}
+            sx={{ flexShrink: 0, minHeight: 44, px: 1.5, py: 0.5, whiteSpace: 'nowrap', textTransform: 'none',
+              '&.Mui-focusVisible': { outline: '2px solid currentColor', outlineOffset: 2 } }}>
+            {id === 'now' ? (
+              <Stack component="span" sx={{ alignItems: 'center', lineHeight: 1.2 }}>
+                <Box component="span" sx={{ fontSize: '0.75rem' }}>{label}</Box>
+                <time dateTime={clock.format(now)}>{clock.format(now)}</time>
+              </Stack>
+            ) : label}
+          </ToggleButton>
+        ))}
+      </Stack>
+    </Box>
+  );
+}
+
 function Timeline({ rows, bounds, now, onOpen }) {
   const scroller = useRef(null);
   const channelHeader = useRef(null);
   const [visibleWindow, setVisibleWindow] = useState(null);
   const [focus, setFocus] = useState(null);
+  const [selectedJump, setSelectedJump] = useState(null);
   const { start, end } = bounds;
   const timelineWidth = (end - start) * pixelsPerMs;
   const onFocus = useCallback((index, programme) => setFocus(index === null ? null : { index, programme }), []);
-  const jumpToNow = useCallback(() => {
-    scroller.current.scrollLeft = Math.max(0, (Date.now() - start) * pixelsPerMs - 20);
-  }, [start]);
-
-  useLayoutEffect(jumpToNow, [jumpToNow]);
+  const targets = useMemo(() => jumpTargets(now), [now]);
+  // After a Berlin date change or an EPG update a fixed target can move or leave the timeline.
+  // Fall back to "Jetzt" so the selection, the status line and the scroll position agree again.
+  if (selectedJump && selectedJump.id !== 'now' && !targets.some(target => target.id === selectedJump.id
+    && target.time === selectedJump.time && target.time >= start && target.time < end)) {
+    setSelectedJump(null);
+  }
+  useLayoutEffect(() => {
+    // "Jetzt" resolves to the current time whenever the timeline is aligned, also after new EPG bounds.
+    const time = selectedJump && selectedJump.id !== 'now' ? selectedJump.time : Date.now();
+    scroller.current.scrollLeft = Math.max(0, (time - start) * pixelsPerMs - 20);
+  }, [selectedJump, start, end]);
 
   useLayoutEffect(() => {
     const element = scroller.current;
@@ -296,7 +360,7 @@ function Timeline({ rows, bounds, now, onOpen }) {
 
   return (
     <>
-      <Button variant="outlined" onClick={jumpToNow}>Jetzt</Button>
+      <TimelineJumpBar bounds={bounds} now={now} targets={targets} selected={selectedJump} onJump={setSelectedJump} />
       <div className="timeline-scroll" ref={scroller} tabIndex={0} role="region" aria-label="TV-Zeitleiste">
         <div className="timeline-track" style={{ '--time-width': `${timelineWidth}px`, height: rulerHeight + rows.length * rowHeight }}>
           <div className="timeline-ruler">

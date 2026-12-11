@@ -131,6 +131,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .edge{font-size:11px;color:var(--muted)}
 .dch{margin-top:24px;font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px}
 .dch b{background:var(--ink);color:var(--bg);font-size:12px;padding:4px 8px;border-radius:8px}
+.detail h2:focus{outline:none}.detail h2:focus-visible{outline:3px solid var(--ink);outline-offset:4px;border-radius:6px}
 .detail h2{font-size:38px;line-height:1.02;letter-spacing:-1.6px;margin:12px 0 10px;font-weight:750}
 .dmeta{font-size:14px;color:var(--muted)}
 .dlive{margin-top:18px;padding:14px;border-radius:16px;background:var(--acc);color:var(--accInk);font-weight:600;font-size:14px}

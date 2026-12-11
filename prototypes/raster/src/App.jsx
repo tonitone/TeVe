@@ -47,11 +47,17 @@ export default function App() {
   const scrollRef = useRef(null)
   const triggerRef = useRef(null)
   // Detail öffnen: auslösendes Element merken, damit der Fokus beim Schließen zurückkehrt
-  const openDetail = useCallback(s => { triggerRef.current = document.activeElement; setSel(s) }, [])
+  const openDetail = useCallback(s => { triggerRef.current = { el: document.activeElement, id: s.id }; setSel(s) }, [])
   const closeDetail = useCallback(() => {
     setSel(null)
     const t = triggerRef.current; triggerRef.current = null
-    if (t && t.isConnected) requestAnimationFrame(() => t.focus())
+    // nach dem Schließen: dieselbe Kachel (auch neu gerendert, z. B. nach Drehen), sonst stabiler Fallback
+    requestAnimationFrame(() => {
+      const target = (t?.el?.isConnected && t.el)
+        || (t && document.querySelector(`[data-show="${t.id}"]`))
+        || document.querySelector('.cell.live') || document.querySelector('.top .ib.txt')
+      target?.focus()
+    })
   }, [])
 
   useEffect(() => { document.documentElement.dataset.theme = theme; localStorage.setItem('teve-theme', theme)
@@ -142,7 +148,7 @@ function Cell({ s, now, match, onPick, saved, style }) {
   const dur = s.end - s.start
   const cls = ['cell', live && 'live', past && 'past', !match(s) && 'dim', dur < 20 && 'tiny', s.tip && 'tip'].filter(Boolean).join(' ')
   return (
-    <button className={cls} style={style} onClick={() => onPick(s)}>
+    <button className={cls} style={style} data-show={s.id} onClick={() => onPick(s)}>
       <span className="t">{fmt(s.start)}{live && <em> · noch {s.end - now} Min</em>}{saved && <em className="st"> ★</em>}</span>
       <span className="ti">{s.title}</span>
       {dur >= 30 && <span className="g">{s.genre}{s.tip && ' · Tipp'}</span>}
@@ -271,10 +277,24 @@ function FilterSheet({ land, blocked, open, count, genres, toggleGenre, clearGen
 }
 
 function Detail({ show, shows, now, onClose, onPick, saved, toggleSave, land }) {
-  const closeRef = useRef(null)
-  useEffect(() => { closeRef.current?.focus() }, [])
+  const closeRef = useRef(null), dlgRef = useRef(null), titleRef = useRef(null), first = useRef(true)
+  // beim Öffnen: Fokus auf Schließen; nach Wechsel der Sendung im Dialog: Fokus auf den neuen Titel
   useEffect(() => {
-    const onKey = e => { if (e.key === 'Escape') onClose() }
+    if (first.current) { first.current = false; closeRef.current?.focus() }
+    else { titleRef.current?.focus(); dlgRef.current?.scrollTo({ top: 0 }) }
+  }, [show.id])
+  useEffect(() => {
+    const onKey = e => {
+      if (e.key === 'Escape') { onClose(); return }
+      if (e.key !== 'Tab' || !dlgRef.current) return
+      // Fokusfalle: an beiden Enden umschlagen, verlorenen Fokus zurückholen
+      const f = [...dlgRef.current.querySelectorAll('button:not([disabled]),[href],[tabindex]:not([tabindex="-1"])')]
+      if (!f.length) return
+      const a = document.activeElement, i = f.indexOf(a)
+      if (!dlgRef.current.contains(a)) { e.preventDefault(); (e.shiftKey ? f[f.length - 1] : f[0]).focus() }
+      else if (e.shiftKey && (i === 0 || i === -1)) { e.preventDefault(); f[f.length - 1].focus() }
+      else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus() }
+    }
     window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
   const ch = CHANNELS.find(c => c.id === show.ch)
@@ -284,11 +304,11 @@ function Detail({ show, shows, now, onClose, onPick, saved, toggleSave, land }) 
   return (
     <>
       <motion.div className="shade on" initial={{ opacity: 0 }} animate={{ opacity: 0.28 }} exit={{ opacity: 0 }} onClick={onClose} />
-      <motion.aside role="dialog" aria-modal="true" aria-labelledby="detail-title" className={'detail' + (land ? ' land' : '')} initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={spring}
+      <motion.aside ref={dlgRef} role="dialog" aria-modal="true" aria-labelledby="detail-title" className={'detail' + (land ? ' land' : '')} initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={spring}
         drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={{ left: 0, right: 0.9 }} onDragEnd={(e, i) => (i.offset.x > 90 || i.velocity.x > 400) && onClose()}>
         <div className="dtop"><button ref={closeRef} className="ib" onClick={onClose} aria-label="Detailansicht schließen">✕</button><span className="edge">→ wischen zum Schließen</span></div>
         <div className="dch"><b>{ch.short}</b>{ch.name}</div>
-        <motion.h2 id="detail-title" key={show.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>{show.title}</motion.h2>
+        <motion.h2 ref={titleRef} tabIndex={-1} id="detail-title" key={show.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>{show.title}</motion.h2>
         <div className="dmeta">{fmt(show.start)} – {fmt(show.end)} · {show.end - show.start} Min · {show.genre}</div>
         {live && <div className="dlive"><span>Läuft · noch {show.end - now} Min</span><span className="pr"><i style={{ width: `${((now - show.start) / (show.end - show.start)) * 100}%` }} /></span></div>}
         <p className="desc">{show.desc}</p>

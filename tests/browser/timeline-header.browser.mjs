@@ -154,6 +154,23 @@ test('ruler follows the programmes natively, without handling scroll events (#28
   }
 });
 
+test('timeline uses an app shell: the page does not scroll, navigation stays reachable (#32)', async () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 820, height: 1180 }, { width: 1280, height: 800 }]) {
+    const page = await openTimeline(viewport);
+    try {
+      const pageScroll = () => page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+      assert.ok(await pageScroll() <= 1, `${viewport.width}px: the page itself does not scroll`);
+      await page.evaluate(() => document.getElementById('program').scrollBy(0, 100000));
+      await settle(page);
+      const reachable = await page.evaluate(() => [document.querySelector('body > header'), document.getElementById('programme-controls-toggle').closest('details')]
+        .every(element => { const box = element.getBoundingClientRect(); return box.top >= 0 && box.bottom <= innerHeight; }));
+      assert.ok(reachable, `${viewport.width}px: navigation and filters stay on screen at the end of the timeline`);
+    } finally {
+      await page.close();
+    }
+  }
+});
+
 test('programme titles stay readable next to the channel column', async () => {
   const page = await openTimeline({ width: 390, height: 844 });
   try {

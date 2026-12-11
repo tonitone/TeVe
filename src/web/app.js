@@ -574,15 +574,6 @@ function updateTimelineNavigation() {
 }
 programmeScroller.addEventListener('scroll', updateTimelineNavigation, { passive: true });
 new ResizeObserver(updateTimelineNavigation).observe(programmeScroller);
-// The timeline fills the viewport minus whatever follows it, so at the end of the page its ruler is still on top.
-function fitTimeline() {
-  const below = document.documentElement.scrollHeight - (programmeScroller.getBoundingClientRect().bottom + window.scrollY);
-  const value = Math.max(0, Math.round(below)) + 'px';
-  if (document.documentElement.style.getPropertyValue('--timeline-space-below') !== value) {
-    document.documentElement.style.setProperty('--timeline-space-below', value);
-  }
-}
-new ResizeObserver(fitTimeline).observe(document.body);
 
 timelineNavigation.addEventListener('click', event => {
   const button = event.target.closest('[data-timeline-jump]');

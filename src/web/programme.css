@@ -113,11 +113,30 @@
 }
 
 .programme-grid { --timeline-channel-width: clamp(5.5rem, 19vw, 11rem); }
+
+/* App shell (full-height layout) for the timeline, as in calendar and TV guide apps:
+   the page is exactly one viewport tall, navigation, filters and footer stay put,
+   and the timeline fills the rest as the only scroll area (#19, #32). */
+body:has(.programme-scroll-timeline) {
+  display: flex;
+  flex-direction: column;
+  block-size: 100dvh;
+}
+body:has(.programme-scroll-timeline) > main,
+body:has(.programme-scroll-timeline) main > section { display: flex; flex-direction: column; min-block-size: 0; }
+body:has(.programme-scroll-timeline) > main,
+body:has(.programme-scroll-timeline) main > section,
+body:has(.programme-scroll-timeline) .programme-grid { flex: 1; }
+body:has(.programme-scroll-timeline) > header,
+body:has(.programme-scroll-timeline) main > section > :not(.programme-grid),
+body:has(.programme-scroll-timeline) main > footer { flex: none; }
+body:has(.programme-scroll-timeline) main > section { padding-block-end: 0; }
+body:has(.programme-scroll-timeline) main > footer { margin-block-start: .5rem; padding-block: .5rem; }
+body:has(.programme-scroll-timeline) .programme-grid { display: flex; flex-direction: column; min-block-size: 12rem; }
+body:has(.programme-scroll-timeline) .programme-scroll-timeline { flex: 1; min-block-size: 0; }
 .programme-scroll-timeline {
-  /* One scroll container for ruler and programmes, so both move together natively (#28).
-     It fills the viewport minus the content below it, so the sticky ruler stays on top (#19). */
+  /* One scroll container for ruler and programmes, so both move together natively (#28). */
   overflow: auto;
-  max-block-size: calc(100dvh - var(--timeline-space-below, 0px));
   scroll-padding-block-start: calc(3.25rem + 1px);
   padding-bottom: 0;
   overscroll-behavior-inline: contain;

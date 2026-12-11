@@ -377,8 +377,9 @@ test('React lab resets a jump that no longer fits after the Berlin date changes 
 test('React lab keeps "Jetzt" at the current time when the EPG update moves the timeline (#38)', async () => {
   const now = Date.parse('2026-12-11T19:04:00Z'); // 20:04 in Berlin
   let first = Date.parse('2026-12-11T13:00:00Z');
+  let last = Date.parse('2026-12-12T08:00:00Z');
   const page = await openJumpLab(now, () => ({ updated: Date.now(), channels: [{ id: 'test', name: 'Testsender', entries: [{
-    start: first, end: Date.parse('2026-12-12T08:00:00Z'), title: 'Sendung' }] }] }));
+    start: first, end: last, title: 'Sendung' }] }] }));
   try {
     const rail = page.getByRole('group', { name: 'Springe zu' });
     await rail.getByRole('button', { name: /Jetzt/ }).click();
@@ -395,6 +396,16 @@ test('React lab keeps "Jetzt" at the current time when the EPG update moves the 
     const nowButton = rail.getByRole('button', { name: /Jetzt.*21:05/ });
     assert.equal(await nowButton.getAttribute('aria-pressed'), 'true');
     assert.ok(Math.abs(await nowOffset(page)) <= 1, `the timeline follows "Jetzt" to 21:05 (${await nowOffset(page)})`);
+
+    // Another hour later only the end of the EPG moves; the start stays in the same half hour.
+    await page.clock.fastForward('01:00:00');
+    last = Date.parse('2026-12-12T12:00:00Z');
+    const width = () => parseFloat(document.querySelector('.timeline-track').style.getPropertyValue('--time-width'));
+    const widthBefore = await page.evaluate(width);
+    await page.getByRole('button', { name: 'Aktualisieren' }).click();
+    await page.waitForFunction(before => parseFloat(document.querySelector('.timeline-track').style.getPropertyValue('--time-width')) > before, widthBefore);
+    await rail.getByRole('button', { name: /Jetzt.*22:05/ }).waitFor();
+    assert.ok(Math.abs(await nowOffset(page)) <= 1, `the timeline follows "Jetzt" to 22:05 with an unchanged start (${await nowOffset(page)})`);
   } finally {
     await page.close();
   }

@@ -313,7 +313,7 @@ function Timeline({ rows, bounds, now, onOpen }) {
     // "Jetzt" resolves to the current time whenever the timeline is aligned, also after new EPG bounds.
     const time = selectedJump && selectedJump.id !== 'now' ? selectedJump.time : Date.now();
     scroller.current.scrollLeft = Math.max(0, (time - start) * pixelsPerMs - 20);
-  }, [selectedJump, start]);
+  }, [selectedJump, start, end]);
 
   useLayoutEffect(() => {
     const element = scroller.current;

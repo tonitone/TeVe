@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
-import { motion, AnimatePresence, useMotionValue, useTransform, animate } from 'motion/react'
+import { motion, AnimatePresence, useMotionValue, useTransform, animate, useIsPresent } from 'motion/react'
 import { CHANNELS, GENRES, buildDay, fmt, DAY_START, DAY_END } from './data.js'
 
 const THEMES = [
@@ -112,7 +112,7 @@ export default function App() {
 
       <AnimatePresence>
         {themeOpen && (
-          <motion.div className="themes" initial={{ y: -20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -20, opacity: 0 }} transition={spring}>
+          <motion.div className="themes" inert={!!sel} initial={{ y: -20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -20, opacity: 0 }} transition={spring}>
             {THEMES.map(t => (
               <button key={t.id} onClick={() => setTheme(t.id)} className={theme === t.id ? 'on' : ''}>
                 <span className="sw" style={{ background: t.swatch[0] }}><i style={{ background: t.swatch[1] }} />
@@ -278,12 +278,15 @@ function FilterSheet({ land, blocked, open, count, genres, toggleGenre, clearGen
 
 function Detail({ show, shows, now, onClose, onPick, saved, toggleSave, land }) {
   const closeRef = useRef(null), dlgRef = useRef(null), titleRef = useRef(null), first = useRef(true)
+  // während der Schließanimation ist der Dialog nicht mehr aktiv (kein Fokusfang, keine Tasten)
+  const isPresent = useIsPresent()
   // beim Öffnen: Fokus auf Schließen; nach Wechsel der Sendung im Dialog: Fokus auf den neuen Titel
   useEffect(() => {
     if (first.current) { first.current = false; closeRef.current?.focus() }
     else { titleRef.current?.focus(); dlgRef.current?.scrollTo({ top: 0 }) }
   }, [show.id])
   useEffect(() => {
+    if (!isPresent) return
     const onKey = e => {
       if (e.key === 'Escape') { onClose(); return }
       if (e.key !== 'Tab' || !dlgRef.current) return
@@ -296,7 +299,7 @@ function Detail({ show, shows, now, onClose, onPick, saved, toggleSave, land }) 
       else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus() }
     }
     window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [onClose, isPresent])
   const ch = CHANNELS.find(c => c.id === show.ch)
   const live = show.start <= now && show.end > now
   const next = shows.filter(s => s.ch === show.ch && s.start >= show.end).slice(0, 3)
@@ -304,7 +307,7 @@ function Detail({ show, shows, now, onClose, onPick, saved, toggleSave, land }) 
   return (
     <>
       <motion.div className="shade on" initial={{ opacity: 0 }} animate={{ opacity: 0.28 }} exit={{ opacity: 0 }} onClick={onClose} />
-      <motion.aside ref={dlgRef} role="dialog" aria-modal="true" aria-labelledby="detail-title" className={'detail' + (land ? ' land' : '')} initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={spring}
+      <motion.aside ref={dlgRef} inert={!isPresent} role="dialog" aria-modal="true" aria-labelledby="detail-title" className={'detail' + (land ? ' land' : '')} initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={spring}
         drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={{ left: 0, right: 0.9 }} onDragEnd={(e, i) => (i.offset.x > 90 || i.velocity.x > 400) && onClose()}>
         <div className="dtop"><button ref={closeRef} className="ib" onClick={onClose} aria-label="Detailansicht schließen">✕</button><span className="edge">→ wischen zum Schließen</span></div>
         <div className="dch"><b>{ch.short}</b>{ch.name}</div>

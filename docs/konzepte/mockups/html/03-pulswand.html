@@ -1,0 +1,46 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><style>
+body{background:#e9e8e4;color:#151515;font-family:Inter}
+.filters{position:absolute;top:0;left:0;bottom:0;width:140px;padding:250px 0 0 22px}
+.filters h3{font:500 11px Inter;letter-spacing:2px;color:#999;margin-bottom:16px}
+.f{display:flex;align-items:center;gap:10px;margin-bottom:16px;font:500 15px Inter}
+.f i{width:16px;height:16px;border-radius:5px;border:1.5px solid #151515;display:flex;align-items:center;justify-content:center;font:700 10px Inter;font-style:normal}
+.f.on i{background:#151515;color:#fff}
+.f.off{color:#aaa}.f.off i{border-color:#bbb}
+.slider{margin-top:26px;font:500 12px Inter;color:#777}
+.slider div{margin-top:12px;width:92px;height:3px;background:#ccc;border-radius:2px;position:relative}.slider div i{position:absolute;left:0;width:60%;height:100%;background:#151515}.slider div b{position:absolute;left:50px;top:-8px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 2px 6px #0003}
+.stage{position:absolute;inset:0;transform:translateX(142px) scale(.65);transform-origin:left center;border-radius:46px;overflow:hidden;background:#fafaf8;box-shadow:-20px 0 60px #00000022}
+header{position:absolute;top:62px;left:20px;right:20px;display:flex;align-items:center;gap:10px}
+.lg{font:600 22px Inter;letter-spacing:-.6px}
+.live{display:flex;align-items:center;gap:6px;font:500 12px Inter;color:#777}.live i{width:7px;height:7px;border-radius:50%;background:#ff5a1f}
+.seg{margin-left:auto;display:flex;background:#eeede9;border-radius:14px;padding:3px;font-size:13px}
+.seg span{padding:6px 12px;border-radius:11px;color:#888}.seg span.on{background:#fff;color:#151515;box-shadow:0 1px 3px #0001}
+.sub{position:absolute;top:118px;left:20px;font:400 13px Inter;color:#999}
+.grid{position:absolute;top:146px;left:14px;right:14px;bottom:34px;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(10,1fr);gap:6px}
+.t{border-radius:18px;padding:14px;position:relative;display:flex;flex-direction:column;justify-content:flex-end;background:#fff;box-shadow:0 0 0 1px #0000000a}
+.t small{font:500 11px Inter;color:#999}
+.t b{font:600 18px/1.1 Inter;letter-spacing:-.4px;margin-top:3px}
+.t .n{position:absolute;top:12px;right:14px;font:500 12px 'JetBrains Mono';color:#999}
+.t.k{background:#151515;color:#fff}.t.k small,.t.k .n{color:#ffffff88}
+.t.a{background:#ff5a1f;color:#fff}.t.a small,.t.a .n{color:#ffffffbb}
+.t svg{position:absolute;left:14px;right:14px;top:60px}
+</style></head><body data-ink="#151515">
+<div class="filters"><h3>FILTER</h3>
+<div class="f on"><i>✓</i>Sport</div><div class="f on"><i>✓</i>Show</div><div class="f on"><i>✓</i>Doku</div><div class="f on"><i>✓</i>Krimi</div><div class="f off"><i></i>Kinder</div><div class="f off"><i></i>Shopping</div>
+<div class="slider">Mindestpublikum<div><i></i><b></b></div></div></div>
+<div class="stage">
+<header><div class="lg">Puls</div><div class="live"><i></i>live</div><div class="seg"><span class="on">Jetzt</span><span>+1 h</span></div></header>
+<div class="sub">Fläche = wie viele gerade zuschauen</div>
+<div class="grid">
+<div class="t a" style="grid-column:1/5;grid-row:1/5"><span class="n">2,1 Mio</span><svg viewBox="0 0 200 40" width="220" height="50"><path d="M0 30 L20 28 L40 24 L60 26 L80 18 L100 20 L120 12 L140 14 L160 6 L180 9 L200 4" stroke="#fff" fill="none" stroke-width="1.5"/></svg><small>ZDF · 2. Halbzeit</small><b>Champions League: Bayern – Real</b></div>
+<div class="t k" style="grid-column:5/7;grid-row:1/3"><span class="n">980k</span><small>RTL</small><b>Millionär</b></div>
+<div class="t" style="grid-column:5/7;grid-row:3/5"><span class="n">870k</span><small>Das Erste</small><b>Tatort</b></div>
+<div class="t" style="grid-column:1/3;grid-row:5/8"><span class="n">410k</span><small>arte</small><b>Ozeane der Zukunft</b></div>
+<div class="t" style="grid-column:3/7;grid-row:5/7"><span class="n">640k</span><small>VOX</small><b>Die Höhle der Löwen</b></div>
+<div class="t" style="grid-column:3/5;grid-row:7/9"><span class="n">220k</span><small>ProSieben</small><b>Galileo</b></div>
+<div class="t" style="grid-column:5/7;grid-row:7/9"><span class="n">190k</span><small>ZDFneo</small><b>Wilsberg</b></div>
+<div class="t" style="grid-column:1/3;grid-row:8/11"><span class="n">120k</span><small>3sat</small><b>Kulturzeit</b></div>
+<div class="t" style="grid-column:3/4;grid-row:9/11;padding:10px"><small>Sport1</small></div>
+<div class="t" style="grid-column:4/5;grid-row:9/11;padding:10px"><small>phoenix</small></div>
+<div class="t" style="grid-column:5/7;grid-row:9/11"><span class="n">80k</span><small>kabel eins</small><b>Navy CIS</b></div>
+</div></div>
+<script src="sb.js"></script></body></html>

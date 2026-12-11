@@ -1,0 +1,36 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><style>
+:root{--ink:#0f1222;--neon:#3355ff}
+body{background:linear-gradient(180deg,#eef1ff 0,#ffffff 60%);color:var(--ink);font-family:Inter}
+header{position:absolute;top:56px;left:18px;right:18px;height:48px;display:flex;align-items:center;gap:10px;z-index:5}
+.lg{font:600 20px Inter;letter-spacing:-.6px}
+header nav{margin-left:auto;display:flex;gap:4px;font-size:13px}
+header nav span{padding:9px 13px;border-radius:18px;color:#5b6070}header nav span.on{background:var(--ink);color:#fff}
+.scene{position:absolute;left:0;right:0;top:110px;height:560px;perspective:700px;perspective-origin:50% 0%}
+.c{position:absolute;left:50%;width:300px;height:170px;margin-left:-150px;border-radius:26px;background:#fff;box-shadow:0 20px 40px #0f12221a,0 0 0 1px #0f12220d;padding:18px;transform-origin:50% 100%}
+.c small{font:500 12px Inter;color:#6a6f80}.c b{display:block;font:600 24px/1.1 Inter;letter-spacing:-.8px;margin-top:6px}
+.c .t{position:absolute;top:16px;right:18px;font:600 13px 'JetBrains Mono'}
+.c.now{background:var(--neon);color:#fff}.c.now small{color:#ffffffcc}
+.c .p{position:absolute;left:18px;right:18px;bottom:18px;height:5px;border-radius:3px;background:#ffffff40}.c .p i{display:block;width:47%;height:100%;border-radius:3px;background:#fff}
+.c .chs{position:absolute;left:18px;bottom:16px;display:flex;gap:6px}.c .chs span{font:600 11px Inter;padding:5px 8px;border-radius:9px;background:#f0f2fa}
+.scrub{position:absolute;left:14px;top:150px;height:470px;width:44px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;font:500 11px 'JetBrains Mono';color:#8a8fa0;z-index:6}
+.scrub .line{position:absolute;top:10px;bottom:10px;left:50%;width:1px;background:#cfd3e3;z-index:-1}
+.scrub span{background:#eef1ff;padding:3px 0}
+.scrub .on{background:var(--neon);color:#fff;border-radius:8px;padding:4px 6px;font-weight:700}
+.bottom{position:absolute;left:18px;right:18px;bottom:40px;height:96px;border-radius:28px;background:var(--ink);color:#fff;display:flex;align-items:center;padding:0 20px;gap:14px}
+.bottom .o{width:56px;height:56px;border-radius:50%;border:2px solid #ffffff33;display:flex;align-items:center;justify-content:center;font-size:20px}
+.bottom div b{display:block;font:600 15px Inter}.bottom div span{font-size:12px;color:#ffffffaa}
+.peek{position:absolute;right:0;top:300px;width:20px;height:160px;border-radius:12px 0 0 12px;background:#fff;box-shadow:0 0 0 1px #0f122214,-4px 0 14px #0f122214}
+.peek::after{content:"";position:absolute;left:8px;top:60px;width:3px;height:40px;border-radius:2px;background:var(--neon)}
+</style></head><body data-ink="#0f1222">
+<header><div class="lg">teve</div><nav><span class="on">Tiefe</span><span>Sender</span><span>Suche</span></nav></header>
+<div class="scene">
+<div class="c" style="top:30px;transform:translateZ(-900px);opacity:.25"><small>23:30</small><b>Nachtmagazin</b></div>
+<div class="c" style="top:70px;transform:translateZ(-620px);opacity:.4"><span class="t">22:30</span><small>ProSieben</small><b>Late Night Berlin</b></div>
+<div class="c" style="top:115px;transform:translateZ(-380px);opacity:.65"><span class="t">22:15</span><small>ZDF</small><b>Markus Lanz</b></div>
+<div class="c" style="top:170px;transform:translateZ(-180px)"><span class="t">21:45</span><small>Das Erste</small><b>Tagesthemen</b><div class="chs"><span>Nachrichten</span><span>30 Min</span></div></div>
+<div class="c" style="top:440px;transform:translateZ(180px) rotateX(-8deg);opacity:.18;filter:blur(1.5px)"><span class="t">19:05</span><small>vorbei</small><b>Galileo</b></div><div class="c now" style="top:300px;transform:translateZ(0)"><span class="t">JETZT</span><small>VOX · 20:15 – 22:15</small><b>Die Höhle der Löwen</b><div class="p"><i></i></div></div>
+</div>
+<div class="scrub"><div class="line"></div><span>00</span><span>23</span><span>22</span><span class="on">21</span><span>20</span></div>
+<div class="peek"></div>
+<div class="bottom"><div class="o">↕</div><div><b>Zukunft liegt hinten</b><span>Zum Vorspulen in die Tiefe ziehen. Was vorbei ist, fliegt nach vorn heraus.</span></div></div>
+<script src="sb.js"></script></body></html>

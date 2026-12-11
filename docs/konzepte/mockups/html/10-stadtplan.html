@@ -1,0 +1,51 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><style>
+:root{--ink:#14161a;--neon:#c6ff3d;--neon2:#3df0ff}
+body{background:#f3f2ee;color:var(--ink);font-family:Inter}
+svg.map{position:absolute;inset:0}
+header{position:absolute;top:56px;left:14px;right:14px;height:52px;border-radius:26px;background:#fff;box-shadow:0 6px 20px #0000000f,0 0 0 1px #0000000d;display:flex;align-items:center;padding:0 6px 0 18px;gap:10px;z-index:5}
+header .lg{font:600 17px Inter;letter-spacing:-.4px}
+header .s{flex:1;color:#8b8d92;font-size:14px}
+header .b{width:40px;height:40px;border-radius:50%;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px}
+.dist{position:absolute;font:700 10px Inter;letter-spacing:2.5px;color:#14161a99}
+.pin{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center}
+.pin span{background:#fff;border-radius:12px;padding:6px 10px;font:600 12px Inter;box-shadow:0 4px 12px #0000001a,0 0 0 1px #0000000d;white-space:nowrap}
+.pin span small{display:block;font:500 10px Inter;color:#6a6c70}
+.pin i{width:2px;height:10px;background:var(--ink)}
+.pin.hl span{background:var(--neon)}
+.me{position:absolute;left:196px;top:430px;width:22px;height:22px;margin:-11px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 8px #14161a1f,0 0 0 18px #14161a0d;border:3px solid #fff}
+.me+b{position:absolute;left:214px;top:436px;font:600 11px Inter;background:var(--ink);color:#fff;padding:4px 8px;border-radius:8px}
+.zoom{position:absolute;right:14px;top:300px;display:flex;flex-direction:column;border-radius:14px;background:#fff;box-shadow:0 0 0 1px #0000000d,0 4px 12px #0000000f}
+.zoom span{width:42px;height:42px;display:flex;align-items:center;justify-content:center;font:500 18px Inter}.zoom span+span{border-top:1px solid #eee}
+.sheet{position:absolute;left:8px;right:8px;bottom:-30px;height:250px;border-radius:30px 30px 0 0;background:#fff;box-shadow:0 -10px 30px #0000000f;padding:10px 20px}
+.sheet .h{width:40px;height:5px;border-radius:3px;background:#ddd;margin:0 auto 14px}
+.sheet h3{font:600 18px Inter;letter-spacing:-.4px}.sheet p{font-size:12px;color:#6a6c70;margin-top:2px}
+.route{display:flex;align-items:center;margin-top:16px}
+.stop{text-align:center;font-size:11px;color:#6a6c70;width:86px}
+.stop b{display:block;width:44px;height:44px;margin:0 auto 6px;border-radius:50%;background:#f0f0ec;font:700 12px/44px 'JetBrains Mono';color:var(--ink)}
+.stop.on b{background:var(--neon)}
+.leg{flex:1;height:2px;background:repeating-linear-gradient(90deg,var(--ink) 0 6px,transparent 6px 10px);margin-bottom:24px}
+</style></head><body data-ink="#14161a">
+<svg class="map" viewBox="0 0 402 874">
+<path d="M-20 180 Q140 160 210 260 T420 330 L420 -10 L-20 -10Z" fill="#e9f7d0"/>
+<path d="M-20 520 Q90 470 150 560 T260 700 L-20 760Z" fill="#d9f6fa"/>
+<path d="M260 470 Q330 430 420 470 L420 700 Q330 690 280 620Z" fill="#ecebe5"/>
+<g stroke="#fff" stroke-width="14" fill="none" stroke-linecap="round"><path d="M-10 300 C100 330 160 420 196 430 S330 400 420 420"/><path d="M196 430 C190 520 230 600 220 900"/><path d="M80 120 C120 250 150 350 196 430"/><path d="M196 430 C260 360 300 260 330 120"/></g>
+<g stroke="#e3e1db" stroke-width="5" fill="none"><path d="M0 620 L402 560"/><path d="M40 0 L120 874"/><path d="M300 0 L360 874"/><path d="M0 220 L402 300"/></g>
+<path d="M196 430 C230 380 260 330 296 300" stroke="#14161a" stroke-width="3" fill="none" stroke-dasharray="6 5"/>
+<path d="M296 300 C320 270 300 210 250 196" stroke="#14161a" stroke-width="3" fill="none" stroke-dasharray="6 5"/>
+</svg>
+<header><span class="lg">teve</span><span class="s">⌕ Sendung, Person, Thema</span><span class="b">☰</span></header>
+<span class="dist" style="left:40px;top:150px">DOKU-VIERTEL</span>
+<span class="dist" style="left:20px;top:600px">KRIMI-UFER</span>
+<span class="dist" style="left:292px;top:520px">SPORTPARK</span>
+<span class="dist" style="left:250px;top:390px;transform:rotate(-8deg)">SHOW-ALLEE</span>
+<div class="pin hl" style="left:270px;top:300px"><span>Höhle der Löwen<small>VOX · läuft</small></span><i></i></div>
+<div class="pin" style="left:250px;top:196px"><span>Lanz<small>ZDF · 22:15</small></span><i></i></div>
+<div class="pin" style="left:120px;top:250px"><span>Ozeane<small>arte · läuft</small></span><i></i></div>
+<div class="pin" style="left:90px;top:560px"><span>Tatort<small>Das Erste · läuft</small></span><i></i></div>
+<div class="pin" style="left:330px;top:600px"><span>Bundesliga<small>Sky · 20:30</small></span><i></i></div>
+<div class="me"></div><b>Du · 21:04</b>
+<div class="zoom"><span>+</span><span>−</span><span style="font-size:14px">◎</span></div>
+<div class="sheet"><div class="h"></div><h3>Deine Abendroute</h3><p>2 Stopps · kein Leerlauf · endet 23:30</p>
+<div class="route"><div class="stop on"><b>JETZT</b>Höhle der Löwen</div><div class="leg"></div><div class="stop"><b>22:15</b>Markus Lanz</div><div class="leg"></div><div class="stop"><b>☾</b>Bett</div></div></div>
+<script src="sb.js"></script></body></html>

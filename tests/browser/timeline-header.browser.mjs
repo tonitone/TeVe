@@ -76,7 +76,9 @@ function geometry(page) {
     const date = document.getElementById('timeline-date').getBoundingClientRect();
     return {
       headerTop: header.top, headerBottom: header.bottom, headerHeight: header.height,
-      programTop: program.top, programLeft: program.left, programBottom: program.bottom,
+      programTop: program.top, programLeft: program.left, programBottom: program.bottom, programHeight: program.height,
+      viewportHeight: innerHeight,
+      belowHeight: document.documentElement.scrollHeight - (program.bottom + scrollY),
       labelLeft: label.left, trackLeft: track.left, channelLeft: channel.left,
       dateVisible: date.height > 0 && date.top >= 0 && date.bottom <= innerHeight,
     };
@@ -84,18 +86,31 @@ function geometry(page) {
 }
 
 async function assertPinned(page, label) {
-  // Walk from page scrolling into the middle of the timeline and towards its end.
+  // Walk the page from the top to its very end: whenever the timeline is visible, its ruler must be too.
   const total = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
   const start = await page.evaluate(() => document.getElementById('program').getBoundingClientRect().top + scrollY);
-  for (const y of [start - 20, start + 5, start + 300, Math.min(total, start + 1500)]) {
-    await page.evaluate(y => window.scrollTo(0, y), Math.max(0, y));
+  for (const y of [0, start - 20, start + 5, start + 300, start + 1500, total]) {
+    await page.evaluate(y => window.scrollTo(0, y), Math.max(0, Math.min(total, y)));
     await settle(page);
     const g = await geometry(page);
-    if (g.programTop >= 0) continue; // The timeline has not reached the top yet.
-    if (g.programBottom <= g.headerHeight) continue; // The timeline has scrolled out of view.
-    assert.ok(Math.abs(g.headerTop) <= 1, `${label}: header stays at the top at y=${y} (top ${g.headerTop})`);
-    assert.ok(g.dateVisible, `${label}: date stays visible at y=${y}`);
+    if (g.programBottom <= 0 || g.programTop >= g.viewportHeight) continue;
+    assert.ok(g.headerTop >= -1, `${label}: ruler stays visible at page y=${y} (top ${g.headerTop})`);
+    assert.ok(g.dateVisible, `${label}: date stays visible at page y=${y}`);
   }
+  // At the end of the page the timeline fills the viewport from the top, so its ruler is pinned there.
+  const end = await geometry(page);
+  if (end.programHeight >= end.viewportHeight - end.belowHeight - 1) {
+    assert.ok(Math.abs(end.programTop) <= 1, `${label}: timeline starts at the top at the end of the page (${end.programTop})`);
+  }
+  // Scrolling inside the timeline keeps the ruler at the top of the timeline.
+  for (const dy of [600, 2000]) {
+    await page.evaluate(dy => document.getElementById('program').scrollBy(0, dy), dy);
+    await settle(page);
+    const g = await geometry(page);
+    assert.ok(Math.abs(g.headerTop - g.programTop) <= 1.5, `${label}: ruler sticks to the timeline top (${g.headerTop} vs ${g.programTop})`);
+    assert.ok(g.headerTop >= -1 && g.dateVisible, `${label}: ruler visible while scrolling the channels`);
+  }
+  await page.evaluate(() => document.getElementById('program').scrollTo({ top: 0 }));
 }
 
 async function assertAligned(page, label) {
@@ -123,6 +138,21 @@ for (const [name, viewport] of [['desktop', { width: 1280, height: 800 }], ['pho
     }
   });
 }
+
+test('ruler follows the programmes natively, without handling scroll events (#28)', async () => {
+  const page = await openTimeline({ width: 820, height: 1180 });
+  try {
+    // Swallow every scroll event before the app sees it, like a late event during momentum scrolling.
+    await page.evaluate(() => window.addEventListener('scroll', event => event.stopImmediatePropagation(), { capture: true }));
+    for (const [x, label] of [[400, 'forwards'], [-150, 'backwards'], [2000, 'far'], [-10000, 'start']]) {
+      await page.evaluate(x => document.getElementById('program').scrollBy(x, 0), x);
+      await settle(page);
+      await assertAligned(page, `without scroll events, ${label}`);
+    }
+  } finally {
+    await page.close();
+  }
+});
 
 test('timeline header stays pinned in dark mode, after filter changes and resizing', async () => {
   const page = await openTimeline({ width: 1280, height: 800 }, 'dark');

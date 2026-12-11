@@ -1,0 +1,40 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><style>
+body{background:#f6f5f2;color:#151515;font-family:Inter}
+header{position:absolute;top:56px;left:20px;right:20px;height:48px;display:flex;align-items:center;gap:10px;z-index:20}
+.logo{font:600 20px Inter;letter-spacing:-.6px}
+header nav{margin-left:auto;display:flex;gap:2px;background:#fff;border-radius:22px;padding:4px;box-shadow:0 1px 2px #0000000d,0 0 0 1px #0000000a}
+header nav span{font-size:13px;padding:8px 13px;border-radius:18px;color:#777}
+header nav span.on{background:#151515;color:#fff;font-weight:500}
+.ring{position:absolute;left:50%;top:450px;border:1px solid #00000014;border-radius:50%;transform:translate(-50%,-50%)}
+.core{position:absolute;left:50%;top:450px;width:104px;height:104px;transform:translate(-50%,-50%);border-radius:50%;background:#fff;box-shadow:0 20px 50px #0000001a,0 0 0 1px #0000000d;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.core small{font:500 10px Inter;letter-spacing:2px;color:#999}.core strong{font:300 30px Inter;letter-spacing:-1px}
+.p{position:absolute;transform:translate(-50%,-50%);text-align:center}
+.p i{display:block;margin:0 auto 7px;border-radius:50%;background:#151515}
+.p b{display:block;font:600 11px Inter}
+.p em{display:block;font:400 11px Inter;color:#888;font-style:normal;white-space:nowrap}
+.p.acc i{background:#ff5a1f;box-shadow:0 0 0 6px #ff5a1f22}
+.hand{position:absolute;left:201px;top:450px;width:150px;height:1px;background:linear-gradient(90deg,#ff5a1f,transparent);transform-origin:left;transform:rotate(-58deg)}
+.hint{position:absolute;bottom:122px;left:0;right:0;text-align:center;font-size:12px;color:#999}
+.dock{position:absolute;left:50%;transform:translateX(-50%);bottom:36px;height:58px;border-radius:29px;background:#fff;box-shadow:0 10px 30px #00000012,0 0 0 1px #0000000a;display:flex;align-items:center;gap:4px;padding:0 6px;font-size:12px}
+.dock div{padding:10px 16px;border-radius:22px;color:#777}.dock div.on{background:#f0efeb;color:#151515;font-weight:500}
+.panel{position:absolute;top:150px;height:520px;right:-268px;width:300px;border-radius:24px 0 0 24px;background:#fff;box-shadow:-10px 0 40px #00000014,0 0 0 1px #0000000a;z-index:30}
+.grip{position:absolute;left:12px;top:50%;width:4px;height:44px;border-radius:2px;background:#d4d2cc;transform:translateY(-50%)}
+</style></head><body data-ink="#151515">
+<header><div class="logo">teve</div><nav><span class="on">Orbit</span><span>Später</span><span>Suche</span></nav></header>
+<div class="ring" style="width:200px;height:200px"></div>
+<div class="ring" style="width:310px;height:310px"></div>
+<div class="ring" style="width:430px;height:430px;border-style:dashed"></div>
+<div class="hand"></div>
+<div class="core"><small>JETZT</small><strong>21:04</strong></div>
+<div class="p acc" style="left:201px;top:350px"><i style="width:22px;height:22px"></i><b>ZDF</b><em>Der Bergdoktor</em></div>
+<div class="p" style="left:290px;top:500px"><i style="width:18px;height:18px"></i><b>RTL</b><em>Wer wird Millionär?</em></div>
+<div class="p" style="left:108px;top:500px"><i style="width:26px;height:26px"></i><b>Das Erste</b><em>Tatort</em></div>
+<div class="p" style="left:74px;top:345px"><i style="width:12px;height:12px"></i><b>arte</b><em>Ozeane</em></div>
+<div class="p" style="left:320px;top:345px"><i style="width:14px;height:14px"></i><b>ProSieben</b><em>Galileo X</em></div>
+<div class="p" style="left:201px;top:610px"><i style="width:12px;height:12px"></i><b>VOX</b><em>Höhle der Löwen</em></div>
+<div class="p" style="left:200px;top:236px;opacity:.5"><i style="width:8px;height:8px"></i><b>3sat</b><em>Kulturzeit</em></div>
+<div class="p" style="left:44px;top:612px;opacity:.4"><i style="width:7px;height:7px"></i><b>KiKA</b><em>Pause</em></div>
+<div class="hint">Nah = passt zu dir · groß = viele schauen gerade</div>
+<div class="dock"><div class="on">Orbit</div><div>Merkliste</div><div>Ich</div></div>
+<div class="panel"><div class="grip"></div></div>
+<script src="sb.js"></script></body></html>

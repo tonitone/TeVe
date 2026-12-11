@@ -1,0 +1,37 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><style>
+:root{--ink:#1a1a1a;--neon:#ff5b14}
+body{background:#ecebe7;color:var(--ink);font-family:Inter}
+header{position:absolute;top:56px;left:18px;right:18px;height:48px;display:flex;align-items:center;gap:10px}
+.lg{font:600 13px 'JetBrains Mono';letter-spacing:3px}
+.led{width:8px;height:8px;border-radius:50%;background:var(--neon);box-shadow:0 0 0 3px #ff5b1426}
+header .r{margin-left:auto;display:flex;gap:8px}
+header .r span{height:38px;padding:0 14px;border-radius:10px;background:#f7f6f3;box-shadow:0 1px 0 #fff inset,0 1px 2px #0000001a,0 0 0 1px #0000000d;display:flex;align-items:center;font:500 12px Inter}
+.screen{position:absolute;top:116px;left:18px;right:34px;height:300px;border-radius:22px;background:#fbfbf9;box-shadow:inset 0 2px 6px #0000001a,0 0 0 1px #0000000f;padding:18px;overflow:hidden}
+.screen .meta{display:flex;justify-content:space-between;font:500 11px 'JetBrains Mono';letter-spacing:1px;color:#8a8a85}
+.big{font:300 96px/1 Inter;letter-spacing:-6px;margin-top:20px}
+.big small{font:500 13px Inter;letter-spacing:0;color:#8a8a85;margin-left:6px;vertical-align:56px}
+.screen h2{font:600 24px/1.1 Inter;letter-spacing:-.8px;margin-top:12px}
+.screen p{font-size:13px;color:#6b6b67;margin-top:4px}
+.bar{position:absolute;left:18px;right:18px;bottom:18px;height:6px;border-radius:3px;background:#e6e5e1}.bar i{display:block;width:47%;height:100%;border-radius:3px;background:var(--neon)}
+.wheel{position:absolute;left:50%;top:490px;width:560px;height:560px;margin-left:-280px;border-radius:50%;background:radial-gradient(circle,#f8f8f6 0,#efeeea 58%,#e4e3de 70%);box-shadow:0 -10px 40px #00000014,inset 0 2px 0 #fff,0 0 0 1px #0000000d}
+.tick{position:absolute;left:50%;top:50%;width:2px;height:14px;background:#b8b7b1;transform-origin:1px 0}
+.lab{position:absolute;left:50%;top:50%;transform-origin:0 0;font:600 13px Inter;color:#6b6b67;white-space:nowrap}
+.inner{position:absolute;left:50%;top:50%;width:300px;height:300px;margin:-150px;border-radius:50%;background:conic-gradient(from 200deg,#fbfbf9,#e3e2dd,#fbfbf9,#e3e2dd,#fbfbf9);box-shadow:0 8px 24px #0000001f,inset 0 0 0 1px #0000000d}
+.inner::after{content:"";position:absolute;left:50%;top:14px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--neon)}
+.pointer{position:absolute;left:50%;top:470px;z-index:3;margin-left:-1px;width:2px;height:26px;background:var(--neon)}
+.hint{position:absolute;top:436px;left:0;right:0;display:flex;justify-content:space-between;padding:0 22px;font:500 11px 'JetBrains Mono';letter-spacing:1px;color:#8a8a85}
+.side{position:absolute;right:0;top:150px;width:24px;height:230px;border-radius:12px 0 0 12px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center}.side b{writing-mode:vertical-rl;transform:rotate(180deg);font:500 10px "JetBrains Mono";letter-spacing:2px}
+</style></head><body data-ink="#1a1a1a">
+<header><span class="led"></span><span class="lg">TEVE · TUNER</span><div class="r"><span>Favoriten</span><span>☰</span></div></header>
+<div class="screen"><div class="meta"><span>KANAL</span><span>LIVE · 21:04</span></div>
+<div class="big">06<small>VOX</small></div><h2>Die Höhle der Löwen</h2><p>20:15 – 22:15 · Gründer pitchen vor Investoren</p><div class="bar"><i></i></div></div>
+<div class="hint"><span>◂ LANGSAM DREHEN</span><span>DRÜCKEN = ÖFFNEN</span></div>
+<div class="pointer"></div>
+<div class="wheel" id="w"><div class="inner"><div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;margin-top:-90px;font:500 11px 'JetBrains Mono';letter-spacing:1px;color:#8a8a85">HALTEN<b style="font:600 15px Inter;color:#1a1a1a;letter-spacing:-.2px;margin-top:4px">Feinsuche</b></div></div></div>
+<div class="side"><b>◂ PROGRAMM</b></div>
+<script>
+const w=document.getElementById('w');const names=['ProSieben','VOX','kabel eins','RTLZWEI','Super RTL','KiKA','arte','3sat','Das Erste','ZDF','RTL','SAT.1'];
+for(let i=0;i<72;i++){const t=document.createElement('div');t.className='tick';t.style.transform=`rotate(${i*5}deg) translateY(-276px)`;if(i%6==0){t.style.height='20px';t.style.background='#1a1a1a'}w.appendChild(t)}
+names.forEach((n,i)=>{const a=(i-1)*30;const l=document.createElement('div');l.className='lab';l.textContent=n;l.style.transform=`rotate(${a}deg) translate(0,-244px) translateX(-50%)`;if(i==1){l.style.color='#1a1a1a';l.style.fontWeight='700'}w.appendChild(l)});
+</script>
+<script src="sb.js"></script></body></html>

@@ -1,0 +1,9 @@
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&family=Unbounded:wght@300..900&family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Instrument+Serif:ital@0;1&family=Syne:wght@400..800&display=block');
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:402px;height:874px;overflow:hidden}
+body{font-family:Inter,system-ui,sans-serif;position:relative;-webkit-font-smoothing:antialiased}
+.sb{position:absolute;top:0;left:0;right:0;height:54px;display:flex;align-items:center;justify-content:space-between;padding:6px 34px 0 46px;font:600 17px/1 Inter;z-index:100}
+.sb .r{display:flex;gap:6px;align-items:center}
+.sb svg{display:block}
+.island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:126px;height:37px;border-radius:20px;background:#000;z-index:101}
+.home{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:140px;height:5px;border-radius:3px;z-index:100}

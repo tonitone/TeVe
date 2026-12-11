@@ -1,0 +1,34 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><style>
+:root{--neon:#c8ff2e;--ink:#121212}
+body{background:#fff;color:var(--ink);font-family:Inter}
+header{position:absolute;top:56px;left:18px;right:18px;height:48px;display:flex;align-items:center;gap:10px}
+.lg{font:600 20px Inter;letter-spacing:-.6px}
+.icons{margin-left:auto;display:flex;gap:8px}.icons span{height:40px;min-width:40px;padding:0 14px;border-radius:20px;background:#f2f2f0;display:flex;align-items:center;justify-content:center;font:500 13px Inter}
+.video{position:absolute;top:116px;left:14px;right:78px;height:440px;border-radius:30px;overflow:hidden;background:linear-gradient(170deg,#d9dfe4 0,#aeb8c0 50%,#6f7a82 100%)}
+.video::before{content:"";position:absolute;left:60px;top:120px;width:190px;height:330px;border-radius:95px 95px 0 0;background:linear-gradient(180deg,#4b545b,#2f363b);opacity:.85}
+.video::after{content:"";position:absolute;left:110px;top:60px;width:90px;height:90px;border-radius:50%;background:#3e464c}
+.vtop{position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;z-index:2}
+.pill{background:#fff;border-radius:14px;padding:6px 10px;font:600 12px Inter;display:flex;gap:6px;align-items:center}
+.pill i{width:7px;height:7px;border-radius:50%;background:#ff2e63}
+.prog{position:absolute;left:14px;right:14px;bottom:14px;height:4px;border-radius:2px;background:#ffffff66;z-index:2}.prog i{display:block;width:58%;height:100%;border-radius:2px;background:var(--neon)}
+.rail{position:absolute;right:14px;top:116px;width:52px;height:440px;border-radius:26px;background:#f2f2f0;display:flex;flex-direction:column;align-items:center;justify-content:space-around;padding:10px 0}
+.rail span{font:500 14px 'JetBrains Mono';color:#9a9a96}
+.rail span.on{width:42px;height:42px;border-radius:50%;background:var(--neon);color:var(--ink);font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 4px #fff}
+.rail span.n{color:var(--ink)}
+.rail .ar{font-size:12px;color:#121212}
+.info{position:absolute;left:18px;right:18px;top:574px}
+.info small{font:500 13px Inter;color:#6b6b67}
+.info h2{font:600 38px/1 Inter;letter-spacing:-1.6px;margin:6px 0 8px}
+.info p{font-size:14px;line-height:1.45;color:#4a4a47}
+.drawer{position:absolute;left:8px;right:8px;bottom:-140px;height:290px;border-radius:30px;background:var(--ink);color:#fff;padding:10px 18px}
+.drawer .h{width:40px;height:5px;background:#ffffff55;border-radius:3px;margin:0 auto 12px}
+.drawer .tt{display:flex;justify-content:space-between;font:600 13px Inter}.drawer .tt span{color:var(--neon);font-weight:500}
+.next{display:flex;gap:8px;margin-top:12px}.next div{flex:1;border-radius:14px;background:#ffffff14;padding:10px;font-size:11px;color:#ffffffaa}.next b{display:block;font-size:13px;margin-top:3px;color:#fff;font-weight:600}
+</style></head><body data-ink="#121212">
+<header><div class="lg">teve</div><div class="icons"><span>Suche</span><span>☰</span></div></header>
+<div class="video"><div class="vtop"><span class="pill"><i></i>LIVE · noch 41 Min</span><span class="pill">🔊</span></div><div class="prog"><i></i></div></div>
+<div class="rail"><span class="ar">▲</span><span>98</span><span>99</span><span>100</span><span class="on">1</span><span class="n">2</span><span>3</span><span>4</span><span class="ar">▼</span></div>
+<div class="info"><small>Kanal 1 · Das Erste · 20:15–21:45</small><h2>Tatort: Schattenlinie</h2><p>Hoch/runter wischen schaltet um wie ein Fahrstuhl. Seitlich wischen öffnet, was danach kommt.</p></div>
+<div class="drawer"><div class="h"></div><div class="tt">Danach auf Das Erste <span>↑ hochziehen</span></div>
+<div class="next"><div>21:45<b>Tagesthemen</b></div><div>22:15<b>Maischberger</b></div><div>23:30<b>Nachtmagazin</b></div></div></div>
+<script src="sb.js"></script></body></html>

@@ -61,10 +61,17 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .cell .g{font-size:11px;color:var(--muted);margin-top:auto}
 .cell.tiny{padding:4px 10px;flex-direction:row;align-items:center;gap:8px}
 .cell.tiny .ti{font-size:13px;-webkit-line-clamp:1;white-space:nowrap}
-.cell.past{opacity:.45}
-.cell.dim{opacity:.13}
+/* vergangen: eigene Fläche statt Transparenz, Text bleibt AA */
+.cell.past{background:var(--surf2);box-shadow:none}
+.cell.past .ti{color:var(--muted);font-weight:600}
+/* weggefiltert: nur Umriss auf Hintergrund, gedämpfter Titel (AA geprüft) */
+.cell.dim{background:transparent;box-shadow:inset 0 0 0 1.5px var(--line)}
+.cell.dim .ti{color:var(--muted);font-weight:500}
+.cell.dim .g,.cell.dim .pr{display:none}
+.cell.dim.live{background-color:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.cell.dim.live .t{color:var(--muted)}
 .cell.live{background:var(--acc);color:var(--accInk);box-shadow:none}
-.cell.live .t,.cell.live .g{color:var(--accInk);opacity:.8}
+.cell.live .t,.cell.live .g{color:var(--accInk)}
 .cell.tip:not(.live){box-shadow:inset 0 0 0 2px var(--ink)}
 .pr{display:block;height:4px;border-radius:2px;background:color-mix(in srgb,var(--accInk) 22%,transparent);margin-top:6px;flex:0 0 auto}
 .pr i{display:block;height:100%;border-radius:2px;background:var(--accInk)}
@@ -74,7 +81,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .hhead{position:sticky;top:0;z-index:5;display:flex;background:var(--bg);border-bottom:1px solid var(--line);transition:background .35s}
 .ruler{position:relative;flex:0 0 auto}
 .ruler span{position:absolute;top:9px;font-size:11px;color:var(--muted);transform:translateX(-50%)}
-.ruler span.half{opacity:.5}
+.ruler span.half{font-size:10px}
 .ruler .nowlab{top:5px}
 .hrow{display:flex}
 .lab{position:sticky;left:0;z-index:4;flex:0 0 auto;background:var(--bg);padding:0 10px 0 calc(env(safe-area-inset-left,0px) + 12px);display:flex;flex-direction:column;justify-content:center;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;transition:background .35s}
@@ -89,12 +96,14 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .shade.on{z-index:40}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:31;background:var(--surf);border-radius:28px 28px 0 0;box-shadow:0 -10px 40px #0000001f,var(--shadow);touch-action:none;display:flex;flex-direction:column;transition:background .35s}
 .land .sheet{left:50%;right:auto;width:520px;margin-left:-260px}
-.grab{padding:8px 20px 10px;flex:0 0 auto;cursor:grab}
+.grab{display:block;width:100%;text-align:left;padding:8px 20px 10px;flex:0 0 auto;cursor:grab;border-radius:28px 28px 0 0}
+.grab:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .grab .h{display:block;width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
 .sumrow{display:flex;align-items:center;gap:12px}
-.sumrow div{flex:1;min-width:0}
+.sumtx{flex:1;min-width:0}
 .sumrow b{display:block;font-size:17px;letter-spacing:-.3px}
-.sumrow div span{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sumtx span{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cnt{font-size:12px;font-weight:700;background:var(--acc);color:var(--accInk);padding:5px 9px;border-radius:10px}
 .chev{font-size:18px;color:var(--muted);display:inline-block}
 .sbody{overflow:auto;padding:4px 20px 30px;flex:1}

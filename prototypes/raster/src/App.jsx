@@ -208,27 +208,37 @@ function FilterSheet({ land, open, count, genres, toggleGenre, clearGenres, hidd
   const SH = land ? 340 : 640, PEEK = land ? 52 : 92
   const closed = SH - PEEK
   const y = useMotionValue(open ? 0 : closed)
+  const [isOpenState, setOpenState] = useState(open)
   const shade = useTransform(y, [0, closed], [0.28, 0])
   const shadePe = useTransform(y, v => (v < closed - 4 ? 'auto' : 'none'))
   const arrow = useTransform(y, [0, closed], [180, 0])
   useEffect(() => { y.set(open ? 0 : closed) }, [land])
-  const to = v => animate(y, v, spring)
-  const isOpen = () => y.get() < closed / 2
+  const grabRef = useRef(null), bodyRef = useRef(null)
+  const to = v => {
+    if (v !== 0 && bodyRef.current?.contains(document.activeElement)) grabRef.current?.focus()
+    setOpenState(v === 0); animate(y, v, spring)
+  }
+  useEffect(() => {
+    const onKey = e => { if (e.key === 'Escape' && isOpenState) to(closed) }
+    window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey)
+  }, [isOpenState, closed])
   const summary = [genres.size ? [...genres].join(', ') : 'Alle Genres', liveOnly && 'nur live', hidden.size && `${hidden.size} Sender aus`].filter(Boolean).join(' · ')
   return (
     <>
       <motion.div className="shade" style={{ opacity: shade, pointerEvents: shadePe }} onClick={() => to(closed)} />
       <motion.section className="sheet" style={{ y, height: SH }} drag="y" dragConstraints={{ top: 0, bottom: closed }} dragElastic={{ top: 0.04, bottom: 0.15 }}
         dragMomentum={false} onDragEnd={(e, i) => to(i.velocity.y < -250 ? 0 : i.velocity.y > 250 ? closed : (y.get() < closed / 2 ? 0 : closed))}>
-        <div className="grab" onClick={() => to(isOpen() ? closed : 0)}>
-          <i className="h" />
-          <div className="sumrow">
-            <div><b>Filter</b><span>{summary}</span></div>
+        <button type="button" ref={grabRef} className="grab" aria-expanded={isOpenState} aria-controls="filter-body"
+          aria-label={`Filter ${isOpenState ? 'schließen' : 'öffnen'}: ${summary}, ${count} Sendungen`}
+          onClick={() => to(isOpenState ? closed : 0)}>
+          <i className="h" aria-hidden="true" />
+          <span className="sumrow" aria-hidden="true">
+            <span className="sumtx"><b>Filter</b><span>{summary}</span></span>
             <span className="cnt">{count}</span>
             <motion.span className="chev" style={{ rotate: arrow }}>⌃</motion.span>
-          </div>
-        </div>
-        <div className="sbody">
+          </span>
+        </button>
+        <div className="sbody" ref={bodyRef} id="filter-body" inert={!isOpenState} aria-hidden={!isOpenState}>
           <h4>Springe zu</h4>
           <div className="chips">
             <button className="chip solid" onClick={() => { jump(now); to(closed) }}>Jetzt {fmt(now)}</button>

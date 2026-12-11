@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
@@ -13,6 +14,19 @@ import Typography from '@mui/material/Typography';
 
 const clock = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit' });
 const rating = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+// Same image behaviour as the Bootstrap frontend: try every URL, no referrer, hide when none loads.
+// The key restarts the search whenever the URL list changes, e.g. when a card shows the next programme.
+export function ProgrammeImage(props) {
+  const urls = props.programme?.images ?? [];
+  return <ImageCandidates key={urls.join(' ')} urls={urls} {...props} />;
+}
+
+function ImageCandidates({ urls, eager = false, sx }) {
+  const [index, setIndex] = useState(0);
+  if (index >= urls.length) return null;
+  return <CardMedia component="img" alt="" decoding="async" loading={eager ? 'eager' : 'lazy'} referrerPolicy="no-referrer" key={urls[index]} image={urls[index]} onError={() => setIndex(index + 1)} sx={{ aspectRatio: '16 / 9', ...sx }} />;
+}
 
 function Schedule({ row, at, onOpen }) {
   const { channel, entries, program } = row;
@@ -36,7 +50,7 @@ export function ProgrammeList({ view, rows, at, onOpen }) {
       <Box aria-label="TV-Programm als Karten" sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 16rem), 1fr))', gap: 2 }}>
         {rows.map(row => (
           <Card component="article" variant="outlined" key={row.channel.id}>
-            {row.program?.images?.[0] && <CardMedia component="img" alt="" decoding="async" loading="lazy" image={row.program.images[0]} sx={{ aspectRatio: '16 / 9' }} onError={event => { event.currentTarget.hidden = true; }} />}
+            <ProgrammeImage programme={row.program} />
             <CardContent>
               <Typography component="h2" variant="subtitle1">{row.channel.name}</Typography>
               <Schedule row={row} at={at} onOpen={onOpen} />

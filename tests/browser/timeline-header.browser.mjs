@@ -28,7 +28,7 @@ function writeFeed(file) {
     for (let slot = 0, instant = start; instant < now + 24 * 3600000; slot++) {
       const duration = (30 + (slot * 17 + index * 7) % 90) * 60000;
       const title = index < 3 ? 'Fußball live' : `Sendung ${slot}`;
-      xml += `<programme start="${time(instant)}" stop="${time(instant + duration)}" channel="${channel.id}"><title>${title}</title><category>Serie</category></programme>`;
+      xml += `<programme start="${time(instant)}" stop="${time(instant + duration)}" channel="${channel.id}"><title>${title}</title><category>Serie</category><icon src="https://img.teve.test/missing.jpg"/><icon src="https://img.teve.test/${slot % 2 ? 'ok' : 'gone'}-${index}-${slot}.png"/></programme>`;
       instant += duration;
     }
   });
@@ -269,6 +269,59 @@ test('timeline header stays pinned in dark mode, after filter changes and resizi
     await page.evaluate(() => document.getElementById('program').scrollBy(250, 0));
     await settle(page);
     await assertAligned(page, 'after resize');
+  } finally {
+    await page.close();
+  }
+});
+
+const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
+
+// Every programme lists a shared missing image first; the second one loads only for odd slots ("Sendung 1", "Sendung 3", …).
+async function openLab(preferences, viewport = { width: 390, height: 844 }) {
+  const page = await browser.newPage({ viewport });
+  await page.route('https://img.teve.test/**', route => (/\/ok-[\d-]+\.png$/.test(route.request().url())
+    ? route.fulfill({ contentType: 'image/png', body: pixel })
+    : route.fulfill({ status: 404 })));
+  if (preferences) await page.addInitScript(value => localStorage.setItem('TeVe-preferences-v1', value), JSON.stringify(preferences));
+  await page.goto(base + 'lab/react/');
+  return page;
+}
+
+test('React lab shows the programme image in the detail dialog, falling back to the next URL (#33)', async () => {
+  const page = await openLab();
+  try {
+    await page.getByRole('button', { name: /, Sendung \d*[13579]$/ }).first().click();
+    const image = page.getByRole('dialog').locator('img');
+    await image.waitFor();
+    await page.waitForFunction(() => document.querySelector('[role=dialog] img')?.complete && document.querySelector('[role=dialog] img').naturalWidth > 0);
+    assert.match(await image.getAttribute('src'), /^https:\/\/img\.teve\.test\/ok-\d+-\d+\.png$/);
+    assert.equal(await image.getAttribute('referrerpolicy'), 'no-referrer');
+  } finally {
+    await page.close();
+  }
+});
+
+test('React lab cards restart the image search when the programme changes (#33)', async () => {
+  // A tall viewport keeps every lazily loaded card image in view.
+  const page = await openLab({ view: 'cards' }, { width: 1280, height: 12000 });
+  try {
+    await page.waitForSelector('article');
+    // Walk through the time slots so the same cards show different programmes, then back to an earlier one.
+    for (const slot of ['Jetzt', '18:00', '20:15', '22:15', '18:00']) {
+      await page.getByRole('combobox', { name: 'Sendezeit' }).click();
+      await page.getByRole('option', { name: slot, exact: true }).click();
+      await page.waitForFunction(() => {
+        const cards = [...document.querySelectorAll('article')].filter(card => /^Sendung \d+$/.test(card.querySelector('button')?.textContent ?? ''));
+        return cards.length > 0 && cards.every(card => {
+          const odd = Number(card.querySelector('button').textContent.split(' ')[1]) % 2 === 1;
+          const img = card.querySelector('img');
+          return odd ? img?.complete && img.naturalWidth > 0 : !img;
+        });
+      }, null, { timeout: 10000 }).catch(async error => {
+        console.log(slot, JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('article')].filter(card => { const t = card.querySelector('button')?.textContent ?? ''; const img = card.querySelector('img'); return /^Sendung \d+$/.test(t) && ((Number(t.split(' ')[1]) % 2 === 1) !== Boolean(img?.naturalWidth)); }).map(card => [card.querySelector('button')?.textContent, card.querySelector('img')?.src, card.querySelector('img')?.complete, card.querySelector('img')?.naturalWidth]))));
+        throw error;
+      });
+    }
   } finally {
     await page.close();
   }

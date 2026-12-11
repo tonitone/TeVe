@@ -28,7 +28,7 @@ function writeFeed(file) {
     for (let slot = 0, instant = start; instant < now + 24 * 3600000; slot++) {
       const duration = (30 + (slot * 17 + index * 7) % 90) * 60000;
       const title = index < 3 ? 'Fußball live' : `Sendung ${slot}`;
-      xml += `<programme start="${time(instant)}" stop="${time(instant + duration)}" channel="${channel.id}"><title>${title}</title><category>Serie</category></programme>`;
+      xml += `<programme start="${time(instant)}" stop="${time(instant + duration)}" channel="${channel.id}"><title>${title}</title><category>Serie</category><icon src="https://img.teve.test/missing.jpg"/><icon src="https://img.teve.test/${index}.png"/></programme>`;
       instant += duration;
     }
   });
@@ -269,6 +269,27 @@ test('timeline header stays pinned in dark mode, after filter changes and resizi
     await page.evaluate(() => document.getElementById('program').scrollBy(250, 0));
     await settle(page);
     await assertAligned(page, 'after resize');
+  } finally {
+    await page.close();
+  }
+});
+
+test('React lab shows the programme image in the detail dialog, falling back to the next URL (#33)', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
+  await page.route('https://img.teve.test/**', route => (route.request().url().endsWith('/missing.jpg')
+    ? route.fulfill({ status: 404 })
+    : route.fulfill({ contentType: 'image/png', body: pixel })));
+  try {
+    await page.goto(base + 'lab/react/');
+    await page.getByRole('button', { name: /Fußball live|Sendung \d+/ }).first().click();
+    const dialog = page.getByRole('dialog');
+    await dialog.waitFor();
+    const image = dialog.locator('img');
+    await image.waitFor();
+    await page.waitForFunction(() => document.querySelector('[role=dialog] img')?.complete && document.querySelector('[role=dialog] img').naturalWidth > 0);
+    assert.match(await image.getAttribute('src'), /^https:\/\/img\.teve\.test\/\d+\.png$/);
+    assert.equal(await image.getAttribute('referrerpolicy'), 'no-referrer');
   } finally {
     await page.close();
   }

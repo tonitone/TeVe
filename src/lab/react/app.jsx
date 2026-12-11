@@ -371,7 +371,7 @@ function App() {
       <Dialog open={Boolean(selection)} onClose={() => setSelection(null)} aria-labelledby="programme-title" fullWidth maxWidth="sm">
         <DialogTitle id="programme-title">{selection?.programme.title}</DialogTitle>
         {selection && <DialogContent>
-          <ProgrammeImage key={selection.programme.images?.[0]} programme={selection.programme} eager sx={{ borderRadius: 1, mb: 2 }} />
+          <ProgrammeImage programme={selection.programme} eager sx={{ borderRadius: 1, mb: 2 }} />
           <Typography gutterBottom>{selection.channel.name} · {date.format(selection.programme.start)} · {clock.format(selection.programme.start)}–{clock.format(selection.programme.end)} Uhr</Typography>
           {Number.isFinite(selection.programme.rating) && <Typography gutterBottom>IMDb {selection.programme.rating.toFixed(1).replace('.', ',')}</Typography>}
           {selection.programme.description && <Typography>{selection.programme.description}</Typography>}

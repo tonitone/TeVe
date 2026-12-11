@@ -68,7 +68,11 @@
 .programme-time-controls { justify-self: start; max-inline-size: 100%; }
 .programme-time-controls > .btn { min-block-size: 2.75rem; }
 .table-wrap th:last-child, .table-wrap td:last-child { text-align: center; }
-.channel, .schedule-details, .title-text { min-width: 0; overflow-wrap: anywhere; }
+.schedule-details, .title-text { min-width: 0; overflow-wrap: anywhere; }
+.channel { min-width: 0; }
+/* Channel names break at spaces or the seams marked with <wbr>; only a single word wider than the
+   whole column may still be split as a last resort. */
+.channel-name { overflow-wrap: break-word; hyphens: manual; }
 .title-button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 [data-details] { cursor: pointer; }
 .programme-progress { appearance: none; height: .35rem; }
@@ -113,11 +117,35 @@
 }
 
 .programme-grid { --timeline-channel-width: clamp(5.5rem, 19vw, 11rem); }
+
+/* App shell (full-height layout) for the timeline, as in calendar and TV guide apps:
+   the page is exactly one viewport tall, navigation and footer stay put,
+   and the timeline fills the rest as the main scroll area (#19, #32).
+   On short viewports (phone in landscape, open filters) the heading and filters above the
+   timeline shrink and scroll on their own, next to the timeline and never around it. */
+body:has(.programme-scroll-timeline) {
+  display: flex;
+  flex-direction: column;
+  block-size: 100dvh;
+}
+body:has(.programme-scroll-timeline) > main,
+body:has(.programme-scroll-timeline) main > section { display: flex; flex-direction: column; flex: 1; min-block-size: 0; }
+body:has(.programme-scroll-timeline) > header,
+body:has(.programme-scroll-timeline) main > section > :not(.programme-head, .programme-grid),
+body:has(.programme-scroll-timeline) main > footer { flex: none; }
+body:has(.programme-scroll-timeline) .programme-head { flex: 0 1 auto; min-block-size: 0; overflow-y: auto; }
+body:has(.programme-scroll-timeline) main > section { padding-block-end: 0; }
+body:has(.programme-scroll-timeline) main > footer { margin-block-start: .5rem; padding-block: .5rem; }
+body:has(.programme-scroll-timeline) .programme-grid {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-block-size: min(12rem, 45dvh);
+}
+body:has(.programme-scroll-timeline) .programme-scroll-timeline { flex: 1; min-block-size: 0; }
 .programme-scroll-timeline {
-  /* One scroll container for ruler and programmes, so both move together natively (#28).
-     It fills the viewport minus the content below it, so the sticky ruler stays on top (#19). */
+  /* One scroll container for ruler and programmes, so both move together natively (#28). */
   overflow: auto;
-  max-block-size: calc(100dvh - var(--timeline-space-below, 0px));
   scroll-padding-block-start: calc(3.25rem + 1px);
   padding-bottom: 0;
   overscroll-behavior-inline: contain;
@@ -148,8 +176,9 @@
   padding: .25rem;
   background: var(--bs-bg-1, Canvas);
   border-inline-end: 1px solid var(--bs-border-color);
-  overflow-wrap: anywhere;
 }
+/* In the narrow timeline column the number sits above the name, so the name gets the full width. */
+.timeline-channel .channel { display: grid !important; gap: 0 !important; font-size: .875rem; }
 .timeline-track {
   position: relative;
   width: var(--timeline-width);
@@ -173,22 +202,27 @@
   inset-block: .2rem;
   inset-inline-start: var(--slot-offset);
   display: flex;
-  padding: 0;
   overflow: clip;
   border: 1px solid var(--bs-border-color);
   border-radius: var(--teve-slot-radius, .3rem);
   background: var(--bs-bg-2, Canvas);
-  color: inherit;
-  text-align: start;
-  scroll-margin-block-start: calc(3.25rem + 1px);
+  cursor: pointer;
 }
-.timeline-slot:focus-visible { z-index: 1; outline: 2px solid currentColor; outline-offset: -3px; }
+.timeline-slot:has(:focus-visible) { z-index: 1; outline: 2px solid currentColor; outline-offset: -3px; }
 .timeline-slot-content {
   /* Keeps the title readable at the left edge while a programme scrolls out of view. */
   position: sticky;
   inset-inline-start: var(--timeline-channel-width);
   min-inline-size: 0;
   display: grid;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  outline: none;
+  scroll-margin-block-start: calc(3.25rem + 1px);
+  scroll-margin-inline-start: var(--timeline-channel-width);
   align-content: center;
   gap: .1rem;
   overflow: hidden;

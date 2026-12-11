@@ -100,8 +100,19 @@ function image(program, channel, eager = false) {
 function channelHeading(channel) {
   const heading = element('div', 'channel d-flex align-items-center gap-2 fw-semibold');
   if (channel.number) heading.append(element('span', 'channel-number small fg-2', String(channel.number)));
-  heading.append(element('span', '', channel.name));
+  heading.append(channelName(channel.name));
   return heading;
+}
+
+// Offer line breaks only where a channel name has a natural seam (tagesschau|24, ProSieben|MAXX, n-tv),
+// so narrow columns never break a name in the middle of a word.
+function channelName(name) {
+  const label = element('span', 'channel-name');
+  name.split(/(?<=[a-zäöüß])(?=[A-ZÄÖÜ\d])|(?<=[A-Za-zÄÖÜäöüß])(?=\d)|(?<=\d)(?=[A-Za-zÄÖÜäöü])|(?<=[-./])/u).forEach((part, index) => {
+    if (index) label.append(document.createElement('wbr'));
+    label.append(part);
+  });
+  return label;
 }
 
 function titleBlock(program) {
@@ -308,8 +319,9 @@ function showTimeline(rows, updated) {
 
       const id = JSON.stringify([channel.id, program.start, program.end, program.title]);
       visiblePrograms.set(id, { channel, program });
-      const slot = element('button', 'timeline-slot');
-      slot.type = 'button';
+      // The slot is a plain box; the button inside it sticks to the channel column, so the title stays readable.
+      // WebKit does not apply position: sticky inside a button, so the button cannot be the slot itself.
+      const slot = element('div', 'timeline-slot');
       slot.dataset.details = id;
       slot.dataset.timelineStart = program.start;
       slot.dataset.timelineEnd = program.end;
@@ -317,7 +329,9 @@ function showTimeline(rows, updated) {
       slot.style.width = timelinePosition(stop - start) + 'px';
       const hours = time.format(program.start) + '–' + time.format(program.end);
       slot.title = hours + ' · ' + program.title;
-      const content = element('span', 'timeline-slot-content');
+      const content = element('button', 'timeline-slot-content');
+      content.type = 'button';
+      content.dataset.details = id;
       content.append(element('span', 'timeline-slot-label', hours), element('strong', 'timeline-slot-label', program.title));
       if (Number.isFinite(program.rating)) {
         content.append(element('span', 'timeline-slot-label timeline-slot-rating', 'IMDb ' + scoreFormat.format(program.rating)));
@@ -406,8 +420,10 @@ function tick(now) {
     for (const slot of board.querySelectorAll('[data-timeline-start]')) {
       const current = Number(slot.dataset.timelineStart) <= now && now < Number(slot.dataset.timelineEnd);
       slot.classList.toggle('timeline-slot-live', current);
-      if (current) slot.setAttribute('aria-current', 'time');
-      else slot.removeAttribute('aria-current');
+      // The focusable button announces the running programme; the slot keeps the visual state.
+      const button = slot.querySelector('.timeline-slot-content');
+      if (current) button.setAttribute('aria-current', 'time');
+      else button.removeAttribute('aria-current');
     }
   }
   for (const progress of document.querySelectorAll('[data-progress]')) {
@@ -571,15 +587,6 @@ function updateTimelineNavigation() {
 }
 programmeScroller.addEventListener('scroll', updateTimelineNavigation, { passive: true });
 new ResizeObserver(updateTimelineNavigation).observe(programmeScroller);
-// The timeline fills the viewport minus whatever follows it, so at the end of the page its ruler is still on top.
-function fitTimeline() {
-  const below = document.documentElement.scrollHeight - (programmeScroller.getBoundingClientRect().bottom + window.scrollY);
-  const value = Math.max(0, Math.round(below)) + 'px';
-  if (document.documentElement.style.getPropertyValue('--timeline-space-below') !== value) {
-    document.documentElement.style.setProperty('--timeline-space-below', value);
-  }
-}
-new ResizeObserver(fitTimeline).observe(document.body);
 
 timelineNavigation.addEventListener('click', event => {
   const button = event.target.closest('[data-timeline-jump]');
@@ -599,7 +606,9 @@ $('program').addEventListener('click', event => {
 
   const item = event.target.closest('[data-details]');
   if (item) {
-    item.querySelector('.title-button')?.focus({ preventScroll: true });
+    // Focus the item's button, so the dialog returns focus to it when it closes.
+    const trigger = event.target.closest('.title-button, button[data-details]') ?? item.querySelector('.title-button, .timeline-slot-content');
+    trigger?.focus({ preventScroll: true });
     renderDetails(item.dataset.details);
   }
 });

@@ -287,6 +287,49 @@ async function openLab(preferences, viewport = { width: 390, height: 844 }) {
   return page;
 }
 
+test('React lab jumps to earlier times, tomorrow morning and back to now', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  const now = Date.parse('2026-12-11T20:04:00Z');
+  await page.clock.setFixedTime(now);
+  await page.route('**/api/guide', route => route.fulfill({ json: {
+    updated: now,
+    channels: [{
+      id: 'test', name: 'Testsender', entries: [{
+        start: Date.parse('2026-12-11T13:00:00Z'),
+        end: Date.parse('2026-12-12T08:00:00Z'),
+        title: 'Sendung',
+      }],
+    }],
+  } }));
+  try {
+    await page.goto(base + 'lab/react/');
+    const rail = page.getByRole('group', { name: 'Springe zu' });
+    const nowButton = rail.getByRole('button', { name: /Jetzt.*21:04/ });
+    const scrollPosition = () => page.getByRole('region', { name: 'TV-Zeitleiste' }).evaluate(element => element.scrollLeft);
+    await nowButton.waitFor();
+    await page.waitForFunction(() => document.querySelector('[aria-labelledby="timeline-jump-label"]').scrollLeft > 0);
+    const initialPosition = await scrollPosition();
+    assert.equal(await nowButton.getAttribute('aria-pressed'), 'true');
+
+    const earlier = rail.getByRole('button', { name: '20:15', exact: true });
+    await earlier.click();
+    assert.ok(await scrollPosition() < initialPosition);
+    assert.equal(await earlier.getAttribute('aria-pressed'), 'true');
+
+    const tomorrow = rail.getByRole('button', { name: 'Morgen früh' });
+    await tomorrow.click();
+    assert.ok(await scrollPosition() > initialPosition);
+    assert.equal(await tomorrow.getAttribute('aria-pressed'), 'true');
+    assert.match(await page.getByText(/Sa\.,? 12\.12\..*06:00/).textContent(), /06:00/);
+
+    await nowButton.click();
+    assert.equal(await scrollPosition(), initialPosition);
+    assert.equal(await nowButton.getAttribute('aria-pressed'), 'true');
+  } finally {
+    await page.close();
+  }
+});
+
 test('React lab shows the programme image in the detail dialog, falling back to the next URL (#33)', async () => {
   const page = await openLab();
   try {

@@ -212,7 +212,8 @@ function FilterSheet({ land, open, count, genres, toggleGenre, clearGenres, hidd
   const shade = useTransform(y, [0, closed], [0.28, 0])
   const shadePe = useTransform(y, v => (v < closed - 4 ? 'auto' : 'none'))
   const arrow = useTransform(y, [0, closed], [180, 0])
-  useEffect(() => { y.set(open ? 0 : closed) }, [land])
+  // bei Layoutwechsel (Drehen) die Position aus dem aktuellen Öffnungszustand berechnen
+  useEffect(() => { y.set(isOpenState ? 0 : closed) }, [land])
   const grabRef = useRef(null), bodyRef = useRef(null)
   const to = v => {
     if (v !== 0 && bodyRef.current?.contains(document.activeElement)) grabRef.current?.focus()

@@ -238,7 +238,15 @@ const ChannelRow = memo(function ChannelRow({ row, index, start, from, until, no
   );
 });
 
-function TimelineJumpBar({ bounds, now, onJump, selected }) {
+function jumpTargets(now) {
+  return [
+    ...jumpTimes.map(label => ({ id: label, label, time: slotOnDay(label, now) })),
+    { id: 'now', label: 'Jetzt', time: now },
+    { id: 'tomorrow', label: 'Morgen früh', time: slotOnDay('06:00', now, 1) },
+  ].sort((a, b) => a.time - b.time);
+}
+
+function TimelineJumpBar({ bounds, now, targets, onJump, selected }) {
   const rail = useRef(null);
   const nowButton = useRef(null);
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
@@ -253,11 +261,6 @@ function TimelineJumpBar({ bounds, now, onJump, selected }) {
     return () => cancelAnimationFrame(frame);
   }, [reducedMotion]);
 
-  const targets = [
-    ...jumpTimes.map(label => ({ id: label, label, time: slotOnDay(label, now) })),
-    { id: 'now', label: 'Jetzt', time: now },
-    { id: 'tomorrow', label: 'Morgen früh', time: slotOnDay('06:00', now, 1) },
-  ].sort((a, b) => a.time - b.time);
   const selectedTime = selected?.id === 'now' || !selected ? now : selected.time;
 
   return (
@@ -274,7 +277,7 @@ function TimelineJumpBar({ bounds, now, onJump, selected }) {
           <ToggleButton key={id} ref={id === 'now' ? nowButton : undefined} value={id} color="primary"
             selected={id === 'now' ? !selected || selected.id === 'now' : selected?.id === id && selected.time === time}
             disabled={id !== 'now' && (time < bounds.start || time >= bounds.end)}
-            onClick={() => onJump({ id, time: id === 'now' ? Date.now() : time })}
+            onClick={() => onJump(id === 'now' ? { id } : { id, time })}
             sx={{ flexShrink: 0, minHeight: 44, px: 1.5, py: 0.5, whiteSpace: 'nowrap', textTransform: 'none',
               '&.Mui-focusVisible': { outline: '2px solid currentColor', outlineOffset: 2 } }}>
             {id === 'now' ? (
@@ -299,8 +302,16 @@ function Timeline({ rows, bounds, now, onOpen }) {
   const { start, end } = bounds;
   const timelineWidth = (end - start) * pixelsPerMs;
   const onFocus = useCallback((index, programme) => setFocus(index === null ? null : { index, programme }), []);
+  const targets = useMemo(() => jumpTargets(now), [now]);
+  // After a Berlin date change or an EPG update a fixed target can move or leave the timeline.
+  // Fall back to "Jetzt" so the selection, the status line and the scroll position agree again.
+  if (selectedJump && selectedJump.id !== 'now' && !targets.some(target => target.id === selectedJump.id
+    && target.time === selectedJump.time && target.time >= start && target.time < end)) {
+    setSelectedJump(null);
+  }
   useLayoutEffect(() => {
-    const time = selectedJump?.time ?? Date.now();
+    // "Jetzt" resolves to the current time whenever the timeline is aligned, also after new EPG bounds.
+    const time = selectedJump && selectedJump.id !== 'now' ? selectedJump.time : Date.now();
     scroller.current.scrollLeft = Math.max(0, (time - start) * pixelsPerMs - 20);
   }, [selectedJump, start]);
 
@@ -349,7 +360,7 @@ function Timeline({ rows, bounds, now, onOpen }) {
 
   return (
     <>
-      <TimelineJumpBar bounds={bounds} now={now} selected={selectedJump} onJump={setSelectedJump} />
+      <TimelineJumpBar bounds={bounds} now={now} targets={targets} selected={selectedJump} onJump={setSelectedJump} />
       <div className="timeline-scroll" ref={scroller} tabIndex={0} role="region" aria-label="TV-Zeitleiste">
         <div className="timeline-track" style={{ '--time-width': `${timelineWidth}px`, height: rulerHeight + rows.length * rowHeight }}>
           <div className="timeline-ruler">

@@ -308,8 +308,9 @@ function showTimeline(rows, updated) {
 
       const id = JSON.stringify([channel.id, program.start, program.end, program.title]);
       visiblePrograms.set(id, { channel, program });
-      const slot = element('button', 'timeline-slot');
-      slot.type = 'button';
+      // The slot is a plain box; the button inside it sticks to the channel column, so the title stays readable.
+      // WebKit does not apply position: sticky inside a button, so the button cannot be the slot itself.
+      const slot = element('div', 'timeline-slot');
       slot.dataset.details = id;
       slot.dataset.timelineStart = program.start;
       slot.dataset.timelineEnd = program.end;
@@ -317,7 +318,9 @@ function showTimeline(rows, updated) {
       slot.style.width = timelinePosition(stop - start) + 'px';
       const hours = time.format(program.start) + '–' + time.format(program.end);
       slot.title = hours + ' · ' + program.title;
-      const content = element('span', 'timeline-slot-content');
+      const content = element('button', 'timeline-slot-content');
+      content.type = 'button';
+      content.dataset.details = id;
       content.append(element('span', 'timeline-slot-label', hours), element('strong', 'timeline-slot-label', program.title));
       if (Number.isFinite(program.rating)) {
         content.append(element('span', 'timeline-slot-label timeline-slot-rating', 'IMDb ' + scoreFormat.format(program.rating)));

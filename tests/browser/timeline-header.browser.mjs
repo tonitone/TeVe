@@ -154,6 +154,31 @@ test('ruler follows the programmes natively, without handling scroll events (#28
   }
 });
 
+test('programme titles stay readable next to the channel column', async () => {
+  const page = await openTimeline({ width: 390, height: 844 });
+  try {
+    for (const dx of [37, 211, 523]) {
+      await page.evaluate(dx => document.getElementById('program').scrollBy(dx, 0), dx);
+      await settle(page);
+      const cut = await page.evaluate(() => {
+        const edge = document.querySelector('.timeline-row > .timeline-channel').getBoundingClientRect().right;
+        // Every programme that started behind the channel column but still has room for its title.
+        return [...document.querySelectorAll('.timeline-slot')].map(slot => {
+          const box = slot.getBoundingClientRect();
+          const title = slot.querySelector('.timeline-slot-content').getBoundingClientRect();
+          const fits = box.left < edge - 1 && box.right - edge >= title.width && box.top >= 0 && box.bottom <= innerHeight;
+          return fits ? title.left - edge : 0;
+        }).filter(offset => offset < -1);
+      });
+      assert.deepEqual(cut, [], `titles start at the channel column after scrolling ${dx}px`);
+    }
+    const slot = page.locator('.timeline-slot-content').first();
+    assert.equal(await slot.evaluate(element => element.tagName), 'BUTTON');
+  } finally {
+    await page.close();
+  }
+});
+
 test('timeline header stays pinned in dark mode, after filter changes and resizing', async () => {
   const page = await openTimeline({ width: 1280, height: 800 }, 'dark');
   try {

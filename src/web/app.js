@@ -100,8 +100,19 @@ function image(program, channel, eager = false) {
 function channelHeading(channel) {
   const heading = element('div', 'channel d-flex align-items-center gap-2 fw-semibold');
   if (channel.number) heading.append(element('span', 'channel-number small fg-2', String(channel.number)));
-  heading.append(element('span', '', channel.name));
+  heading.append(channelName(channel.name));
   return heading;
+}
+
+// Offer line breaks only where a channel name has a natural seam (tagesschau|24, ProSieben|MAXX, n-tv),
+// so narrow columns never break a name in the middle of a word.
+function channelName(name) {
+  const label = element('span', 'channel-name');
+  name.split(/(?<=[a-zäöüß])(?=[A-ZÄÖÜ\d])|(?<=[A-Za-zÄÖÜäöüß])(?=\d)|(?<=\d)(?=[A-Za-zÄÖÜäöü])|(?<=[-./])/u).forEach((part, index) => {
+    if (index) label.append(document.createElement('wbr'));
+    label.append(part);
+  });
+  return label;
 }
 
 function titleBlock(program) {

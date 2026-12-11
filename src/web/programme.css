@@ -68,7 +68,11 @@
 .programme-time-controls { justify-self: start; max-inline-size: 100%; }
 .programme-time-controls > .btn { min-block-size: 2.75rem; }
 .table-wrap th:last-child, .table-wrap td:last-child { text-align: center; }
-.channel, .schedule-details, .title-text { min-width: 0; overflow-wrap: anywhere; }
+.schedule-details, .title-text { min-width: 0; overflow-wrap: anywhere; }
+.channel { min-width: 0; }
+/* Channel names break at spaces or the seams marked with <wbr>; only a single word wider than the
+   whole column may still be split as a last resort. */
+.channel-name { overflow-wrap: break-word; hyphens: manual; }
 .title-button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 [data-details] { cursor: pointer; }
 .programme-progress { appearance: none; height: .35rem; }
@@ -172,10 +176,9 @@ body:has(.programme-scroll-timeline) .programme-scroll-timeline { flex: 1; min-b
   padding: .25rem;
   background: var(--bs-bg-1, Canvas);
   border-inline-end: 1px solid var(--bs-border-color);
-  /* Hyphenate long channel names (tages-schau24) instead of breaking them anywhere. */
-  overflow-wrap: break-word;
-  hyphens: auto;
 }
+/* In the narrow timeline column the number sits above the name, so the name gets the full width. */
+.timeline-channel .channel { display: grid !important; gap: 0 !important; font-size: .875rem; }
 .timeline-track {
   position: relative;
   width: var(--timeline-width);

@@ -23,7 +23,7 @@ function writeFeed(file) {
   const now = Date.now();
   const start = now - now % 1800000 - 6 * 3600000;
   let xml = '<?xml version="1.0" encoding="UTF-8"?><tv>';
-  for (const channel of list) xml += `<channel id="${channel.id}"><display-name>${channel.id}</display-name></channel>`;
+  for (const channel of list) xml += `<channel id="${channel.id}"><display-name>${(channel.id ?? channel.name).replace(/\.de@.*$/, '')}</display-name></channel>`;
   list.forEach((channel, index) => {
     for (let slot = 0, instant = start; instant < now + 24 * 3600000; slot++) {
       const duration = (30 + (slot * 17 + index * 7) % 90) * 60000;
@@ -173,6 +173,37 @@ test('timeline uses an app shell: the page does not scroll, navigation stays rea
       assert.ok(await pageScroll() <= 1, `${viewport.width}x${viewport.height}${openFilters ? ' with open filters' : ''}: the page still does not scroll`);
       const timelineHeight = await page.evaluate(() => document.getElementById('program').getBoundingClientRect().height);
       assert.ok(timelineHeight >= Math.min(150, viewport.height * 0.4), `${viewport.width}x${viewport.height}: timeline keeps room (${timelineHeight}px)`);
+    } finally {
+      await page.close();
+    }
+  }
+});
+
+test('channel names break only between words or at seams like tagesschau|24 (#30)', async () => {
+  for (const viewport of [{ width: 320, height: 640 }, { width: 390, height: 844 }]) {
+    const page = await openTimeline(viewport);
+    try {
+      const broken = await page.evaluate(() => {
+        const words = [];
+        for (const label of document.querySelectorAll('.timeline-channel .channel-name')) {
+          // Every text run between seams must stay on one line.
+          for (const node of label.childNodes) {
+            if (node.nodeType !== Node.TEXT_NODE) continue;
+            for (const match of node.textContent.matchAll(/\S+/g)) {
+              const range = document.createRange();
+              range.setStart(node, match.index);
+              range.setEnd(node, match.index + match[0].length);
+              const lines = new Set([...range.getClientRects()].map(rect => Math.round(rect.top)));
+              if (lines.size > 1) words.push(match[0]);
+            }
+          }
+        }
+        return words;
+      });
+      assert.deepEqual(broken, [], `${viewport.width}px: no channel name is split inside a word`);
+      const tagesschau = await page.evaluate(() => [...document.querySelectorAll('.timeline-channel .channel-name')]
+        .find(label => label.textContent === 'tagesschau24')?.innerHTML);
+      assert.equal(tagesschau, 'tagesschau<wbr>24');
     } finally {
       await page.close();
     }

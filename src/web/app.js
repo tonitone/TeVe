@@ -3,6 +3,10 @@ import { frontendVariants } from './frontend-variants.js';
 import { getProgrammeRows, programmeFilters } from './programme-filters.js';
 
 const $ = id => document.getElementById(id);
+// The ruler is a sticky header inside the timeline's scroll container, so it moves natively with the programmes.
+const timelineHeader = $('timeline-header');
+const timelineAxis = $('timeline-axis');
+const timelineDay = $('timeline-date');
 const zone = 'Europe/Berlin';
 const time = new Intl.DateTimeFormat('de-DE', { timeZone: zone, hour: '2-digit', minute: '2-digit' });
 const date = new Intl.DateTimeFormat('de-DE', { timeZone: zone, weekday: 'long', day: 'numeric', month: 'long' });
@@ -289,7 +293,8 @@ function showTimeline(rows, updated) {
     }
     scale.append(label);
   }
-  $('timeline-axis').replaceChildren(scale);
+  timelineAxis.replaceChildren(scale);
+  board.append(timelineHeader);
 
   for (const { channel, entries } of rows) {
     const row = element('div', 'timeline-row');
@@ -330,7 +335,7 @@ function showTimeline(rows, updated) {
 }
 
 function timelineViewportWidth(container) {
-  return Math.max(0, container.clientWidth - $('timeline-date').parentElement.offsetWidth);
+  return Math.max(0, container.clientWidth - timelineDay.parentElement.offsetWidth);
 }
 
 function timelineNowOffset(now, visible = timelineViewportWidth($('program'))) {
@@ -352,18 +357,15 @@ function timelineJumpTargets(container, offset) {
   };
 }
 
-function syncTimelineScroll(container, board) {
+function syncTimelineScroll(container) {
   const offset = Math.max(0, container.scrollLeft);
   const targets = timelineJumpTargets(container, offset);
   for (const button of timelineButtons) {
     const disabled = String(targets[button.dataset.timelineJump] === undefined);
     if (button.getAttribute('aria-disabled') !== disabled) button.setAttribute('aria-disabled', disabled);
   }
-  board.style.setProperty('--timeline-scroll-offset', offset + 'px');
-  $('timeline-axis').firstElementChild.style.translate = -offset + 'px';
-  const day = $('timeline-date');
   const label = timelineDate.format(timelineStart + offset / timelinePosition(1));
-  if (day.textContent !== label) day.textContent = label;
+  if (timelineDay.textContent !== label) timelineDay.textContent = label;
 }
 
 function renderDetails(id) {
@@ -490,7 +492,8 @@ function render(now = Date.now()) {
   $('program').setAttribute('aria-busy', String(loading && !guide));
   const note = $('message');
   if (note.textContent !== message) note.replaceChildren(...(message ? [element('div', 'alert', message)] : []));
-  const slice = rows.slice(0, limit);
+  // The timeline is its own scroll area, so it shows every channel at once.
+  const slice = timeline ? rows : rows.slice(0, limit);
   const signature = JSON.stringify([settings.view, settings.sort, settings.filter, settings.imdbOnly, settings.showPayTv, guide?.updated, live ? null : selectedTime,
     slice.map(({ channel, entries, program }) => timeline ? channel.id : [channel.id, program?.start,
       program ? null : entries.find(entry => entry.start >= at)?.start])]);
@@ -508,14 +511,14 @@ function render(now = Date.now()) {
     container.classList.toggle('programme-scroll-timeline', timeline);
     container.replaceChildren(...(view ? [view] : []));
     const hasTimeline = view?.classList.contains('programme-timeline');
-    $('timeline-header').hidden = !hasTimeline;
+    timelineHeader.hidden = !hasTimeline;
     timelineNavigation.hidden = !hasTimeline;
     if (hasTimeline) {
       container.scrollLeft = previousStart === null ? timelineNowOffset(now) : scrollLeft + timelinePosition(previousStart - timelineStart);
-      syncTimelineScroll(container, view);
+      syncTimelineScroll(container);
     }
   }
-  $('show-more').hidden = rows.length <= limit;
+  $('show-more').hidden = timeline || rows.length <= limit;
   tick(now);
 }
 
@@ -564,10 +567,19 @@ function selectSort(value) {
 const programmeScroller = $('program');
 function updateTimelineNavigation() {
   const board = programmeScroller.firstElementChild;
-  if (board?.classList.contains('programme-timeline')) syncTimelineScroll(programmeScroller, board);
+  if (board?.classList.contains('programme-timeline')) syncTimelineScroll(programmeScroller);
 }
 programmeScroller.addEventListener('scroll', updateTimelineNavigation, { passive: true });
 new ResizeObserver(updateTimelineNavigation).observe(programmeScroller);
+// The timeline fills the viewport minus whatever follows it, so at the end of the page its ruler is still on top.
+function fitTimeline() {
+  const below = document.documentElement.scrollHeight - (programmeScroller.getBoundingClientRect().bottom + window.scrollY);
+  const value = Math.max(0, Math.round(below)) + 'px';
+  if (document.documentElement.style.getPropertyValue('--timeline-space-below') !== value) {
+    document.documentElement.style.setProperty('--timeline-space-below', value);
+  }
+}
+new ResizeObserver(fitTimeline).observe(document.body);
 
 timelineNavigation.addEventListener('click', event => {
   const button = event.target.closest('[data-timeline-jump]');

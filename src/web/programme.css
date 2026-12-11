@@ -114,6 +114,11 @@
 
 .programme-grid { --timeline-channel-width: clamp(5.5rem, 19vw, 11rem); }
 .programme-scroll-timeline {
+  /* One scroll container for ruler and programmes, so both move together natively (#28).
+     It fills the viewport minus the content below it, so the sticky ruler stays on top (#19). */
+  overflow: auto;
+  max-block-size: calc(100dvh - var(--timeline-space-below, 0px));
+  scroll-padding-block-start: calc(3.25rem + 1px);
   padding-bottom: 0;
   overscroll-behavior-inline: contain;
   scroll-padding-inline-start: var(--timeline-channel-width);
@@ -125,12 +130,12 @@
 .timeline-header {
   position: sticky;
   inset-block-start: 0;
-  z-index: 3;
+  z-index: 4;
   border-bottom: 1px solid var(--bs-border-color);
   background: var(--bs-bg-1, Canvas);
 }
 .timeline-header:not([hidden]) { display: flex; }
-.timeline-axis { display: flex; flex: 1; min-inline-size: 0; overflow: clip; }
+.timeline-axis { display: flex; flex: 1; }
 .timeline-row { display: flex; border-bottom: 1px solid var(--bs-border-color); }
 .timeline-channel {
   position: sticky;
@@ -167,8 +172,9 @@
   position: absolute;
   inset-block: .2rem;
   inset-inline-start: var(--slot-offset);
+  display: flex;
   padding: 0;
-  overflow: hidden;
+  overflow: clip;
   border: 1px solid var(--bs-border-color);
   border-radius: var(--teve-slot-radius, .3rem);
   background: var(--bs-bg-2, Canvas);
@@ -178,10 +184,10 @@
 }
 .timeline-slot:focus-visible { z-index: 1; outline: 2px solid currentColor; outline-offset: -3px; }
 .timeline-slot-content {
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: max(0px, calc(var(--timeline-scroll-offset, 0px) - var(--slot-offset)));
-  inset-inline-end: 0;
+  /* Keeps the title readable at the left edge while a programme scrolls out of view. */
+  position: sticky;
+  inset-inline-start: var(--timeline-channel-width);
+  min-inline-size: 0;
   display: grid;
   align-content: center;
   gap: .1rem;

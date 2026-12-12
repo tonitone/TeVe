@@ -378,7 +378,7 @@ test('React lab keeps "Jetzt" at the current time when the EPG update moves the 
   const now = Date.parse('2026-12-11T19:04:00Z'); // 20:04 in Berlin
   let first = Date.parse('2026-12-11T13:00:00Z');
   let last = Date.parse('2026-12-12T08:00:00Z');
-  const page = await openJumpLab(now, () => ({ updated: Date.now(), channels: [{ id: 'test', name: 'Testsender', entries: [{
+  const page = await openJumpLab(now, () => ({ updated: now, channels: [{ id: 'test', name: 'Testsender', entries: [{
     start: first, end: last, title: 'Sendung' }] }] }));
   try {
     const rail = page.getByRole('group', { name: 'Springe zu' });
@@ -446,6 +446,75 @@ test('React lab cards restart the image search when the programme changes (#33)'
         throw error;
       });
     }
+  } finally {
+    await page.close();
+  }
+});
+
+test('all ten design views share the guide and preserve the selected theme', async () => {
+  const page = await browser.newPage({ viewport: { width: 320, height: 800 } });
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  try {
+    await page.goto(base);
+    await page.getByRole('link', { name: 'Designentwürfe' }).click();
+    await page.getByRole('heading', { name: 'Orbit', exact: true }).waitFor();
+    await page.locator('.orbit-node').first().waitFor();
+    const design = page.getByRole('combobox', { name: 'Entwurf', exact: true });
+    const theme = page.getByRole('combobox', { name: 'Theme', exact: true });
+    assert.equal(await design.locator('option').count(), 10);
+    const themes = await theme.locator('option').evaluateAll(options => options.map(option => option.value));
+    assert.deepEqual(themes, ['original', 'papier', 'kalk', 'fuchsia', 'eis', 'nacht']);
+    const palettes = new Set();
+    for (const value of themes) {
+      await theme.selectOption(value);
+      await page.waitForFunction(id => document.documentElement.dataset.theme === id, value);
+      palettes.add(await page.evaluate(() => getComputedStyle(document.body).backgroundColor));
+    }
+    assert.equal(palettes.size, themes.length);
+
+    const views = [
+      ['orbit', 'Orbit', '.orbit-node'],
+      ['stimmung', 'Stimmung', '.mood-pad'],
+      ['pulswand', 'Puls', '.puls-tile'],
+      ['fahrstuhl', 'Fahrstuhl', '.elevator-screen'],
+      ['deck', 'Zapp-Stapel', '.deck-card'],
+      ['frage', 'Fragen', '.question-card'],
+      ['drehregler', 'Tuner', '.tuner-dial'],
+      ['ausgabe', 'Ausgabe', '.newspaper-lead'],
+      ['tiefe', 'Tiefe', '.depth-front'],
+      ['stadtplan', 'Stadtplan', '.map-pin'],
+    ];
+    for (const [id, label, selector] of views) {
+      await design.selectOption(id);
+      await page.getByRole('heading', { name: label, exact: true }).waitFor();
+      await page.locator(selector).first().waitFor();
+      assert.equal(await theme.inputValue(), 'nacht');
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), label + ' overflows');
+    }
+    await page.reload();
+    await page.locator('.map-pin').first().waitFor();
+    assert.equal(await design.inputValue(), 'stadtplan');
+    assert.equal(await theme.inputValue(), 'nacht');
+    await page.locator('.map-pin').first().click();
+    const details = page.getByRole('dialog');
+    await details.getByRole('button', { name: 'Sendung merken' }).click();
+    await details.getByRole('button', { name: 'Schließen' }).click();
+    await page.getByText('Deine Abendroute (1)', { exact: true }).waitFor();
+    await design.selectOption('deck');
+    await page.getByText('Mein Abend (1)', { exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Überspringen' }).click();
+    assert.equal(await page.getByRole('button', { name: 'Zurückholen' }).isEnabled(), true);
+
+    await design.selectOption('frage');
+    await page.getByRole('button', { name: 'Nur Serien', exact: true }).click();
+    await page.getByRole('region', { name: 'Suchergebnis' }).locator('.programme').first().waitFor();
+    await design.selectOption('drehregler');
+    const sender = page.getByRole('combobox', { name: 'Sender', exact: true });
+    assert.equal(await sender.inputValue(), '0');
+    await page.getByRole('button', { name: 'Nächster Sender' }).click();
+    assert.equal(await sender.inputValue(), '1');
+    assert.deepEqual(errors, []);
   } finally {
     await page.close();
   }

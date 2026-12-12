@@ -23,28 +23,31 @@ for (const filename of (await readdir(web)).sort()) {
   assets['/' + filename] = [mimeTypes[extension], content];
 }
 
-const reactLab = new URL('../src/lab/react/', import.meta.url);
-const { outputFiles } = await build({
-  absWorkingDir: fileURLToPath(reactLab),
-  entryPoints: { app: 'app.jsx' },
-  outdir: 'out',
-  write: false,
-  bundle: true,
-  minify: true,
-  format: 'esm',
-  jsx: 'automatic',
-  legalComments: 'eof',
-  target: 'safari17',
-  entryNames: '[name]-[hash]',
-});
-let labPage = await readFile(new URL('index.html', reactLab), 'utf8');
-for (const file of outputFiles) {
-  const name = `/lab/react/${file.path.split('/').pop()}`;
-  const extension = extname(name);
-  assets[name] = [mimeTypes[extension], file.text];
-  labPage = labPage.replace(`/lab/react/app${extension}`, name);
+for (const frontend of ['react', 'designs']) {
+  const directory = new URL(`../src/lab/${frontend}/`, import.meta.url);
+  const route = `/lab/${frontend}/`;
+  const { outputFiles } = await build({
+    absWorkingDir: fileURLToPath(directory),
+    entryPoints: { app: 'app.jsx' },
+    outdir: 'out',
+    write: false,
+    bundle: true,
+    minify: true,
+    format: 'esm',
+    jsx: 'automatic',
+    legalComments: 'eof',
+    target: 'safari17',
+    entryNames: '[name]-[hash]',
+  });
+  let page = await readFile(new URL('index.html', directory), 'utf8');
+  for (const file of outputFiles) {
+    const name = route + file.path.split('/').pop();
+    const extension = extname(name);
+    assets[name] = [mimeTypes[extension], file.text];
+    page = page.replace(`${route}app${extension}`, name);
+  }
+  assets[route] = [mimeTypes['.html'], page];
 }
-assets['/lab/react/'] = [mimeTypes['.html'], labPage];
 
 for (const name of ['/app.js', '/programme.css']) {
   const version = createHash('sha256').update(assets[name][1]).digest('hex').slice(0, 12);

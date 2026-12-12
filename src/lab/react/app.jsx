@@ -40,6 +40,7 @@ import MenuItem from '@mui/material/MenuItem';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { createTheme, ThemeProvider, useColorScheme } from '@mui/material/styles';
+import { useGuide } from '../use-guide.js';
 import { frontendVariants } from '../../web/frontend-variants.js';
 import { getProgrammeRows, programmeFilters } from '../../web/programme-filters.js';
 import { nextSlot, slotOnDay } from '../../web/programme-time.js';
@@ -178,38 +179,6 @@ function SettingsMenu() {
 
 const theme = createTheme({ cssVariables: { colorSchemeSelector: 'data' }, colorSchemes: { light: true, dark: true } });
 const cache = createCache({ key: 'mui', nonce: document.querySelector('meta[name="csp-nonce"]').content });
-
-function useGuide() {
-  const [guide, setGuide] = useState(null);
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [request, setRequest] = useState(0);
-  useEffect(() => {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort('timeout'), 28_000);
-    setLoading(true);
-    setError('');
-    async function load() {
-      try {
-        const response = await fetch('/api/guide', { cache: 'no-store', signal: controller.signal });
-        const payload = await response.json();
-        if (!response.ok || !Array.isArray(payload.channels)) throw new Error('EPG nicht verfügbar');
-        if (!controller.signal.aborted) setGuide(payload);
-      } catch {
-        if (controller.signal.reason !== 'cleanup') setError('Das TV-Programm konnte nicht geladen werden.');
-      } finally {
-        clearTimeout(timeout);
-        if (controller.signal.reason !== 'cleanup') setLoading(false);
-      }
-    }
-    load();
-    return () => {
-      clearTimeout(timeout);
-      controller.abort('cleanup');
-    };
-  }, [request]);
-  return { guide, error, loading, refresh: () => setRequest(value => value + 1) };
-}
 
 const ChannelRow = memo(function ChannelRow({ row, index, start, from, until, now, focused, onOpen, onFocus }) {
   const { channel, entries, latestEnds } = row;
@@ -419,6 +388,7 @@ function App() {
       <AppBar position="sticky" color="default" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
         <Toolbar>
           <Typography component="h1" variant="h6" sx={{ flexGrow: 1 }}>TeVe · {viewLabels[settings.view]}</Typography>
+          <Button href="/lab/designs/" sx={{ whiteSpace: 'nowrap' }}>Designentwürfe</Button>
           <SettingsMenu />
         </Toolbar>
       </AppBar>

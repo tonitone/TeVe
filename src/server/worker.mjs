@@ -31,7 +31,7 @@ export function makeWorker(assets, index, downloadGuide) {
       }
       const path = new URL(request.url).pathname;
       if (path === '/api/guide') return guideResponse(env);
-      const assetPath = path === '/' ? '/index.html' : path === '/lab/react' ? '/lab/react/' : path;
+      const assetPath = path === '/' ? '/index.html' : Object.hasOwn(assets, path + '/') ? path + '/' : path;
       if (!Object.hasOwn(assets, assetPath)) {
         return new Response('Seite nicht gefunden', { status: 404, headers });
       }

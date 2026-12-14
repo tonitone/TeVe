@@ -49,6 +49,7 @@ import { getTimelineBounds, getVisibleEntries, halfHour, indexEntries, pixelsPer
 import './app.css';
 
 const clock = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit' });
+const score = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const date = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', weekday: 'short', day: '2-digit', month: '2-digit' });
 const horizontalBuffer = 900;
 const verticalBuffer = 5;
@@ -186,23 +187,37 @@ const ChannelRow = memo(function ChannelRow({ row, index, start, from, until, no
   if (focused && !visible.includes(focused)) visible.push(focused);
   return (
     <div className="channel-row" style={{ top: rulerHeight + index * rowHeight }}>
-      <div className="channel-name" title={channel.name}>{channel.number ? `${channel.number} · ` : ''}{channel.name}</div>
-      {visible.map(programme => (
-        <button
-          className="programme-slot"
-          key={`${programme.start}-${programme.end}-${programme.title}`}
-          type="button"
-          style={{ marginInlineStart: (programme.start - start) * pixelsPerMs, width: (programme.end - programme.start) * pixelsPerMs }}
-          data-live={programme.start <= now && now < programme.end || undefined}
-          aria-label={`${channel.name}, ${clock.format(programme.start)} bis ${clock.format(programme.end)} Uhr, ${programme.title}`}
-          onFocus={() => onFocus(index, programme)}
-          onBlur={() => onFocus(null)}
-          onClick={() => onOpen({ channel, programme })}
-        >
-          <span>{clock.format(programme.start)}</span>
-          <strong>{programme.title}</strong>
-        </button>
-      ))}
+      <div className="channel-name" title={channel.name}>
+        {channel.number ? <small>{channel.number}</small> : null}
+        <span>{channel.name}</span>
+      </div>
+      {visible.map(programme => {
+        const starts = clock.format(programme.start);
+        const ends = clock.format(programme.end);
+        const rating = Number.isFinite(programme.rating) ? `IMDb ${score.format(programme.rating)}` : '';
+        const title = `${channel.name}, ${starts} bis ${ends} Uhr, ${programme.title}`;
+        return (
+          <div
+            className="programme-slot"
+            key={`${programme.start}-${programme.end}-${programme.title}`}
+            style={{
+              '--slot-start': `${(programme.start - start) * pixelsPerMs}px`,
+              width: (programme.end - programme.start) * pixelsPerMs,
+            }}
+            data-live={programme.start <= now && now < programme.end || undefined}
+            title={`${starts}–${ends} · ${programme.title}`}
+          >
+            <button type="button" className="programme-slot-content"
+              aria-label={rating ? `${title}, ${rating}` : title}
+              onFocus={() => onFocus(index, programme)} onBlur={() => onFocus(null)}
+              onClick={() => onOpen({ channel, programme })}>
+              <span>{starts}–{ends}</span>
+              <strong>{programme.title}</strong>
+              {rating && <span>{rating}</span>}
+            </button>
+          </div>
+        );
+      })}
     </div>
   );
 });
@@ -293,6 +308,8 @@ function Timeline({ rows, bounds, now, onOpen }) {
       const top = Math.max(0, element.scrollTop);
       const width = Math.max(0, element.clientWidth - channelHeader.current.offsetWidth);
       const height = Math.max(0, element.clientHeight - rulerHeight);
+      element.style.setProperty('--time-scroll-left', `${left}px`);
+      element.style.setProperty('--time-viewport-width', `${width}px`);
       // Moving inside a buffered window needs no React update.
       const block = Math.floor(left / (horizontalBuffer / 2));
       const firstRow = Math.max(0, Math.floor(top / rowHeight) - verticalBuffer);

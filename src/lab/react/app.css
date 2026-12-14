@@ -1,5 +1,12 @@
 .timeline-scroll {
   --channel-width: 9.5rem;
+  --time-scroll-left: 0px;
+  --time-viewport-width: 100vw;
+  --slot-background: #f0f2f4;
+  --live-background: #084684;
+  --live-color: #fff;
+  --live-border: #084684;
+  --now-color: #99400d;
   position: relative;
   overflow: auto;
   height: clamp(14rem, calc(100dvh - 13rem), 48rem);
@@ -7,6 +14,15 @@
   border: 1px solid var(--mui-palette-divider, #aaa);
   border-radius: var(--mui-shape-borderRadius, 4px);
   overscroll-behavior: contain;
+  scroll-padding-inline-start: var(--channel-width);
+  scroll-padding-block-start: 48px;
+}
+[data-dark] .timeline-scroll {
+  --slot-background: #23262a;
+  --live-background: #263d55;
+  --live-color: #f1f5f9;
+  --live-border: #839fbc;
+  --now-color: #ffb86b;
 }
 .timeline-track {
   position: relative;
@@ -37,6 +53,12 @@
   overflow-wrap: anywhere;
   overflow: hidden;
 }
+.channel-name {
+  display: grid;
+  align-content: center;
+  font-weight: 650;
+}
+.channel-name small { color: var(--mui-palette-text-secondary, #555); }
 .channel-row {
   position: absolute;
   inset-inline: 0;
@@ -58,29 +80,56 @@
 .timeline-tick small { color: var(--mui-palette-text-secondary, #555); }
 .programme-slot {
   inset-block: 3px;
+  margin-inline-start: var(--slot-start);
+  display: flex;
+  border: 1px solid var(--mui-palette-divider, #aaa);
+  border-radius: var(--mui-shape-borderRadius, 4px);
+  background: var(--slot-background);
+  color: var(--mui-palette-text-primary, #111);
+  overflow: clip;
+}
+.programme-slot-content {
+  /* Stick the inner button inside its time slot and size its labels to the visible portion. */
+  position: sticky;
+  inset-inline-start: var(--channel-width);
+  --visible-left: max(var(--slot-start), var(--time-scroll-left));
+  --visible-right: calc(var(--time-scroll-left) + var(--time-viewport-width));
+  inline-size: min(
+    calc(100% - (var(--visible-left) - var(--slot-start))),
+    calc(var(--visible-right) - var(--visible-left))
+  );
+  min-inline-size: min(100%, 2.75rem);
+  flex: 0 0 auto;
   display: grid;
   align-content: center;
   padding: 0 .45rem;
-  border: 1px solid var(--mui-palette-divider, #aaa);
-  border-radius: var(--mui-shape-borderRadius, 4px);
-  background: var(--mui-palette-background-paper, #fff);
-  color: var(--mui-palette-text-primary, #111);
+  border: 0;
+  background: transparent;
+  color: inherit;
   font: inherit;
   text-align: start;
+  line-height: 1.2;
   cursor: pointer;
-  overflow: hidden;
-  min-inline-size: 0;
 }
-.programme-slot span, .programme-slot strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.programme-slot span { font-size: .75rem; }
-.programme-slot strong { font-weight: 500; }
-.programme-slot[data-live] { border-color: var(--mui-palette-primary-main, #1976d2); }
-.programme-slot:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+.programme-slot-content span, .programme-slot-content strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.programme-slot-content span { font-size: .75rem; }
+.programme-slot-content strong { font-weight: 650; }
+.programme-slot[data-live] {
+  background: var(--live-background);
+  color: var(--live-color);
+  border-color: var(--live-border);
+}
+.programme-slot-content:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
 .timeline-now {
   inset-block: 48px 0;
   z-index: 2;
-  width: 3px;
-  background: var(--mui-palette-primary-main, #1976d2);
+  width: 2px;
+  background: var(--now-color);
+  box-shadow: 0 0 2px var(--mui-palette-background-paper, #fff);
   pointer-events: none;
 }
 @media (max-width: 600px) {

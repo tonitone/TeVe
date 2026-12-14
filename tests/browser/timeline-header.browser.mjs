@@ -287,6 +287,55 @@ async function openLab(preferences, viewport = { width: 390, height: 844 }) {
   return page;
 }
 
+test('React timeline keeps the programme title, time range and IMDb visible next to the fixed column', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const now = Date.parse('2026-12-14T08:55:00Z');
+  await page.clock.setFixedTime(now);
+  await page.route('**/api/guide', route => route.fulfill({ json: {
+    updated: now,
+    channels: [{
+      id: 'zdf', name: 'ZDF', number: 2,
+      entries: [
+        { start: now - 50 * 60_000, end: now + 35 * 60_000, title: 'Volle Kanne', rating: 4.2 },
+        { start: now + 35 * 60_000, end: now + 60 * 60_000, title: 'Notruf' },
+      ],
+    }],
+  } }));
+  try {
+    await page.goto(base + 'lab/react/');
+    const slot = page.locator('.programme-slot[data-live]');
+    const button = slot.getByRole('button', { name: /Volle Kanne, IMDb 4,2/ });
+    await button.waitFor();
+    assert.match(await button.innerText(), /09:05–10:30[\s\S]*Volle Kanne[\s\S]*IMDb 4,2/);
+    const geometry = () => button.evaluate(element => {
+      const row = element.closest('.channel-row');
+      const channel = row.querySelector('.channel-name').getBoundingClientRect();
+      const programme = element.closest('.programme-slot').getBoundingClientRect();
+      const label = element.getBoundingClientRect();
+      return { channel: channel.right, slot: programme.left, label: label.left, width: label.width };
+    });
+    const before = await geometry();
+    assert.ok(before.slot < before.channel - 40, 'the programme started well before the visible time window');
+    assert.ok(Math.abs(before.label - before.channel) <= 2, 'the title begins immediately after the fixed column');
+    const liveBackground = await slot.evaluate(element => getComputedStyle(element).backgroundColor);
+    const nextBackground = await page.locator('.programme-slot').last().evaluate(element => getComputedStyle(element).backgroundColor);
+    assert.notEqual(liveBackground, nextBackground);
+
+    const scroll = page.getByRole('region', { name: 'TV-Zeitleiste' });
+    await scroll.evaluate(element => { element.scrollLeft += 80; });
+    await page.waitForFunction(width => document.querySelector('.programme-slot[data-live] button').getBoundingClientRect().width < width, before.width);
+    const after = await geometry();
+    assert.ok(Math.abs(after.label - after.channel) <= 2, 'the title stays outside the fixed column after scrolling');
+    assert.ok(after.width > 60, 'the title still has room');
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.waitForFunction(light => getComputedStyle(document.querySelector('.programme-slot[data-live]')).backgroundColor !== light, liveBackground);
+    await button.click();
+    await page.getByRole('dialog', { name: 'Volle Kanne' }).waitFor();
+  } finally {
+    await page.close();
+  }
+});
+
 test('React lab jumps to earlier times, tomorrow morning and back to now', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
   const now = Date.parse('2026-12-11T20:04:00Z');

@@ -59,7 +59,7 @@ after(async () => {
 
 async function openTimeline(viewport, colorScheme = 'light') {
   const page = await browser.newPage({ viewport, colorScheme });
-  await page.goto(base);
+  await page.goto(base + 'bootstrap/');
   await page.waitForSelector('.timeline-row');
   return page;
 }
@@ -289,6 +289,7 @@ async function openLab(preferences, viewport = { width: 390, height: 844 }) {
 
 test('React timeline keeps the programme title, time range and IMDb visible next to the fixed column', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await page.addInitScript(() => localStorage.setItem('TeVe-preferences-v1', JSON.stringify({ mode: 'system' })));
   const now = Date.parse('2026-12-14T08:55:00Z');
   await page.clock.setFixedTime(now);
   await page.route('**/api/guide', route => route.fulfill({ json: {
@@ -553,6 +554,60 @@ test('evening view shows only programme content, with mobile controls and detail
     await details.getByText('IMDb 7,3').waitFor();
     await details.getByRole('button', { name: 'Schließen' }).press('Enter');
     await details.waitFor({ state: 'detached' });
+  } finally {
+    await page.close();
+  }
+});
+
+test('theme footer starts in light React and remembers a Raster palette', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, colorScheme: 'dark' });
+  try {
+    await page.goto(base);
+    await page.waitForURL(base + 'lab/react/');
+    await page.waitForFunction(() => document.documentElement.hasAttribute('data-light'));
+
+    const picker = page.getByRole('combobox', { name: 'Theme', exact: true });
+    const footerPosition = await picker.boundingBox();
+    assert.ok(footerPosition.y + footerPosition.height <= 844);
+    assert.equal(await picker.inputValue(), 'react');
+    assert.deepEqual(await picker.locator('option').evaluateAll(options => options.map(option => option.value)),
+      ['bootstrap', 'react', 'evening', 'papier', 'kalk', 'fuchsia', 'eis', 'nacht']);
+    await picker.selectOption('papier');
+    await page.waitForURL(base + 'raster/?theme=papier');
+    await page.locator('.raster-cell').first().waitFor({ state: 'attached' });
+    await page.locator('.raster-scroll.vertical').waitFor();
+    const rasterFooterPosition = await picker.boundingBox();
+    assert.ok(rasterFooterPosition.y + rasterFooterPosition.height <= 844);
+
+    await picker.selectOption('nacht');
+    assert.equal(await page.locator('html').getAttribute('data-theme'), 'nacht');
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.locator('.raster-scroll.horizontal').waitFor();
+
+    await page.goto(base);
+    await page.waitForURL(base + 'raster/?theme=nacht');
+    assert.equal(await picker.inputValue(), 'nacht');
+    await picker.selectOption('bootstrap');
+    await page.waitForURL(base + 'bootstrap/');
+    await page.locator('.timeline-row').first().waitFor();
+  } finally {
+    await page.close();
+  }
+});
+
+test('preference migration preserves the saved mode and other settings', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.goto(base + 'start.html');
+    await page.waitForURL(base + 'lab/react/');
+    await page.evaluate(() => localStorage.setItem('fernsehblick-preferences-v1',
+      JSON.stringify({ theme: 'dark', showPayTv: true })));
+    await page.reload();
+    await page.waitForFunction(() => document.documentElement.hasAttribute('data-dark'));
+    await page.getByRole('combobox', { name: 'Theme', exact: true }).selectOption('papier');
+    await page.waitForURL(base + 'raster/?theme=papier');
+    assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('TeVe-preferences-v1'))),
+      { mode: 'dark', showPayTv: true, frontend: 'papier', version: 1 });
   } finally {
     await page.close();
   }

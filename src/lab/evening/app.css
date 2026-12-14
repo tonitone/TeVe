@@ -140,3 +140,9 @@ main { padding-block-end: max(2rem, env(safe-area-inset-bottom)); }
   .drawer-right { --slide-from: 100%; }
   @keyframes slide { from { transform: translateX(var(--slide-from)); } }
 }
+
+.theme-footer {
+  --theme-footer-bg: var(--canvas);
+  --theme-footer-fg: var(--ink);
+  --theme-footer-line: var(--line);
+}

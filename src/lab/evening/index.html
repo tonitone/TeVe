@@ -5,12 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#131318">
   <title>TeVe · Abendprogramm</title>
+  <link rel="manifest" href="/app.webmanifest">
   <link rel="icon" href="/teve.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/abend/app.css">
   <script type="module" src="/abend/app.js"></script>
+  <link rel="stylesheet" href="/theme-footer.css">
+  <script type="module" src="/theme-footer.js"></script>
 </head>
 <body>
   <div id="root"></div>
   <noscript>Aktiviere JavaScript, um das Abendprogramm zu sehen. <a href="/">Zum TV-Programm</a></noscript>
+  <footer class="theme-footer" hidden>
+    <label for="frontend-variant">Theme</label>
+    <select id="frontend-variant" data-frontend="evening"></select>
+  </footer>
 </body>
 </html>

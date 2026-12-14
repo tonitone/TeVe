@@ -144,8 +144,7 @@ function Menu({ onClose, filters, setFilters, offset, setOffset, appearance, set
       <button type="submit" className="apply">Programm anzeigen</button>
     </form>
     <nav className="alternate-views" aria-label="Weitere Ansichten">
-      <a href="/">Standard-Zeitleiste</a>
-      <a href="/lab/react/">React-Ansicht</a>
+      <a href="/bootstrap/">Standard-Zeitleiste</a>
       <button type="button" onClick={refresh} disabled={loading}>Programm neu laden</button>
     </nav>
     <p className="credits">Programmdaten <a href="https://github.com/Kaimandura/epg-de">epg-de</a>. Information courtesy of <a href="https://www.imdb.com/">IMDb</a>. Used with permission.</p>

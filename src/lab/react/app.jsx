@@ -9,7 +9,6 @@ import Alert from '@mui/material/Alert';
 import AppBar from '@mui/material/AppBar';
 import Box from '@mui/material/Box';
 import Container from '@mui/material/Container';
-import Divider from '@mui/material/Divider';
 import IconButton from '@mui/material/IconButton';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
@@ -41,7 +40,7 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { createTheme, ThemeProvider, useColorScheme } from '@mui/material/styles';
 import { useGuide } from '../use-guide.js';
-import { frontendVariants } from '../../web/frontend-variants.js';
+import { readPreferences, savePreferences } from '../../web/preferences.js';
 import { getProgrammeRows, programmeFilters } from '../../web/programme-filters.js';
 import { nextSlot, slotOnDay } from '../../web/programme-time.js';
 import { ProgrammeImage, ProgrammeList } from './programme-views.jsx';
@@ -57,20 +56,14 @@ const viewLabels = { timeline: 'Zeitleiste', table: 'Tabelle', cards: 'Karten' }
 const filterLabels = { all: 'Alle', movies: 'Filme', series: 'Serien', sport: 'Sport' };
 const slots = ['now', '18:00', '20:15', '22:15'];
 const jumpTimes = ['14:00', '16:30', '18:00', '19:00', '20:15', '22:00', '23:30'];
-const preferencesKey = 'TeVe-preferences-v1';
 const colorModes = [
   { value: 'system', label: 'System', Icon: SettingsBrightnessIcon },
   { value: 'light', label: 'Hell', Icon: LightModeIcon },
   { value: 'dark', label: 'Dunkel', Icon: DarkModeIcon },
 ];
 
-function readPreferences() {
-  try {
-    return JSON.parse(localStorage.getItem(preferencesKey) ?? localStorage.getItem('fernsehblick-preferences-v1')) ?? {};
-  } catch {
-    return {};
-  }
-}
+const savedMode = readPreferences().mode;
+const defaultMode = colorModes.some(({ value }) => value === savedMode) ? savedMode : 'light';
 
 function initialProgrammeSettings() {
   const saved = readPreferences();
@@ -135,16 +128,9 @@ function ProgrammeControls(props) {
 function SettingsMenu() {
   const { mode, setMode } = useColorScheme();
   const [anchor, setAnchor] = useState(null);
-  useEffect(() => {
-    // Follow the brightness chosen in the Bootstrap interface.
-    const saved = readPreferences().mode;
-    if (colorModes.some(item => item.value === saved)) setMode(saved);
-  }, [setMode]);
   function chooseMode(value) {
     setMode(value);
-    try {
-      localStorage.setItem(preferencesKey, JSON.stringify({ ...readPreferences(), mode: value }));
-    } catch { /* The mode is still kept by Material UI. */ }
+    savePreferences({ mode: value });
   }
   const open = Boolean(anchor);
   return (
@@ -163,14 +149,6 @@ function SettingsMenu() {
             <ListItemIcon><Icon fontSize="small" /></ListItemIcon>
             <ListItemText>{label}</ListItemText>
             {mode === value && <CheckIcon fontSize="small" />}
-          </MenuItem>
-        ))}
-        <Divider />
-        <ListSubheader>Oberfläche</ListSubheader>
-        {frontendVariants.map(variant => (
-          <MenuItem key={variant.id} selected={variant.id === 'react'} onClick={() => { if (variant.id !== 'react') location.assign(variant.href); setAnchor(null); }}>
-            <ListItemText>{variant.label}</ListItemText>
-            {variant.id === 'react' && <CheckIcon fontSize="small" />}
           </MenuItem>
         ))}
       </Menu>
@@ -380,9 +358,7 @@ function App() {
 
   function changeSetting(name, value) {
     setSettings(previous => ({ ...previous, [name]: value }));
-    try {
-      localStorage.setItem(preferencesKey, JSON.stringify({ ...readPreferences(), [name]: value }));
-    } catch { /* In-memory settings are still available. */ }
+    savePreferences({ [name]: value });
   }
 
   function changeSlot(value) {
@@ -435,5 +411,5 @@ function App() {
 }
 
 createRoot(document.getElementById('root')).render(
-  <CacheProvider value={cache}><ThemeProvider theme={theme}><CssBaseline /><App /></ThemeProvider></CacheProvider>,
+  <CacheProvider value={cache}><ThemeProvider theme={theme} defaultMode={defaultMode} storageManager={null}><CssBaseline /><App /></ThemeProvider></CacheProvider>,
 );

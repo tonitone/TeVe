@@ -136,3 +136,9 @@
   .timeline-scroll { --channel-width: 6rem; }
   .channel-name { font-size: .8125rem; }
 }
+
+.theme-footer {
+  --theme-footer-bg: var(--mui-palette-background-paper);
+  --theme-footer-fg: var(--mui-palette-text-primary);
+  --theme-footer-line: var(--mui-palette-divider);
+}

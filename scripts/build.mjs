@@ -23,9 +23,8 @@ for (const filename of (await readdir(web)).sort()) {
   assets['/' + filename] = [mimeTypes[extension], content];
 }
 
-for (const frontend of ['react', 'designs']) {
+for (const [frontend, route] of [['react', '/lab/react/'], ['evening', '/abend/']]) {
   const directory = new URL(`../src/lab/${frontend}/`, import.meta.url);
-  const route = `/lab/${frontend}/`;
   const { outputFiles } = await build({
     absWorkingDir: fileURLToPath(directory),
     entryPoints: { app: 'app.jsx' },

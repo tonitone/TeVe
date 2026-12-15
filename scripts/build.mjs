@@ -23,7 +23,7 @@ for (const filename of (await readdir(web)).sort()) {
   assets['/' + filename] = [mimeTypes[extension], content];
 }
 
-for (const [frontend, route] of [['react', '/lab/react/'], ['evening', '/abend/'], ['raster', '/raster/']]) {
+for (const [frontend, route] of [['react', '/lab/react/'], ['raster', '/raster/']]) {
   const directory = new URL(`../src/lab/${frontend}/`, import.meta.url);
   const { outputFiles } = await build({
     absWorkingDir: fileURLToPath(directory),

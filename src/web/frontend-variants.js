@@ -9,7 +9,6 @@ export const rasterThemes = [
 export const frontendVariants = [
   { id: 'bootstrap', label: 'Bootstrap · Standard', href: '/bootstrap/' },
   { id: 'react', label: 'React · Material UI', href: '/lab/react/' },
-  { id: 'evening', label: 'Abendprogramm', href: '/abend/' },
   ...rasterThemes.map(([id, name]) => ({ id, label: 'Raster · ' + name, href: '/raster/?theme=' + id })),
 ];
 

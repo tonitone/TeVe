@@ -63,7 +63,7 @@
   font: 1rem/1.35 system-ui, sans-serif;
 }
 .raster-page *, .raster-page *::before { box-sizing: border-box; }
-.raster-page #root { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.raster-page #root { flex: 1; min-block-size: min-content; display: flex; flex-direction: column; }
 .raster-page :is(button, select, summary) { color: inherit; font: inherit; cursor: pointer; }
 .raster-page :is(button, select, summary):focus-visible, .raster-scroll:focus-visible {
   outline: 2px solid currentColor;
@@ -110,7 +110,7 @@
 .raster-filters small { flex-basis: 100%; }
 .raster-filters a { color: inherit; }
 .raster-status { margin: .75rem; }
-.raster-scroll { flex: 1; overflow: auto; overscroll-behavior: contain; }
+.raster-scroll { flex: 1; min-block-size: 8rem; contain: size; overflow: auto; overscroll-behavior: contain; }
 .raster-grid { --axis: 3.75rem; --heading: 3.1rem; position: relative; display: grid; width: max-content; }
 .raster-scroll.vertical { scroll-padding: 3.1rem 0 0 3.75rem; }
 .raster-scroll.horizontal { scroll-padding: 2.25rem 0 0 7rem; }

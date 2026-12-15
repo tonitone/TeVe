@@ -501,61 +501,11 @@ test('React lab cards restart the image search when the programme changes (#33)'
   }
 });
 
-test('evening view shows only programme content, with mobile controls and details in drawers', async () => {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
-  const now = Date.parse('2026-12-14T17:00:00Z');
-  const at = time => Date.parse(time);
-  await page.clock.setFixedTime(now);
-  await page.route('**/api/guide', route => route.fulfill({ json: {
-    updated: now,
-    channels: [{
-      id: 'ard', name: 'DE • Das Erste',
-      entries: [
-        { start: at('2026-12-14T17:00:00Z'), end: at('2026-12-14T18:00:00Z'), title: 'Nachmittagsmagazin' },
-        { start: at('2026-12-14T19:15:00Z'), end: at('2026-12-14T21:00:00Z'), title: 'Montagskino', genre: 'Film', rating: 7.3 },
-        { start: at('2026-12-14T21:00:00Z'), end: at('2026-12-14T22:00:00Z'), title: 'Nordsee bei Nacht', genre: 'Doku' },
-        { start: at('2026-12-14T23:15:00Z'), end: at('2026-12-15T00:00:00Z'), title: 'Mitternachtskino', genre: 'Film' },
-      ],
-    }],
-  } }));
-  try {
-    await page.goto(base + 'lab/designs/');
-    assert.equal(new URL(page.url()).pathname, '/abend/');
-    await page.getByRole('heading', { name: 'Heute Abend' }).waitFor();
-    await page.getByRole('button', { name: /Montagskino/ }).waitFor();
-    await page.getByRole('button', { name: /Mitternachtskino/ }).waitFor();
-    assert.equal(await page.getByText('Nachmittagsmagazin').count(), 0);
-    assert.equal(await page.getByRole('dialog').count(), 0);
-    assert.equal(await page.getByRole('searchbox').count(), 0);
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-
-    // Dispatch touch input through Chromium to exercise the same edge gesture as on a phone.
-    const touch = await page.context().newCDPSession(page);
-    async function swipe(from, to, y) {
-      await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: from, y }] });
-      await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: to, y }] });
-      await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    }
-    await swipe(25, 148, 270);
-    const menu = page.getByRole('dialog', { name: 'Abendprogramm' });
-    await menu.waitFor({ timeout: 5000 });
-    await menu.getByRole('combobox', { name: 'Kategorie' }).selectOption('movies');
-    await menu.getByRole('button', { name: 'Programm anzeigen' }).click();
-    await menu.waitFor({ state: 'detached', timeout: 5000 });
-    assert.equal(await page.getByRole('button', { name: /Nordsee bei Nacht/ }).count(), 0);
-
-    await page.getByRole('button', { name: /TeVe – Menü öffnen/ }).press('Enter');
-    await menu.waitFor({ timeout: 5000 });
-    await swipe(300, 160, 45);
-    await menu.waitFor({ state: 'detached', timeout: 5000 });
-
-    await page.getByRole('button', { name: /Montagskino/ }).click();
-    const details = page.getByRole('dialog', { name: 'Montagskino' });
-    await details.getByText('IMDb 7,3').waitFor();
-    await details.getByRole('button', { name: 'Schließen' }).press('Enter');
-    await details.waitFor({ state: 'detached' });
-  } finally {
-    await page.close();
+test('retired evening and design pages redirect to the TV guide', async () => {
+  for (const path of ['abend', 'abend/', 'lab/designs', 'lab/designs/']) {
+    const response = await fetch(base + path, { redirect: 'manual' });
+    assert.equal(response.status, 302);
+    assert.equal(response.headers.get('location'), base);
   }
 });
 
@@ -567,12 +517,24 @@ test('theme footer starts in light React and remembers a Raster palette', async 
     await page.waitForFunction(() => document.documentElement.hasAttribute('data-light'));
 
     const picker = page.getByRole('combobox', { name: 'Theme', exact: true });
+    const applyTheme = page.getByRole('button', { name: 'Anwenden', exact: true });
+    const eveningLink = page.locator('a[href="/abend"], a[href="/abend/"]');
     const footerPosition = await picker.boundingBox();
     assert.ok(footerPosition.y + footerPosition.height <= 844);
     assert.equal(await picker.inputValue(), 'react');
     assert.deepEqual(await picker.locator('option').evaluateAll(options => options.map(option => option.value)),
-      ['bootstrap', 'react', 'evening', 'papier', 'kalk', 'fuchsia', 'eis', 'nacht']);
-    await picker.selectOption('papier');
+      ['bootstrap', 'react', 'papier', 'kalk', 'fuchsia', 'eis', 'nacht']);
+    assert.equal(await eveningLink.count(), 0);
+
+    const storedFrontend = () => page.evaluate(() => JSON.parse(localStorage.getItem('TeVe-preferences-v1'))?.frontend);
+    const previousFrontend = await storedFrontend();
+    await picker.press('ArrowDown');
+    assert.equal(await picker.inputValue(), 'papier');
+    assert.equal(page.url(), base + 'lab/react/');
+    assert.equal(await storedFrontend(), previousFrontend);
+    await page.keyboard.press('Tab');
+    assert.equal(await applyTheme.evaluate(button => button === document.activeElement), true);
+    await page.keyboard.press('Enter');
     await page.waitForURL(base + 'raster/?theme=papier');
     await page.locator('.raster-cell').first().waitFor({ state: 'attached' });
     await page.locator('.raster-scroll.vertical').waitFor();
@@ -580,6 +542,8 @@ test('theme footer starts in light React and remembers a Raster palette', async 
     assert.ok(rasterFooterPosition.y + rasterFooterPosition.height <= 844);
 
     await picker.selectOption('nacht');
+    assert.equal(await page.locator('html').getAttribute('data-theme'), 'papier');
+    await applyTheme.click();
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'nacht');
     await page.setViewportSize({ width: 844, height: 390 });
     await page.locator('.raster-scroll.horizontal').waitFor();
@@ -588,8 +552,11 @@ test('theme footer starts in light React and remembers a Raster palette', async 
     await page.waitForURL(base + 'raster/?theme=nacht');
     assert.equal(await picker.inputValue(), 'nacht');
     await picker.selectOption('bootstrap');
+    await applyTheme.click();
     await page.waitForURL(base + 'bootstrap/');
     await page.locator('.timeline-row').first().waitFor();
+    assert.equal(await eveningLink.count(), 0);
+    assert.equal(await picker.getByRole('option', { name: 'Abendprogramm' }).count(), 0);
   } finally {
     await page.close();
   }
@@ -605,6 +572,7 @@ test('preference migration falls back to a valid legacy theme when mode is inval
     await page.reload();
     await page.waitForFunction(() => document.documentElement.hasAttribute('data-dark'));
     await page.getByRole('combobox', { name: 'Theme', exact: true }).selectOption('papier');
+    await page.getByRole('button', { name: 'Anwenden', exact: true }).click();
     await page.waitForURL(base + 'raster/?theme=papier');
     assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('TeVe-preferences-v1'))),
       { mode: 'dark', showPayTv: true, frontend: 'papier', version: 1 });
@@ -681,6 +649,41 @@ test('Raster ends an incomplete programme day at the last available broadcast', 
     await page.reload();
     await page.getByRole('button', { name: /Mittagsprogramm/ }).waitFor({ state: 'attached' });
     assert.equal(await dayPicker.locator('option[value="1"]').evaluate(option => option.disabled), true);
+  } finally {
+    await page.close();
+  }
+});
+
+test('Raster programmes remain reachable at 200 percent text size', async () => {
+  const page = await browser.newPage({ viewport: { width: 320, height: 568 } });
+  const now = Date.parse('2026-12-14T11:00:00Z');
+  await page.clock.setFixedTime(now);
+  await page.route('**/api/guide', route => route.fulfill({ json: {
+    updated: now,
+    channels: [{ id: 'ard', name: 'Das Erste', entries: [{
+      start: now - 30 * 60000,
+      end: now + 60 * 60000,
+      title: 'Mittagsprogramm',
+    }] }],
+  } }));
+  try {
+    await page.goto(base + 'raster/');
+    await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
+    await page.getByRole('status').filter({ hasText: /Programmdaten reichen bis/ }).waitFor();
+
+    const grid = page.locator('.raster-scroll');
+    const programme = page.getByRole('button', { name: /Mittagsprogramm/ });
+    assert.ok((await grid.boundingBox()).height >= 160);
+    await programme.click();
+    const details = page.getByRole('dialog', { name: 'Mittagsprogramm' });
+    await details.getByRole('button', { name: 'Schließen' }).click();
+    await details.waitFor({ state: 'hidden' });
+
+    await page.getByRole('button', { name: 'Filter', exact: true }).click();
+    assert.ok((await grid.boundingBox()).height >= 160);
+    await programme.click();
+    await details.waitFor();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
   } finally {
     await page.close();
   }

@@ -11,11 +11,6 @@ html { scroll-padding-bottom: 5rem; }
   position: sticky;
   inset-block-end: 0;
   z-index: 25;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: .5rem;
   margin-block-start: auto;
   padding: .375rem max(1rem, env(safe-area-inset-right)) calc(.375rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
   border-block-start: 1px solid var(--theme-footer-line, CanvasText);
@@ -26,7 +21,15 @@ html { scroll-padding-bottom: 5rem; }
 
 .theme-footer[hidden] { display: none; }
 
-.theme-footer select {
+.theme-footer form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .5rem;
+}
+
+.theme-footer :is(select, button) {
   min-block-size: 44px;
   max-inline-size: 100%;
   border: 1px solid currentColor;
@@ -37,7 +40,7 @@ html { scroll-padding-bottom: 5rem; }
   font: inherit;
 }
 
-.theme-footer select:focus-visible {
+.theme-footer :is(select, button):focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }

@@ -103,6 +103,7 @@ function App() {
   const [offset, setOffset] = useState(0);
   const [jump, setJump] = useState({});
   const [selection, setSelection] = useState(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [settings, setSettings] = useState(() => {
     const saved = readPreferences();
     return {
@@ -154,19 +155,18 @@ function App() {
         </option>
       </select></label>
       <button onClick={() => { setOffset(0); setJump({ time: Date.now() }); }}>Jetzt</button>
-      <details className="raster-filters">
-        <summary>Filter</summary>
-        <div>
-          <label>Kategorie <select value={settings.filter} onChange={event => changeSetting('filter', event.target.value)}>
-            {programmeFilters.map(filter => <option key={filter} value={filter}>{labels[filter]}</option>)}
-          </select></label>
-          <label><input type="checkbox" checked={settings.imdbOnly} onChange={event => changeSetting('imdbOnly', event.target.checked)} /> Nur mit IMDb</label>
-          <label><input type="checkbox" checked={settings.showPayTv} onChange={event => changeSetting('showPayTv', event.target.checked)} /> Pay-TV anzeigen</label>
-          <button onClick={refresh} disabled={loading}>Aktualisieren</button>
-          <small>Programmdaten <a href="https://github.com/Kaimandura/epg-de">epg-de</a><br />
-            Information courtesy of <a href="https://www.imdb.com/">IMDb</a>. Used with permission.</small>
-        </div>
-      </details>
+      <button type="button" aria-expanded={filtersOpen} aria-controls="raster-filters"
+        onClick={() => setFiltersOpen(open => !open)}>Filter</button>
+      <div id="raster-filters" className="raster-filters" hidden={!filtersOpen}>
+        <label>Kategorie <select value={settings.filter} onChange={event => changeSetting('filter', event.target.value)}>
+          {programmeFilters.map(filter => <option key={filter} value={filter}>{labels[filter]}</option>)}
+        </select></label>
+        <label><input type="checkbox" checked={settings.imdbOnly} onChange={event => changeSetting('imdbOnly', event.target.checked)} /> Nur mit IMDb</label>
+        <label><input type="checkbox" checked={settings.showPayTv} onChange={event => changeSetting('showPayTv', event.target.checked)} /> Pay-TV anzeigen</label>
+        <button onClick={refresh} disabled={loading}>Aktualisieren</button>
+        <small>Programmdaten <a href="https://github.com/Kaimandura/epg-de">epg-de</a><br />
+          Information courtesy of <a href="https://www.imdb.com/">IMDb</a>. Used with permission.</small>
+      </div>
     </header>
     {loading && <p className="raster-status" role="status">Programm wird geladen …</p>}
     {error && <p className="raster-status" role="alert">{error} <button onClick={refresh}>Erneut versuchen</button></p>}

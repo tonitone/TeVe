@@ -613,6 +613,50 @@ test('preference migration falls back to a valid legacy theme when mode is inval
   }
 });
 
+test('Raster filters stay visible and operable with large text on a narrow screen', async () => {
+  const viewport = { width: 320, height: 568 };
+  const page = await browser.newPage({ viewport });
+  try {
+    await page.goto(base + 'raster/');
+    const rootFontSize = await page.evaluate(() => {
+      document.documentElement.style.fontSize = '20px';
+      return getComputedStyle(document.documentElement).fontSize;
+    });
+    assert.equal(rootFontSize, '20px');
+
+    const filter = page.getByRole('button', { name: 'Filter', exact: true });
+    const category = page.getByRole('combobox', { name: 'Kategorie' });
+    const imdb = page.getByRole('checkbox', { name: 'Nur mit IMDb' });
+    const payTv = page.getByRole('checkbox', { name: 'Pay-TV anzeigen' });
+    const refresh = page.getByRole('button', { name: 'Aktualisieren' });
+    await filter.press('Enter');
+    assert.equal(await filter.getAttribute('aria-expanded'), 'true');
+
+    for (const control of [category, imdb, payTv, refresh]) {
+      const box = await control.boundingBox();
+      assert.ok(box && box.x >= 0 && box.x + box.width <= viewport.width
+        && box.y >= 0 && box.y + box.height <= viewport.height,
+      'Filter control must fit inside the viewport');
+    }
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), viewport.width);
+
+    for (const control of [category, imdb, payTv]) {
+      await page.keyboard.press('Tab');
+      assert.equal(await control.evaluate(element => element === document.activeElement), true);
+    }
+    await payTv.press('Space');
+    await imdb.check();
+    assert.equal(await payTv.isChecked(), true);
+    assert.equal(await imdb.isChecked(), true);
+
+    await filter.press('Enter');
+    assert.equal(await filter.getAttribute('aria-expanded'), 'false');
+    assert.equal(await category.isVisible(), false);
+  } finally {
+    await page.close();
+  }
+});
+
 test('Raster ends an incomplete programme day at the last available broadcast', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const now = Date.parse('2026-12-14T11:00:00Z');

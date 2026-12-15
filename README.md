@@ -33,7 +33,7 @@ npm run dev
 
 Der Entwicklungsserver ist unter http://localhost:3000 erreichbar. Mit `PORT` lässt sich der Port ändern.
 
-Der Theme-Wähler bleibt unten sichtbar und merkt sich die Oberfläche nach einem Klick auf **Anwenden**. Ohne Auswahl startet TeVe in React mit heller Darstellung. Bootstrap, React und Raster beziehen ihre Programmdaten von `/api/guide`. Das Raster übernimmt Layout und fünf Farbpaletten aus `prototypes/raster`.
+Der Theme-Wähler bleibt unten sichtbar und merkt sich die Oberfläche nach einem Klick auf **Anwenden**. Ohne Auswahl startet TeVe in React mit heller Darstellung. Bootstrap und React beziehen ihre Programmdaten von `/api/guide`.
 
 Für Änderungen an gespeicherten Einstellungen ergänzt `src/web/preferences.js` eine Migration pro Version. Eine Migration kann einzelne Felder entfernen, etwa mit `delete preferences.filter`, damit beim nächsten Start deren neuer Standardwert gilt. Die übrigen Einstellungen werden übernommen.
 

@@ -500,60 +500,16 @@ test('React lab cards restart the image search when the programme changes (#33)'
   }
 });
 
-test('evening view shows only programme content, with mobile controls and details in drawers', async () => {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
-  const now = Date.parse('2026-12-14T17:00:00Z');
-  const at = time => Date.parse(time);
-  await page.clock.setFixedTime(now);
-  await page.route('**/api/guide', route => route.fulfill({ json: {
-    updated: now,
-    channels: [{
-      id: 'ard', name: 'DE • Das Erste',
-      entries: [
-        { start: at('2026-12-14T17:00:00Z'), end: at('2026-12-14T18:00:00Z'), title: 'Nachmittagsmagazin' },
-        { start: at('2026-12-14T19:15:00Z'), end: at('2026-12-14T21:00:00Z'), title: 'Montagskino', genre: 'Film', rating: 7.3 },
-        { start: at('2026-12-14T21:00:00Z'), end: at('2026-12-14T22:00:00Z'), title: 'Nordsee bei Nacht', genre: 'Doku' },
-        { start: at('2026-12-14T23:15:00Z'), end: at('2026-12-15T00:00:00Z'), title: 'Mitternachtskino', genre: 'Film' },
-      ],
-    }],
-  } }));
-  try {
-    await page.goto(base + 'lab/designs/');
-    assert.equal(new URL(page.url()).pathname, '/abend/');
-    await page.getByRole('heading', { name: 'Heute Abend' }).waitFor();
-    await page.getByRole('button', { name: /Montagskino/ }).waitFor();
-    await page.getByRole('button', { name: /Mitternachtskino/ }).waitFor();
-    assert.equal(await page.getByText('Nachmittagsmagazin').count(), 0);
-    assert.equal(await page.getByRole('dialog').count(), 0);
-    assert.equal(await page.getByRole('searchbox').count(), 0);
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+test('retired evening and design pages redirect to the TV guide', async () => {
+  for (const path of ['abend', 'abend/', 'lab/designs', 'lab/designs/']) {
+    const response = await fetch(base + path, { redirect: 'manual' });
+    assert.equal(response.status, 302);
+    assert.equal(response.headers.get('location'), base);
+  }
 
-    // Dispatch touch input through Chromium to exercise the same edge gesture as on a phone.
-    const touch = await page.context().newCDPSession(page);
-    async function swipe(from, to, y) {
-      await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: from, y }] });
-      await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: to, y }] });
-      await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    }
-    await swipe(25, 148, 270);
-    const menu = page.getByRole('dialog', { name: 'Abendprogramm' });
-    await menu.waitFor({ timeout: 5000 });
-    await menu.getByRole('combobox', { name: 'Kategorie' }).selectOption('movies');
-    await menu.getByRole('button', { name: 'Programm anzeigen' }).click();
-    await menu.waitFor({ state: 'detached', timeout: 5000 });
-    assert.equal(await page.getByRole('button', { name: /Nordsee bei Nacht/ }).count(), 0);
-
-    await page.getByRole('button', { name: /TeVe – Menü öffnen/ }).press('Enter');
-    await menu.waitFor({ timeout: 5000 });
-    await swipe(300, 160, 45);
-    await menu.waitFor({ state: 'detached', timeout: 5000 });
-
-    await page.getByRole('button', { name: /Montagskino/ }).click();
-    const details = page.getByRole('dialog', { name: 'Montagskino' });
-    await details.getByText('IMDb 7,3').waitFor();
-    await details.getByRole('button', { name: 'Schließen' }).press('Enter');
-    await details.waitFor({ state: 'detached' });
-  } finally {
-    await page.close();
+  for (const path of ['', 'lab/react/']) {
+    const response = await fetch(base + path);
+    assert.equal(response.status, 200);
+    assert.doesNotMatch(await response.text(), /href="\/abend\//);
   }
 });

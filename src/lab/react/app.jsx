@@ -405,7 +405,6 @@ function App() {
       <AppBar position="sticky" color="default" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
         <Toolbar>
           <Typography component="h1" variant="h6" sx={{ flexGrow: 1 }}>TeVe · {viewLabels[settings.view]}</Typography>
-          <Button href="/abend/" sx={{ whiteSpace: 'nowrap' }}>Abendprogramm</Button>
           <SettingsMenu />
         </Toolbar>
       </AppBar>

@@ -1,10 +1,11 @@
 const key = 'TeVe-preferences-v1';
 const legacyKey = 'fernsehblick-preferences-v1';
+const colorModes = ['system', 'light', 'dark'];
 
 // Append migrations here. Delete only the fields whose meaning changed.
 const migrations = [
   (preferences) => {
-    if (!Object.hasOwn(preferences, 'mode') && ['system', 'light', 'dark'].includes(preferences.theme)) {
+    if (!colorModes.includes(preferences.mode) && colorModes.includes(preferences.theme)) {
       preferences.mode = preferences.theme;
     }
     delete preferences.theme;

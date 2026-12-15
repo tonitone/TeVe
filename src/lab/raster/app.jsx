@@ -119,10 +119,20 @@ function App() {
 
   const today = slotOnDay('06:00', now) > now ? -1 : 0;
   const start = slotOnDay('06:00', now, today + offset);
-  const end = slotOnDay('06:00', now, today + offset + 1);
+  const dayEnd = slotOnDay('06:00', now, today + offset + 1);
+  const tomorrow = slotOnDay('06:00', now, today + 1);
   const channels = guide?.channels ?? emptyChannels;
+  const coverageEnd = useMemo(() => {
+    let latestEnd = 0;
+    for (const channel of channels) {
+      if (channel.payTv && !settings.showPayTv) continue;
+      for (const programme of channel.entries) latestEnd = Math.max(latestEnd, programme.end);
+    }
+    return latestEnd;
+  }, [channels, settings.showPayTv]);
+  const end = Math.min(dayEnd, coverageEnd);
   const rows = useMemo(() => getProgrammeRows(channels, settings, start, true).filter(
-    ({ entries }) => entries.some(p => p.start < end && p.end > start),
+    ({ entries }) => end > start && entries.some(p => p.start < end && p.end > start),
   ), [channels, settings, start, end]);
 
   function changeSetting(name, value) {
@@ -138,7 +148,10 @@ function App() {
         setOffset(next);
         setJump({ time: next === 0 ? Date.now() : slotOnDay('06:00', now, today + next) });
       }}>
-        {[0, 1].map(value => <option key={value} value={value}>{day.format(slotOnDay('06:00', now, today + value))}</option>)}
+        <option value={0}>{day.format(slotOnDay('06:00', now, today))}</option>
+        <option value={1} disabled={coverageEnd <= tomorrow}>
+          {day.format(tomorrow)}{guide && coverageEnd <= tomorrow ? ' – keine Programmdaten' : ''}
+        </option>
       </select></label>
       <button onClick={() => { setOffset(0); setJump({ time: Date.now() }); }}>Jetzt</button>
       <details className="raster-filters">
@@ -158,7 +171,11 @@ function App() {
     {loading && <p className="raster-status" role="status">Programm wird geladen …</p>}
     {error && <p className="raster-status" role="alert">{error} <button onClick={refresh}>Erneut versuchen</button></p>}
     {guide?.stale && <p className="raster-status" role="status">Zuletzt verfügbares Programm</p>}
-    {guide && !rows.length && <p className="raster-status" role="status">Keine Sendungen für diese Auswahl verfügbar.</p>}
+    {guide && end > start && end < dayEnd && <p className="raster-status" role="status">
+      Programmdaten reichen bis {day.format(end)}, {clock.format(end)} Uhr.
+    </p>}
+    {guide && end <= start && <p className="raster-status" role="status">Für diesen Programmtag liegen noch keine Daten vor.</p>}
+    {guide && end > start && !rows.length && <p className="raster-status" role="status">Keine Sendungen für diese Auswahl verfügbar.</p>}
     {rows.length > 0 && <Raster {...{ rows, start, end, now, jump }} onOpen={setSelection} />}
     <Details selection={selection} onClose={() => setSelection(null)} />
   </>;

@@ -595,19 +595,48 @@ test('theme footer starts in light React and remembers a Raster palette', async 
   }
 });
 
-test('preference migration preserves the saved mode and other settings', async () => {
+test('preference migration falls back to a valid legacy theme when mode is invalid', async () => {
   const page = await browser.newPage();
   try {
     await page.goto(base + 'start.html');
     await page.waitForURL(base + 'lab/react/');
     await page.evaluate(() => localStorage.setItem('fernsehblick-preferences-v1',
-      JSON.stringify({ theme: 'dark', showPayTv: true })));
+      JSON.stringify({ mode: 'auto', theme: 'dark', showPayTv: true })));
     await page.reload();
     await page.waitForFunction(() => document.documentElement.hasAttribute('data-dark'));
     await page.getByRole('combobox', { name: 'Theme', exact: true }).selectOption('papier');
     await page.waitForURL(base + 'raster/?theme=papier');
     assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('TeVe-preferences-v1'))),
       { mode: 'dark', showPayTv: true, frontend: 'papier', version: 1 });
+  } finally {
+    await page.close();
+  }
+});
+
+test('Raster ends an incomplete programme day at the last available broadcast', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const now = Date.parse('2026-12-14T11:00:00Z');
+  const channels = [{
+    id: 'ard', name: 'Das Erste',
+    entries: [
+      { start: Date.parse('2026-12-14T10:30:00Z'), end: Date.parse('2026-12-14T11:30:00Z'), title: 'Mittagsprogramm' },
+      { start: Date.parse('2026-12-15T19:15:00Z'), end: Date.parse('2026-12-15T21:00:00Z'), title: 'Abendfilm' },
+    ],
+  }];
+  await page.clock.setFixedTime(now);
+  await page.route('**/api/guide', route => route.fulfill({ json: { updated: now, channels } }));
+  try {
+    await page.goto(base + 'raster/');
+    const dayPicker = page.getByRole('combobox', { name: 'Programmtag' });
+    await dayPicker.selectOption('1');
+    await page.getByRole('button', { name: /Abendfilm/ }).waitFor({ state: 'attached' });
+    await page.getByRole('status').filter({ hasText: /Programmdaten reichen bis .*22:00 Uhr/ }).waitFor();
+    assert.equal(await page.locator('.raster-axis time').last().textContent(), '21:00');
+
+    channels[0].entries.pop();
+    await page.reload();
+    await page.getByRole('button', { name: /Mittagsprogramm/ }).waitFor({ state: 'attached' });
+    assert.equal(await dayPicker.locator('option[value="1"]').isDisabled(), true);
   } finally {
     await page.close();
   }

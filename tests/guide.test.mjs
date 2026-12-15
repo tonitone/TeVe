@@ -157,3 +157,17 @@ test('women\'s youth and other female terms are excluded for description and tit
   assert.equal(isMensFootball('Bundesliga', '', 'Die Nationalspielerinnen im Porträt'), false);
   assert.equal(isMensFootball('Fußball: U19-Junioren'), true);
 });
+
+test('the guide keeps tomorrow prime time and the following early morning', async () => {
+  const now = Date.parse('2026-12-14T11:00:00Z');
+  const xml = `<tv>
+    <channel id="DasErste.de@SD"><display-name>Das Erste</display-name></channel>
+    <programme channel="DasErste.de@SD" start="20261214113000 +0100" stop="20261214123000 +0100"><title>Mittagsprogramm</title></programme>
+    <programme channel="DasErste.de@SD" start="20261215201500 +0100" stop="20261215220000 +0100"><title>Abendfilm</title></programme>
+    <programme channel="DasErste.de@SD" start="20261216053000 +0100" stop="20261216060000 +0100"><title>Frühsendung</title></programme>
+    <programme channel="DasErste.de@SD" start="20261216133000 +0100" stop="20261216140000 +0100"><title>Außerhalb des Zeitfensters</title></programme>
+  </tv>`;
+  const guide = await parseGuide(new Response(xml).body, now, index);
+  assert.deepEqual(guide.channels[0].entries.map(({ title }) => title),
+    ['Mittagsprogramm', 'Abendfilm', 'Frühsendung']);
+});

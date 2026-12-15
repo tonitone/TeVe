@@ -636,7 +636,7 @@ test('Raster ends an incomplete programme day at the last available broadcast', 
     channels[0].entries.pop();
     await page.reload();
     await page.getByRole('button', { name: /Mittagsprogramm/ }).waitFor({ state: 'attached' });
-    assert.equal(await dayPicker.locator('option[value="1"]').isDisabled(), true);
+    assert.equal(await dayPicker.locator('option[value="1"]').evaluate(option => option.disabled), true);
   } finally {
     await page.close();
   }

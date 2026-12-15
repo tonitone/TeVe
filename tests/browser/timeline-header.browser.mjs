@@ -506,10 +506,27 @@ test('retired evening and design pages redirect to the TV guide', async () => {
     assert.equal(response.status, 302);
     assert.equal(response.headers.get('location'), base);
   }
+});
 
-  for (const path of ['', 'lab/react/']) {
-    const response = await fetch(base + path);
-    assert.equal(response.status, 200);
-    assert.doesNotMatch(await response.text(), /href="\/abend\//);
+test('both frontends omit the retired evening programme from navigation', async () => {
+  const page = await browser.newPage();
+  const eveningLink = page.locator('a[href="/abend"], a[href="/abend/"]');
+  try {
+    await page.goto(base);
+    await page.getByRole('button', { name: 'Anzeige', exact: true }).click();
+    const frontend = page.getByRole('combobox', { name: 'Oberfläche' });
+    assert.deepEqual(await frontend.locator('option').allTextContents(), ['Bootstrap · Standard', 'React · Material UI']);
+    assert.equal(await eveningLink.count(), 0, 'Bootstrap has no evening programme link');
+
+    await frontend.selectOption('/lab/react/');
+    await page.waitForURL(base + 'lab/react/');
+    await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
+    const menu = page.getByRole('menu');
+    await menu.getByRole('menuitem', { name: 'React · Material UI', exact: true }).waitFor();
+    await menu.getByRole('menuitem', { name: 'Bootstrap · Standard', exact: true }).waitFor();
+    assert.equal(await menu.getByRole('menuitem', { name: 'Abendprogramm', exact: true }).count(), 0);
+    assert.equal(await eveningLink.count(), 0, 'React has no evening programme link');
+  } finally {
+    await page.close();
   }
 });

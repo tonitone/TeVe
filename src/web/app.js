@@ -1,5 +1,5 @@
 import { nextSlot } from './programme-time.js';
-import { frontendVariants } from './frontend-variants.js';
+import { readPreferences, savePreferences } from './preferences.js';
 import { getProgrammeRows, programmeFilters } from './programme-filters.js';
 
 const $ = id => document.getElementById(id);
@@ -26,27 +26,20 @@ const appearanceSwitches = {
   smoothJump: false,
 };
 const defaults = { ...appearanceSwitches, view: 'timeline', mode: 'system', filter: 'all', sort: 'channel', imdbOnly: false, showPayTv: false };
-const storageKey = 'TeVe-preferences-v1';
-
 function getSettings() {
-  try {
-    const stored = localStorage.getItem(storageKey) ?? localStorage.getItem('fernsehblick-preferences-v1');
-    const value = JSON.parse(stored) || {};
-    const appearance = Object.fromEntries(Object.entries(appearanceSwitches).map(([name, fallback]) => [
-      name, typeof value[name] === 'boolean' ? value[name] : fallback,
-    ]));
-    return {
-      ...appearance,
-      view: ['table', 'cards', 'timeline'].includes(value.view) ? value.view : defaults.view,
-      mode: modes.includes(value.mode) ? value.mode : modes.includes(value.theme) ? value.theme : defaults.mode,
-      filter: programmeFilters.includes(value.filter) ? value.filter : defaults.filter,
-      sort: ['channel', 'rating'].includes(value.sort) ? value.sort : defaults.sort,
-      imdbOnly: value.imdbOnly === true,
-      showPayTv: value.showPayTv === true,
-    };
-  } catch {
-    return { ...defaults };
-  }
+  const value = readPreferences();
+  const appearance = Object.fromEntries(Object.entries(appearanceSwitches).map(([name, fallback]) => [
+    name, typeof value[name] === 'boolean' ? value[name] : fallback,
+  ]));
+  return {
+    ...appearance,
+    view: ['table', 'cards', 'timeline'].includes(value.view) ? value.view : defaults.view,
+    mode: modes.includes(value.mode) ? value.mode : defaults.mode,
+    filter: programmeFilters.includes(value.filter) ? value.filter : defaults.filter,
+    sort: ['channel', 'rating'].includes(value.sort) ? value.sort : defaults.sort,
+    imdbOnly: value.imdbOnly === true,
+    showPayTv: value.showPayTv === true,
+  };
 }
 
 const settings = getSettings();
@@ -65,7 +58,8 @@ const halfHour = hour / 2;
 const timelinePosition = duration => duration / 60000 * 5;
 
 function saveSettings() {
-  try { localStorage.setItem(storageKey, JSON.stringify(settings)); } catch { /* Session state is still available. */ }
+  const { mode, ...programmeSettings } = settings;
+  savePreferences(programmeSettings);
 }
 
 function element(tag, className, value) {
@@ -651,11 +645,7 @@ $('show-pay-tv').addEventListener('change', event => {
   saveSettings();
   render();
 });
-const frontendSwitch = $('frontend-variant');
-for (const variant of frontendVariants) frontendSwitch.add(new Option(variant.label, variant.href));
-frontendSwitch.addEventListener('change', () => location.assign(frontendSwitch.value));
 $('choose-theme').addEventListener('click', () => {
-  frontendSwitch.value = '/';
   for (const input of $('theme-options').querySelectorAll('input')) {
     input.checked = input.type === 'checkbox' ? settings[input.name] : input.value === settings[input.name];
   }
@@ -664,7 +654,10 @@ $('choose-theme').addEventListener('click', () => {
 $('theme-options').addEventListener('change', event => {
   const { name, value, checked } = event.target;
   if (Object.hasOwn(appearanceSwitches, name)) settings[name] = checked;
-  else if (name === 'mode' && modes.includes(value)) settings.mode = value;
+  else if (name === 'mode' && modes.includes(value)) {
+    settings.mode = value;
+    savePreferences({ mode: value });
+  }
   else return;
   saveSettings();
   applyAppearance();

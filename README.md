@@ -33,11 +33,11 @@ npm run dev
 
 Der Entwicklungsserver ist unter http://localhost:3000 erreichbar. Mit `PORT` lässt sich der Port ändern.
 
-In TeVe unter **Anzeige → Oberfläche** lässt sich das Frontend wechseln. Die React-Zeitleiste ist auch direkt unter `/lab/react/` erreichbar. Beide Oberflächen beziehen das Programm vom selben Endpunkt `/api/guide`.
+Der Theme-Wähler bleibt unten sichtbar und merkt sich die Oberfläche nach einem Klick auf **Anwenden**. Ohne Auswahl startet TeVe in React mit heller Darstellung. Bootstrap, React und Raster beziehen ihre Programmdaten von `/api/guide`. Das Raster übernimmt Layout und fünf Farbpaletten aus `prototypes/raster`.
+
+Für Änderungen an gespeicherten Einstellungen ergänzt `src/web/preferences.js` eine Migration pro Version. Eine Migration kann einzelne Felder entfernen, etwa mit `delete preferences.filter`, damit beim nächsten Start deren neuer Standardwert gilt. Die übrigen Einstellungen werden übernommen.
 
 Der Build erzeugt den Worker unter `dist/server/index.js`. `TEVE_FEED_FILE` kann bei lokaler Entwicklung auf eine heruntergeladene XMLTV-Gzip-Datei zeigen.
-
-TeVe speichert Einstellungen und Favoriten im Browser unter seinem eigenen Namen. Bei einem Wechsel auf diese Version müssen bestehende Einstellungen und Favoriten einmal neu gesetzt werden.
 
 ## IMDb-Index lokal erstellen oder aktualisieren
 

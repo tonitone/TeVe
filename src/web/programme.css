@@ -306,3 +306,9 @@ strong.timeline-slot-label { font-weight: var(--bs-font-weight-semibold, 600); }
 [data-teve-static] .switch::before {
   transition-duration: 0s;
 }
+
+.theme-footer {
+  --theme-footer-bg: var(--bs-bg-body);
+  --theme-footer-fg: var(--bs-fg-body);
+  --theme-footer-line: var(--bs-border-color);
+}

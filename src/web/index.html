@@ -13,6 +13,8 @@
   <link rel="stylesheet" href="/bootstrap.min.css">
   <link rel="stylesheet" href="/programme.css">
   <script src="/app.js" type="module"></script>
+  <link rel="stylesheet" href="/theme-footer.css">
+  <script type="module" src="/theme-footer.js"></script>
 </head>
 <body>
   <a href="#programme-controls" class="programme-skip btn btn-solid">Zum TV-Programm</a>
@@ -117,10 +119,6 @@
           <label class="btn btn-outline theme-primary btn-check flex-fill"><input type="radio" name="mode" value="dark"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#moon-stars"></use></svg> Dunkel</label>
         </div>
       </fieldset>
-      <div class="mb-3">
-        <label class="h6 d-block" for="frontend-variant">Oberfläche</label>
-        <select class="form-control" id="frontend-variant"></select>
-      </div>
       <fieldset class="mb-3">
         <legend class="h6">Programm</legend>
         <label class="appearance-switch"><span>Abgerundete Ecken</span><span class="switch"><input type="checkbox" role="switch" name="rounded"></span></label>
@@ -143,5 +141,12 @@
     <form method="dialog" class="dialog-header d-flex justify-content-between align-items-center"><h2 id="detail-heading" class="h5 mb-0">Sendungsdetails</h2><button class="btn-close" aria-label="Schließen"></button></form>
     <div id="detail" class="dialog-body"></div>
   </dialog>
+  <footer class="theme-footer" hidden>
+    <form>
+      <label for="frontend-variant">Theme</label>
+      <select id="frontend-variant" data-frontend="bootstrap"></select>
+      <button type="submit">Anwenden</button>
+    </form>
+  </footer>
 </body>
 </html>

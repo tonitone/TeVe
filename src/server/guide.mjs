@@ -9,6 +9,8 @@ function channelMetadata(id, name) {
   return channelById.get(id) ?? channelByName.get(normalizeChannelName(name)) ?? channelByName.get(normalizeChannelName(id.split('.')[0])) ?? null;
 }
 const startListExtras = new Set([56, 57, 58, 64, 70, 73, 75, 81]);
+// Two 06:00-to-06:00 Berlin programme days, including the autumn clock change.
+const guideLookahead = 49 * 3600000;
 
 const entities = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 export function decodeXML(value = '') {
@@ -131,7 +133,7 @@ export async function parseGuide(stream, now, index) {
       }
       const start = epgTime(attribute(header, 'start'));
       const stop = epgTime(attribute(header, 'stop'));
-      if (!Number.isFinite(start) || !Number.isFinite(stop) || stop <= start || stop <= now - 6 * 3600000 || start > now + 26 * 3600000) continue;
+      if (!Number.isFinite(start) || !Number.isFinite(stop) || stop <= start || stop <= now - 6 * 3600000 || start >= now + guideLookahead) continue;
       const id = attribute(header, 'channel');
       const entries = schedules.get(id) || [];
       const program = readProgram(header, xml, index);

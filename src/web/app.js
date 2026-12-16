@@ -590,7 +590,7 @@ timelineNavigation.addEventListener('click', event => {
   if (target === undefined) return;
   programmeScroller.scrollTo({
     left: target,
-    behavior: settings.smoothJump && !reducedMotion.matches ? 'smooth' : 'instant',
+    behavior: settings.smoothJump && !reducedMotion.matches && !document.documentElement.hasAttribute('data-teve-reduce-motion') ? 'smooth' : 'instant',
   });
 });
 

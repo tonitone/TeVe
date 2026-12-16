@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { gzipSync } from 'node:zlib';
 import { chromium } from 'playwright';
+import { slotOnDay } from '../../src/web/programme-time.js';
 
 const port = 3200 + Math.floor(Math.random() * 500);
 const base = `http://localhost:${port}/`;
@@ -523,7 +524,7 @@ test('theme footer starts in light React and remembers a Raster palette', async 
     assert.ok(footerPosition.y + footerPosition.height <= 844);
     assert.equal(await picker.inputValue(), 'react');
     assert.deepEqual(await picker.locator('option').evaluateAll(options => options.map(option => option.value)),
-      ['bootstrap', 'react', 'papier', 'kalk', 'fuchsia', 'eis', 'nacht']);
+      ['bootstrap', 'ux-01', 'react', 'papier', 'kalk', 'fuchsia', 'eis', 'nacht']);
     assert.equal(await eveningLink.count(), 0);
 
     const storedFrontend = () => page.evaluate(() => JSON.parse(localStorage.getItem('TeVe-preferences-v1'))?.frontend);
@@ -684,6 +685,85 @@ test('Raster programmes remain reachable at 200 percent text size', async () => 
     await programme.click();
     await details.waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+  } finally {
+    await page.close();
+  }
+});
+
+test('UX 01 keeps the selected time and filter when switching to the desktop timeline', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  try {
+    const now = Date.now();
+    const day = time => slotOnDay(time, now);
+    await page.route('**/api/guide', route => route.fulfill({ json: {
+      updated: now,
+      channels: [{
+        id: 'test', name: 'Testsender', number: 1, entries: [
+          { title: 'Abendfilm', genre: 'Film', start: day('20:00'), end: day('21:00') },
+          { title: 'Spätfilm', genre: 'Film', start: day('21:00'), end: day('23:30') },
+        ],
+      }],
+    } }));
+    await page.goto(base + 'lab/react/?theme=ux-01');
+    assert.equal(await page.locator('#frontend-variant').inputValue(), 'ux-01');
+    await page.getByRole('button', { name: '20:15', exact: true }).click();
+    const film = page.getByRole('button', { name: /20:00–21:00 Abendfilm/ });
+    await film.click();
+    assert.equal(await page.getByRole('dialog', { name: 'Abendfilm' }).count(), 1);
+    await page.keyboard.press('Escape');
+    await film.evaluate(button => {
+      if (document.activeElement !== button) throw new Error('Film should regain focus');
+    });
+    await page.getByRole('button', { name: 'Filme', exact: true }).click();
+    assert.match(await page.getByRole('list', { name: 'Passende Sendungen nach Startzeit' }).innerText(), /Abendfilm[\s\S]*Spätfilm/);
+    await page.setViewportSize({ width: 1280, height: 880 });
+    await page.getByRole('region', { name: 'TV-Zeitleiste' }).waitFor();
+    assert.equal(await page.getByRole('button', { name: '20:15', exact: true }).getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.getByRole('button', { name: 'Filme', exact: true }).getAttribute('aria-pressed'), 'true');
+    await page.getByRole('button', { name: 'Zeit wählen' }).click();
+    await page.getByLabel('Uhrzeit').fill('21:30');
+    await page.getByRole('button', { name: 'Übernehmen' }).click();
+    await page.getByRole('button', { name: '21:30', exact: true }).waitFor();
+  } finally {
+    await page.close();
+  }
+});
+
+test('accessibility settings persist across themes and can be reset at 200 percent', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'no-preference' });
+  try {
+    await page.goto(base + 'bootstrap/');
+    const trigger = page.getByRole('button', { name: 'Barrierefreiheit', exact: true });
+    const dialog = page.getByRole('dialog', { name: 'Barrierefreiheit', exact: true });
+    await trigger.click();
+    assert.equal(await dialog.getByLabel('Schriftgröße').evaluate(control => control === document.activeElement), true);
+    await dialog.getByLabel('Schriftgröße').selectOption('200');
+    await dialog.getByLabel('Hoher Kontrast').check();
+    await dialog.getByLabel('Bewegung reduzieren').check();
+    await dialog.getByLabel('Tastaturfokus hervorheben').check();
+    await page.keyboard.press('Escape');
+    assert.equal(await trigger.evaluate(button => button === document.activeElement), true);
+
+    await page.locator('#frontend-variant').selectOption('ux-01');
+    await page.getByRole('button', { name: 'Anwenden' }).click();
+    await page.waitForURL('**/lab/react/?theme=ux-01');
+    for (const path of ['lab/react/?theme=ux-01', 'lab/react/', 'raster/?theme=nacht']) {
+      await page.goto(base + path);
+      await trigger.waitFor();
+      assert.equal(await page.locator('html').evaluate(root => getComputedStyle(root).fontSize), '32px');
+      for (const attribute of ['contrast', 'reduce-motion', 'focus']) {
+        assert.notEqual(await page.locator('html').getAttribute('data-teve-' + attribute), null);
+      }
+    }
+
+    await trigger.click();
+    await dialog.getByRole('button', { name: 'Zurücksetzen' }).click();
+    assert.equal(await dialog.getByLabel('Schriftgröße').inputValue(), '100');
+    assert.equal(await dialog.getByLabel('Hoher Kontrast').isChecked(), false);
+    await dialog.getByRole('button', { name: 'Schließen' }).click();
+    await page.reload();
+    await trigger.waitFor();
+    assert.equal(await page.locator('html').evaluate(root => getComputedStyle(root).fontSize), '16px');
   } finally {
     await page.close();
   }

@@ -142,3 +142,16 @@
   --theme-footer-fg: var(--mui-palette-text-primary);
   --theme-footer-line: var(--mui-palette-divider);
 }
+
+.programme-channel-label {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 .4em;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+.programme-channel-label small {
+  color: var(--mui-palette-text-secondary, #555);
+  font-variant-numeric: tabular-nums;
+}

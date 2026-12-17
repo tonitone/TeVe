@@ -171,3 +171,13 @@ test('the guide keeps tomorrow prime time and the following early morning', asyn
   assert.deepEqual(guide.channels[0].entries.map(({ title }) => title),
     ['Mittagsprogramm', 'Abendfilm', 'Frühsendung']);
 });
+
+test('the guide removes provider country prefixes and retains the mapped channel number', async () => {
+  const xml = inputs.replaceAll('DasErste.de@SD', 'phoenix.de@HD')
+    .replace('<display-name>Das Erste</display-name>', '<display-name>DE &#8226; phoenix</display-name>');
+  const guide = await parseGuide(new Response(xml).body, time, index);
+  const [channel] = guide.channels;
+  assert.equal(channel.name, 'phoenix');
+  assert.equal(channel.number, 15);
+  assert.equal(channel.id, 'phoenix.de@HD');
+});

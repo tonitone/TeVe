@@ -28,6 +28,15 @@ function ImageCandidates({ urls, eager = false, sx }) {
   return <CardMedia component="img" alt="" decoding="async" loading={eager ? 'eager' : 'lazy'} referrerPolicy="no-referrer" key={urls[index]} image={urls[index]} onError={() => setIndex(index + 1)} sx={{ aspectRatio: '16 / 9', ...sx }} />;
 }
 
+export function ChannelLabel({ channel }) {
+  return (
+    <span className="programme-channel-label">
+      {channel.number != null && <small>{channel.number}</small>}
+      <span>{channel.name}</span>
+    </span>
+  );
+}
+
 function Schedule({ row, at, onOpen }) {
   const { channel, entries, program } = row;
   const next = entries.find(entry => entry.start >= (program?.end ?? at));
@@ -52,7 +61,7 @@ export function ProgrammeList({ view, rows, at, onOpen }) {
           <Card component="article" variant="outlined" key={row.channel.id}>
             <ProgrammeImage programme={row.program} />
             <CardContent>
-              <Typography component="h2" variant="subtitle1">{row.channel.name}</Typography>
+              <Typography component="h2" variant="subtitle1"><ChannelLabel channel={row.channel} /></Typography>
               <Schedule row={row} at={at} onOpen={onOpen} />
               {Number.isFinite(row.program?.rating) && <Typography variant="body2">IMDb {rating.format(row.program.rating)}</Typography>}
             </CardContent>
@@ -68,7 +77,7 @@ export function ProgrammeList({ view, rows, at, onOpen }) {
         <TableBody>
           {rows.map(row => (
             <TableRow key={row.channel.id}>
-              <TableCell component="th" scope="row">{row.channel.name}</TableCell>
+              <TableCell component="th" scope="row"><ChannelLabel channel={row.channel} /></TableCell>
               <TableCell><Schedule row={row} at={at} onOpen={onOpen} /></TableCell>
               <TableCell align="right">{Number.isFinite(row.program?.rating) ? rating.format(row.program.rating) : '–'}</TableCell>
             </TableRow>

@@ -24,7 +24,10 @@ function writeFeed(file) {
   const now = Date.now();
   const start = now - now % 1800000 - 6 * 3600000;
   let xml = '<?xml version="1.0" encoding="UTF-8"?><tv>';
-  for (const channel of list) xml += `<channel id="${channel.id}"><display-name>${(channel.id ?? channel.name).replace(/\.de@.*$/, '')}</display-name></channel>`;
+  for (const channel of list) {
+    const name = channel.id === 'phoenix.de@HD' ? 'DE • phoenix' : (channel.id ?? channel.name).replace(/\.de@.*$/, '');
+    xml += `<channel id="${channel.id}"><display-name>${name}</display-name></channel>`;
+  }
   list.forEach((channel, index) => {
     for (let slot = 0, instant = start; instant < now + 24 * 3600000; slot++) {
       const duration = (30 + (slot * 17 + index * 7) % 90) * 60000;
@@ -685,6 +688,26 @@ test('UX 01 rejects a Berlin time skipped by the spring clock change', async () 
     await page.getByLabel('Uhrzeit').fill('03:30');
     await page.getByRole('button', { name: 'Übernehmen' }).click();
     await page.getByRole('button', { name: '03:30', exact: true }).waitFor();
+  } finally {
+    await page.close();
+  }
+});
+
+test('Bootstrap and React show the actual sender number without the feed country prefix', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  try {
+    await page.addInitScript(() => localStorage.setItem('TeVe-preferences-v1', JSON.stringify({ view: 'table' })));
+    for (const [path, selector] of [
+      ['bootstrap/', '.programme-channel .channel'],
+      ['lab/react/', 'th[scope="row"] .programme-channel-label'],
+      ['lab/react/?theme=ux-01', '.ux-channel h2 .programme-channel-label'],
+    ]) {
+      await page.goto(base + path);
+      const sender = page.locator(selector).filter({ hasText: 'phoenix' });
+      await sender.waitFor();
+      const parts = await sender.locator(':scope > *').allTextContents();
+      assert.deepEqual(parts.slice(0, 2), ['15', 'phoenix']);
+    }
   } finally {
     await page.close();
   }

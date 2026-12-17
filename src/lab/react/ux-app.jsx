@@ -4,7 +4,7 @@ import { useGuide } from '../use-guide.js';
 import { readPreferences, savePreferences } from '../../web/preferences.js';
 import { getProgrammeRows, programmeFilters } from '../../web/programme-filters.js';
 import { slotOnDay } from '../../web/programme-time.js';
-import { ProgrammeImage } from './programme-views.jsx';
+import { ChannelLabel, ProgrammeImage } from './programme-views.jsx';
 import { getTimelineBounds, indexEntries } from './timeline.js';
 import './ux.css';
 
@@ -21,7 +21,7 @@ function ShowButton({ channel, programme, onOpen, next = false, channelLabel = f
     <button className={next ? 'ux-next' : 'ux-show'} type="button" onClick={() => onOpen({ channel, programme })}>
       <span className="ux-show-time">{next ? `Danach ${clock.format(programme.start)}` : timeRange(programme)}</span>
       <strong>{programme.title}</strong>
-      {channelLabel && <span className="ux-show-time">{channel.name}</span>}
+      {channelLabel && <span className="ux-show-time"><ChannelLabel channel={channel} /></span>}
       <span className="ux-chevron" aria-hidden="true">›</span>
     </button>
   );
@@ -35,7 +35,7 @@ function ChannelList({ rows, at, now, live, onOpen }) {
         const elapsed = program && 100 * (now - program.start) / (program.end - program.start);
         return (
           <li className="ux-channel" key={channel.id}>
-            <h2>{channel.name}</h2>
+            <h2><ChannelLabel channel={channel} /></h2>
             {program
               ? <ShowButton channel={channel} programme={program} onOpen={onOpen} />
               : <p className="ux-show-time">Zu dieser Zeit ist keine Sendung eingetragen.</p>}

@@ -127,7 +127,7 @@ export async function parseGuide(stream, now, index) {
       const [, tag, header, xml] = match;
       if (tag === 'channel') {
         const id = attribute(header, 'id');
-        const name = select(xml, 'display-name');
+        const name = select(xml, 'display-name').replace(/^DE\s*[•·]\s*/i, '');
         if (id && name) labels.set(id, name);
         continue;
       }

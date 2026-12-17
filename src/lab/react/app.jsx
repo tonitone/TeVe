@@ -10,7 +10,6 @@ import AppBar from '@mui/material/AppBar';
 import Box from '@mui/material/Box';
 import Container from '@mui/material/Container';
 import IconButton from '@mui/material/IconButton';
-import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Toolbar from '@mui/material/Toolbar';
 import useMediaQuery from '@mui/material/useMediaQuery';
@@ -73,7 +72,7 @@ function initialProgrammeSettings() {
 
 function ProgrammeControlFields({ settings, slot, onChange, onSlot }) {
   return (
-    <Stack direction="row" useFlexGap spacing={2} sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
+    <Stack direction="row" useFlexGap spacing={1.5} sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
       <TextField select size="small" label="Ansicht" value={settings.view} sx={{ minWidth: 140 }}
         onChange={event => onChange('view', event.target.value)}>
         {Object.entries(viewLabels).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
@@ -93,31 +92,35 @@ function ProgrammeControlFields({ settings, slot, onChange, onSlot }) {
   );
 }
 
-function ProgrammeControls(props) {
+function ProgrammeControls({ senderCount, ...props }) {
+  const count = senderCount != null && <Typography variant="caption" role="status">{senderCount} Sender</Typography>;
   const wide = useMediaQuery(theme => theme.breakpoints.up('md'));
   const [expanded, setExpanded] = useState(false);
   if (wide) {
     return (
-      <Paper component="section" variant="outlined" aria-labelledby="programme-controls-heading" sx={{ p: 1, mb: .5 }}>
-        <Typography id="programme-controls-heading" component="h2" variant="subtitle1" gutterBottom>Ansicht &amp; Filter</Typography>
+      <section className="programme-controls" aria-label="Ansicht & Filter">
         <ProgrammeControlFields {...props} />
-      </Paper>
+        {count}
+      </section>
     );
   }
   // On narrow screens the controls fold away; the settings live in App state and survive collapsing.
   return (
-    <Accordion disableGutters variant="outlined" expanded={expanded} onChange={(_, open) => setExpanded(open)} sx={{ mb: .5 }}
-      slotProps={{ heading: { component: 'h2' } }}>
-      <AccordionSummary expandIcon={<ExpandMoreIcon />} id="programme-controls-heading" aria-controls="programme-controls-content">
-        <Typography component="span" variant="subtitle1">Ansicht &amp; Filter</Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ ml: 'auto', mr: 1, alignSelf: 'center' }}>
-          {viewLabels[props.settings.view]} · {filterLabels[props.settings.filter]}
-        </Typography>
-      </AccordionSummary>
-      <AccordionDetails>
-        <ProgrammeControlFields {...props} />
-      </AccordionDetails>
-    </Accordion>
+    <>
+      <Accordion disableGutters variant="outlined" expanded={expanded} onChange={(_, open) => setExpanded(open)} sx={{ mb: .5 }}
+        slotProps={{ heading: { component: 'h2' } }}>
+        <AccordionSummary expandIcon={<ExpandMoreIcon />} id="programme-controls-heading" aria-controls="programme-controls-content">
+          <Typography component="span" variant="subtitle1">Ansicht &amp; Filter</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ ml: 'auto', mr: 1, alignSelf: 'center' }}>
+            {viewLabels[props.settings.view]} · {filterLabels[props.settings.filter]}
+          </Typography>
+        </AccordionSummary>
+        <AccordionDetails>
+          <ProgrammeControlFields {...props} />
+        </AccordionDetails>
+      </Accordion>
+      {count}
+    </>
   );
 }
 
@@ -208,14 +211,12 @@ function TimelineJumpBar({ bounds, now, targets, onJump, selected }) {
   const selectedTime = selected?.id === 'now' || !selected ? now : selected.time;
 
   return (
-    <Box sx={{ mb: 1 }}>
-      <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', gap: 1 }}>
-        <Typography id="timeline-jump-label" variant="subtitle2">Springe zu</Typography>
-        <Typography variant="body2" color="text.secondary" role="status">
-          {date.format(selectedTime)} · {clock.format(selectedTime)}
-        </Typography>
-      </Stack>
-      <Stack ref={rail} direction="row" useFlexGap spacing={0.75} role="group" aria-labelledby="timeline-jump-label"
+    <div className="timeline-jump">
+      <Typography id="timeline-jump-label" variant="subtitle2">Springe zu</Typography>
+      <Typography className="timeline-jump-date" variant="body2" color="text.secondary" role="status">
+        {date.format(selectedTime)} · {clock.format(selectedTime)}
+      </Typography>
+      <Stack className="timeline-jump-rail" ref={rail} direction="row" useFlexGap spacing={0.75} role="group" aria-labelledby="timeline-jump-label"
         sx={{ overflowX: 'auto', overscrollBehaviorX: 'contain', scrollbarWidth: 'thin', p: 0.5 }}>
         {targets.map(({ id, label, time }) => (
           <ToggleButton key={id} ref={id === 'now' ? nowButton : undefined} value={id} color="primary"
@@ -233,7 +234,7 @@ function TimelineJumpBar({ bounds, now, targets, onJump, selected }) {
           </ToggleButton>
         ))}
       </Stack>
-    </Box>
+    </div>
   );
 }
 
@@ -244,6 +245,7 @@ function Timeline({ rows, bounds, now, onOpen, anchor, showGaps = false }) {
   const [metrics, setMetrics] = useState({ ruler: rulerHeight, row: rowHeight });
   const [focus, setFocus] = useState(null);
   const [selectedJump, setSelectedJump] = useState(null);
+  const [clippedTick, setClippedTick] = useState(null);
   const [visibleDay, setVisibleDay] = useState(() => date.format(now));
   const [atEnd, setAtEnd] = useState(false);
   const { start, end } = bounds;
@@ -281,10 +283,10 @@ function Timeline({ rows, bounds, now, onOpen, anchor, showGaps = false }) {
       frame = 0;
       const left = Math.max(0, element.scrollLeft);
       if (positionRef.current) positionRef.current.lastLeft = left;
-      setVisibleDay(previous => {
-        const day = date.format(start + left / scale);
-        return previous === day ? previous : day;
-      });
+      const leftTime = start + left / scale;
+      const leadingTick = Math.floor(leftTime / halfHour) * halfHour;
+      setVisibleDay(date.format(leftTime));
+      setClippedTick(left - (leadingTick - start) * scale > 1 ? leadingTick : null);
       setAtEnd(left >= Math.max(0, element.scrollWidth - element.clientWidth) - 1);
       const top = Math.max(0, element.scrollTop);
       const width = Math.max(0, element.clientWidth - channelHeader.current.offsetWidth);
@@ -338,7 +340,10 @@ function Timeline({ rows, bounds, now, onOpen, anchor, showGaps = false }) {
             <div className="channel-heading" ref={channelHeader}><span>Sender</span><small>{visibleDay}</small></div>
             {ticks.map(tick => (
               <div className="timeline-tick" key={tick} style={{ marginInlineStart: (tick - start) * scale }}>
-                {(date.format(tick - halfHour) !== date.format(tick)) && <small>{date.format(tick)}</small>}{clock.format(tick)}
+                {tick !== clippedTick && <>
+                  {date.format(tick - halfHour) !== date.format(tick) && <small>{date.format(tick)}</small>}
+                  {clock.format(tick)}
+                </>}
               </div>
             ))}
           </div>
@@ -402,18 +407,19 @@ function App() {
   return (
     <>
       <AppBar position="sticky" color="default" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
-        <Toolbar>
-          <Typography component="h1" variant="h6" sx={{ flexGrow: 1 }}>TeVe · {viewLabels[settings.view]}</Typography>
-          <IconButton aria-label="Aktualisieren" title="Aktualisieren" onClick={refresh} disabled={loading}><svg width="22" height="22" aria-hidden="true"><use href="/icons.svg#arrow-clockwise" /></svg></IconButton>
-          <SettingsMenu onChange={changeSetting} />
+        <Toolbar className="programme-toolbar" variant="dense">
+          <Typography component="h1" variant="h6">TeVe · {viewLabels[settings.view]}</Typography>
+          <IconButton type="button" aria-label="Aktualisieren" title="Aktualisieren" onClick={refresh} disabled={loading}
+            sx={{ minWidth: 44, minHeight: 44 }}><svg width="22" height="22" aria-hidden="true"><use href="/icons.svg#arrow-clockwise" /></svg></IconButton>
+          <Box sx={{ ml: 'auto', flexShrink: 0 }}><SettingsMenu onChange={changeSetting} /></Box>
         </Toolbar>
+        {loading && <LinearProgress aria-label="TV-Programm wird geladen" sx={{ position: 'absolute', inset: '100% 0 auto' }} />}
       </AppBar>
-      <Container component="main" maxWidth="xl" sx={{ py: 1 }}>
-      <ProgrammeControls settings={settings} slot={slot} onChange={changeSetting} onSlot={changeSlot} />
-      {loading && <LinearProgress aria-label="TV-Programm wird geladen" />}
+      <Container component="main" className="programme-main" maxWidth="xl" sx={{ py: 1 }}>
+      <ProgrammeControls settings={settings} slot={slot} senderCount={guide ? rows.length : null} onChange={changeSetting} onSlot={changeSlot} />
       {error && <Alert severity="error">{error}</Alert>}
       {guide?.stale && <Alert severity="warning">Der zuletzt verfügbare Programmstand wird angezeigt.</Alert>}
-      <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', my: .25 }}>{guide && <Typography variant="caption" role="status">{rows.length} Sender</Typography>}{step.offset !== 0 && <Typography variant="caption" role="status">{step.offset > 0 ? 'Spätere' : 'Frühere'} Sendungen ({step.offset > 0 ? '+' : ''}{step.offset})</Typography>}</Stack>
+      {step.offset !== 0 && <Typography component="div" variant="caption" role="status">{step.offset > 0 ? 'Spätere' : 'Frühere'} Sendungen ({step.offset > 0 ? '+' : ''}{step.offset})</Typography>}
       {rows.length > 0 && (timeline
         ? <Timeline rows={rows} bounds={bounds} now={now} onOpen={setSelection} showGaps={settings.filter === 'all' && !settings.imdbOnly} />
         : <ProgrammeList view={settings.view} rows={rows} at={at} onOpen={setSelection} onStep={stepProgramme} />)}

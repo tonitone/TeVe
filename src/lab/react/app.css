@@ -178,3 +178,48 @@
 .channel-heading small { font-size: .75rem; }
 
 .programme-data-gap { position: absolute; inset-inline-start: var(--channel-width); inset-block: 3px; border: 1px dashed var(--mui-palette-divider, GrayText); display: grid; align-content: center; padding: .25rem; font-size: .75rem; overflow: hidden; color: var(--mui-palette-text-secondary, CanvasText); }
+
+.programme-toolbar { gap: .25rem; }
+.programme-toolbar h1 { min-inline-size: 0; overflow-wrap: anywhere; }
+.programme-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .25rem 1rem;
+  padding-block-end: .25rem;
+  margin-block-end: .25rem;
+  border-block-end: 1px solid var(--mui-palette-divider, #aaa);
+}
+.timeline-jump {
+  display: grid;
+  grid-template: "label date" auto "rail rail" auto / minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 .5rem;
+}
+#timeline-jump-label { grid-area: label; }
+.timeline-jump-date { grid-area: date; justify-self: end; }
+.timeline-jump-rail { grid-area: rail; }
+
+@media (min-width: 900px) {
+  .timeline-jump { grid-template: "rail date" auto / minmax(0, 1fr) auto; }
+  #timeline-jump-label { display: none; }
+}
+
+@media (min-width: 900px) {
+  #root:has(> .programme-main > .timeline-scroll) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+  }
+  .programme-main:has(> .timeline-scroll) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-block-size: 0;
+  }
+  .programme-main > .timeline-scroll {
+    flex: 1;
+    min-block-size: 12rem;
+  }
+}

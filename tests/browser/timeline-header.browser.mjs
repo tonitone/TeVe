@@ -858,3 +858,46 @@ test('React keeps iPad controls compact and refreshes the guide in place', async
     await page.close();
   }
 });
+
+test('Bootstrap opens from a saved theme and accepts the first touch with a full guide', async () => {
+  const page = await browser.newPage({ viewport: { width: 1366, height: 1024 }, hasTouch: true, isMobile: true });
+  const now = Date.parse('2026-12-17T22:30:00Z');
+  const channels = Array.from({ length: 83 }, (_, index) => ({
+    id: 'ipad-' + index, name: 'Testsender ' + (index + 1), number: index + 1,
+    entries: Array.from({ length: 70 }, (_, slot) => ({
+      title: 'Sendung ' + (slot + 1),
+      start: now + (slot - 11) * 1_800_000,
+      end: now + (slot - 10) * 1_800_000,
+      rating: slot % 2 ? 7 : null,
+    })),
+  }));
+  await page.clock.setFixedTime(now);
+  await page.addInitScript(() => {
+    localStorage.setItem('TeVe-preferences-v1', JSON.stringify({ frontend: 'bootstrap' }));
+    const firstRender = new MutationObserver(() => {
+      const slots = document.querySelectorAll('.timeline-slot').length;
+      if (!slots) return;
+      window.firstProgrammeBatch = slots;
+      firstRender.disconnect();
+    });
+    firstRender.observe(document, { childList: true, subtree: true });
+  });
+  await page.route('**/api/guide', route => route.fulfill({ json: { updated: now, channels } }));
+  try {
+    await page.goto(base);
+    await page.waitForURL('**/bootstrap/');
+    await page.waitForFunction(() => window.firstProgrammeBatch > 0);
+    assert.ok(await page.evaluate(() => window.firstProgrammeBatch) < 700, 'the first render leaves the bulk of the programme for later frames');
+    assert.equal(await page.locator('.timeline-row').count(), channels.length);
+    const imdb = page.locator('label').filter({ hasText: 'Nur mit IMDb' });
+    await imdb.tap();
+    await page.waitForSelector('#program[data-imdb-only]');
+    assert.equal(await page.getByRole('checkbox', { name: 'Nur mit IMDb' }).isChecked(), true);
+    await page.locator('.timeline-row').last().locator('.timeline-slot[data-rated="true"]').first().waitFor({ state: 'attached' });
+    await imdb.tap();
+    await page.waitForFunction(() => !document.getElementById('program').hasAttribute('data-imdb-only'));
+    assert.equal(await page.getByRole('checkbox', { name: 'Nur mit IMDb' }).isChecked(), false);
+  } finally {
+    await page.close();
+  }
+});

@@ -208,6 +208,8 @@ body:has(.programme-scroll-timeline) .programme-scroll-timeline { flex: 1; min-b
   background: var(--bs-bg-2, Canvas);
   cursor: pointer;
 }
+/* Offscreen broadcasts keep their dimensions and defer their contents. */
+.timeline-slot { content-visibility: auto; }
 .timeline-slot:has(:focus-visible) { z-index: 1; outline: 2px solid currentColor; outline-offset: -3px; }
 .timeline-slot-content {
   /* Keeps the title readable at the left edge while a programme scrolls out of view. */
@@ -314,8 +316,10 @@ strong.timeline-slot-label { font-weight: 400; }
 }
 
 .programme-scroll-table { touch-action: pan-y; }
-.programme-scroll-timeline[data-imdb-only] .timeline-slot[data-rated="false"],
 .programme-scroll-timeline[data-imdb-only] .timeline-row[data-has-imdb="false"] { display: none; }
+/* Absolute slots keep their geometry when filtered, avoiding a second layout of the timeline. */
+.programme-scroll-timeline[data-imdb-only] .timeline-slot[data-rated="false"],
+.programme-scroll-timeline[data-imdb-only] .timeline-data-gap { visibility: hidden; }
 @media (orientation: landscape) {
   .programme-grid { --timeline-channel-width: clamp(6rem, 14vw, 8rem); --timeline-ruler-height: 2.75rem; }
   .programme-scroll-timeline { scroll-padding-block-start: calc(var(--timeline-ruler-height) + 1px); }
@@ -333,8 +337,4 @@ strong.timeline-slot-label { font-weight: 400; }
 }
 
 .timeline-data-gap { position: absolute; inset-block: .2rem; inset-inline-start: var(--slot-offset); display: grid; align-content: center; padding: .25rem; overflow: hidden; white-space: normal; font-size: .75rem; color: var(--bs-fg-2, CanvasText); border: 1px dashed var(--bs-border-color, GrayText); }
-[data-imdb-only] .timeline-data-gap { display: none; }
 #timeline-end-notice { grid-column: 1 / -1; }
-
-/* Offscreen broadcasts still have their full dimensions, with no text layout or paint until needed. */
-.timeline-slot { content-visibility: auto; }

@@ -57,6 +57,7 @@ let stepAnchor = null;
 let timelineStart;
 let timelineEnd;
 let timelineDays = [];
+let timelineCounts = { all: 0, rated: 0 };
 const hour = 3600000;
 const halfHour = hour / 2;
 const landscape = matchMedia('(orientation: landscape)');
@@ -284,6 +285,7 @@ function showTimeline(rows, updated) {
 
   timelineStart = Math.floor(first / halfHour) * halfHour;
   const end = timelineEnd = Math.ceil(last / halfHour) * halfHour;
+  const origin = timelineStart;
   const board = element('div', 'programme-timeline');
   const width = timelinePosition(end - timelineStart) + 'px';
   board.style.setProperty('--timeline-width', width);
@@ -307,23 +309,33 @@ function showTimeline(rows, updated) {
   timelineAxis.replaceChildren(scale);
   board.append(timelineHeader);
 
-  for (const { channel, entries } of rows) {
+  const showGaps = settings.filter === 'all';
+  const tracks = rows.map(({ channel, entries }) => {
     const row = element('div', 'timeline-row');
     row.dataset.hasImdb = String(entries.some(program => Number.isFinite(program.rating)));
     const track = element('div', 'timeline-track');
     track.setAttribute('role', 'group');
     track.setAttribute('aria-label', channel.name);
-    if (settings.filter === 'all') {
+    const label = element('div', 'timeline-channel');
+    label.append(channelHeading(channel));
+    row.append(label, track);
+    board.append(row);
+    return { channel, entries, track };
+  });
+
+  function populateTrack({ channel, entries, track }) {
+    if (showGaps) {
       for (const gap of getScheduleGaps(entries)) {
         const start = Math.max(gap.start, windowStart);
         const stop = Math.min(gap.end, windowEnd);
         if (stop <= start) continue;
         const missing = element('div', 'timeline-data-gap', 'Keine Programmdaten');
-        missing.style.setProperty('--slot-offset', timelinePosition(start - timelineStart) + 'px');
+        missing.style.setProperty('--slot-offset', timelinePosition(start - origin) + 'px');
         missing.style.width = timelinePosition(stop - start) + 'px';
         track.append(missing);
       }
     }
+    const now = Date.now();
     for (const program of entries) {
       const start = Math.max(program.start, windowStart);
       const stop = Math.min(program.end, windowEnd);
@@ -338,12 +350,16 @@ function showTimeline(rows, updated) {
       slot.dataset.details = id;
       slot.dataset.timelineStart = program.start;
       slot.dataset.timelineEnd = program.end;
-      slot.style.setProperty('--slot-offset', timelinePosition(start - timelineStart) + 'px');
+      slot.style.setProperty('--slot-offset', timelinePosition(start - origin) + 'px');
       slot.style.width = timelinePosition(stop - start) + 'px';
       const hours = time.format(program.start) + '–' + time.format(program.end);
       slot.title = hours + ' · ' + program.title;
       const content = element('button', 'timeline-slot-content');
       content.type = 'button';
+      if (program.start <= now && now < program.end) {
+        slot.classList.add('timeline-slot-live');
+        content.setAttribute('aria-current', 'time');
+      }
       content.dataset.details = id;
       const timeLabel = element('span', 'timeline-slot-label', time.format(program.start));
       timeLabel.append(element('span', 'timeline-slot-end', '–' + time.format(program.end)));
@@ -356,11 +372,25 @@ function showTimeline(rows, updated) {
       slot.append(content);
       track.append(slot);
     }
-    const label = element('div', 'timeline-channel');
-    label.append(channelHeading(channel));
-    row.append(label, track);
-    board.append(row);
   }
+
+  // Put the first channels on screen before creating thousands of programme buttons.
+  // Leave the remaining tracks in place so the scrollbar and sticky ruler do not shift.
+  const firstBatch = 6;
+  tracks.slice(0, firstBatch).forEach(populateTrack);
+  let nextTrack = firstBatch;
+  function populateNextBatch() {
+    if (!board.isConnected) return;
+    const deadline = performance.now() + 6;
+    do {
+      populateTrack(tracks[nextTrack++]);
+    } while (nextTrack < tracks.length && performance.now() < deadline);
+    if (nextTrack < tracks.length) scheduleBatch();
+  }
+  function scheduleBatch() {
+    requestAnimationFrame(() => setTimeout(populateNextBatch, 0));
+  }
+  if (nextTrack < tracks.length) scheduleBatch();
   board.append(element('div', 'timeline-now'));
   return board;
 }
@@ -503,6 +533,20 @@ function syncControls() {
     }
   }
 }
+function syncResults(now, timeline, count, active) {
+  const usingOldGuide = guide && (guide.stale || now - guide.updated > 45 * 60000);
+  let message = errorMessage;
+  if (!message && usingOldGuide) message = 'Älterer Datenstand · ' + time.format(guide.updated) + ' Uhr.';
+  if (!message && !guide) message = loading ? 'Das TV-Programm wird geladen.' : 'Das TV-Programm ist derzeit nicht verfügbar.';
+  if (!message && !count) message = timeline ? 'Keine passenden Sendungen im verfügbaren Programm.' : 'Keine passenden Sendungen zu dieser Zeit.';
+  if (!message && !timeline && guide && count && !active) message = 'Für diese Sender sind zu diesem Zeitpunkt keine Programmdaten verfügbar.';
+  const resultStatus = $('result-status');
+  const resultText = guide ? count + ' Sender' : '';
+  if (resultStatus.textContent !== resultText) resultStatus.textContent = resultText;
+  const note = $('message');
+  if (note.textContent !== message) note.replaceChildren(...(message ? [element('div', 'alert', message)] : []));
+}
+
 function render(now = Date.now()) {
   const channels = guide?.channels || [];
   const timeline = settings.view === 'timeline';
@@ -513,24 +557,20 @@ function render(now = Date.now()) {
   // Keep the timeline DOM stable when toggling IMDb. Only visibility changes.
   let rows = getProgrammeRows(channels, timeline ? { ...settings, imdbOnly: false } : settings, at, timeline || !!programmeStep);
   if (!timeline && programmeStep) rows = stepRows(rows, at, programmeStep).filter(row => row.program);
-  const visibleRows = timeline && settings.imdbOnly ? rows.filter(row => row.entries.some(entry => Number.isFinite(entry.rating))) : rows;
+  if (timeline) {
+    timelineCounts = {
+      all: rows.length,
+      rated: rows.filter(row => row.entries.some(entry => Number.isFinite(entry.rating))).length,
+    };
+  }
   if (settings.sort === 'rating') {
     rows.sort((left, right) => (right.program?.rating ?? -1) - (left.program?.rating ?? -1));
   }
   const active = rows.filter(({ program }) => program).length;
-  const usingOldGuide = guide && (guide.stale || now - guide.updated > 45 * 60000);
-  let message = errorMessage;
-  if (!message && usingOldGuide) message = 'Älterer Datenstand · ' + time.format(guide.updated) + ' Uhr.';
-  if (!message && !guide) message = loading ? 'Das TV-Programm wird geladen.' : 'Das TV-Programm ist derzeit nicht verfügbar.';
-  if (!message && !visibleRows.length) message = timeline ? 'Keine passenden Sendungen im verfügbaren Programm.' : 'Keine passenden Sendungen zu dieser Zeit.';
-  if (!message && !timeline && guide && rows.length && !active) message = 'Für diese Sender sind zu diesem Zeitpunkt keine Programmdaten verfügbar.';
-  const resultStatus = $('result-status');
-  const resultText = guide ? visibleRows.length + ' Sender' : '';
-  if (resultStatus.textContent !== resultText) resultStatus.textContent = resultText;
   $('refresh').disabled = loading;
   $('program').setAttribute('aria-busy', String(loading && !guide));
-  const note = $('message');
-  if (note.textContent !== message) note.replaceChildren(...(message ? [element('div', 'alert', message)] : []));
+  const count = timeline ? (settings.imdbOnly ? timelineCounts.rated : timelineCounts.all) : rows.length;
+  syncResults(now, timeline, count, active);
   // The timeline is its own scroll area, so it shows every channel at once.
   const slice = timeline ? rows : rows.slice(0, limit);
   const signature = JSON.stringify([settings.view, settings.sort, settings.filter, timeline ? false : settings.imdbOnly, settings.showPayTv, guide?.updated, live ? null : at, programmeStep, landscape.matches,
@@ -611,7 +651,15 @@ const programmeScroller = $('program');
 let filterFrame = 0;
 function scheduleFilterRender() {
   if (filterFrame) cancelAnimationFrame(filterFrame);
-  filterFrame = requestAnimationFrame(() => { filterFrame = 0; render(); });
+  filterFrame = requestAnimationFrame(() => {
+    filterFrame = 0;
+    if (settings.view === 'timeline') {
+      programmeScroller.toggleAttribute('data-imdb-only', settings.imdbOnly);
+      syncResults(Date.now(), true, settings.imdbOnly ? timelineCounts.rated : timelineCounts.all);
+    } else {
+      render();
+    }
+  });
 }
 function stepProgramme(direction) {
   if (settings.view !== 'table' || !guide) return;

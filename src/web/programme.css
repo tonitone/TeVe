@@ -335,3 +335,6 @@ strong.timeline-slot-label { font-weight: 400; }
 .timeline-data-gap { position: absolute; inset-block: .2rem; inset-inline-start: var(--slot-offset); display: grid; align-content: center; padding: .25rem; overflow: hidden; white-space: normal; font-size: .75rem; color: var(--bs-fg-2, CanvasText); border: 1px dashed var(--bs-border-color, GrayText); }
 [data-imdb-only] .timeline-data-gap { display: none; }
 #timeline-end-notice { grid-column: 1 / -1; }
+
+/* Offscreen broadcasts still have their full dimensions, with no text layout or paint until needed. */
+.timeline-slot { content-visibility: auto; }

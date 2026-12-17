@@ -43,6 +43,7 @@ import { useGuide } from '../use-guide.js';
 import { readPreferences, savePreferences } from '../../web/preferences.js';
 import { getProgrammeRows, programmeFilters } from '../../web/programme-filters.js';
 import { nextSlot, slotOnDay } from '../../web/programme-time.js';
+import { UxApp } from './ux-app.jsx';
 import { ProgrammeImage, ProgrammeList } from './programme-views.jsx';
 import { getTimelineBounds, getVisibleEntries, halfHour, indexEntries, pixelsPerMs, rowHeight, rulerHeight } from './timeline.js';
 import './app.css';
@@ -159,12 +160,12 @@ function SettingsMenu() {
 const theme = createTheme({ cssVariables: { colorSchemeSelector: 'data' }, colorSchemes: { light: true, dark: true } });
 const cache = createCache({ key: 'mui', nonce: document.querySelector('meta[name="csp-nonce"]').content });
 
-const ChannelRow = memo(function ChannelRow({ row, index, start, from, until, now, focused, onOpen, onFocus }) {
+const ChannelRow = memo(function ChannelRow({ row, index, start, from, until, now, focused, onOpen, onFocus, metrics }) {
   const { channel, entries, latestEnds } = row;
   const visible = getVisibleEntries(entries, latestEnds, from, until);
   if (focused && !visible.includes(focused)) visible.push(focused);
   return (
-    <div className="channel-row" style={{ top: rulerHeight + index * rowHeight }}>
+    <div className="channel-row" style={{ top: metrics.ruler + index * metrics.row }}>
       <div className="channel-name" title={channel.name}>
         {channel.number ? <small>{channel.number}</small> : null}
         <span>{channel.name}</span>
@@ -218,7 +219,7 @@ function TimelineJumpBar({ bounds, now, targets, onJump, selected }) {
       const strip = rail.current;
       const button = nowButton.current.getBoundingClientRect();
       const position = button.left + button.width / 2 - strip.getBoundingClientRect().left - strip.clientWidth / 2;
-      strip.scrollTo({ left: strip.scrollLeft + position, behavior: reducedMotion ? 'instant' : 'smooth' });
+      strip.scrollTo({ left: strip.scrollLeft + position, behavior: reducedMotion || document.documentElement.hasAttribute('data-teve-reduce-motion') ? 'instant' : 'smooth' });
     });
     return () => cancelAnimationFrame(frame);
   }, [reducedMotion]);
@@ -255,10 +256,11 @@ function TimelineJumpBar({ bounds, now, targets, onJump, selected }) {
   );
 }
 
-function Timeline({ rows, bounds, now, onOpen }) {
+function Timeline({ rows, bounds, now, onOpen, anchor }) {
   const scroller = useRef(null);
   const channelHeader = useRef(null);
   const [visibleWindow, setVisibleWindow] = useState(null);
+  const [metrics, setMetrics] = useState({ ruler: rulerHeight, row: rowHeight });
   const [focus, setFocus] = useState(null);
   const [selectedJump, setSelectedJump] = useState(null);
   const { start, end } = bounds;
@@ -273,9 +275,10 @@ function Timeline({ rows, bounds, now, onOpen }) {
   }
   useLayoutEffect(() => {
     // "Jetzt" resolves to the current time whenever the timeline is aligned, also after new EPG bounds.
-    const time = selectedJump && selectedJump.id !== 'now' ? selectedJump.time : Date.now();
+    const time = anchor ? (anchor.live ? Date.now() : anchor.time)
+      : selectedJump && selectedJump.id !== 'now' ? selectedJump.time : Date.now();
     scroller.current.scrollLeft = Math.max(0, (time - start) * pixelsPerMs - 20);
-  }, [selectedJump, start, end]);
+  }, [anchor, selectedJump, start, end]);
 
   useLayoutEffect(() => {
     const element = scroller.current;
@@ -285,13 +288,17 @@ function Timeline({ rows, bounds, now, onOpen }) {
       const left = Math.max(0, element.scrollLeft);
       const top = Math.max(0, element.scrollTop);
       const width = Math.max(0, element.clientWidth - channelHeader.current.offsetWidth);
-      const height = Math.max(0, element.clientHeight - rulerHeight);
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      const ruler = rem * rulerHeight / 16;
+      const row = rem * rowHeight / 16;
+      setMetrics(previous => previous.ruler === ruler && previous.row === row ? previous : { ruler, row });
+      const height = Math.max(0, element.clientHeight - ruler);
       element.style.setProperty('--time-scroll-left', `${left}px`);
       element.style.setProperty('--time-viewport-width', `${width}px`);
       // Moving inside a buffered window needs no React update.
       const block = Math.floor(left / (horizontalBuffer / 2));
-      const firstRow = Math.max(0, Math.floor(top / rowHeight) - verticalBuffer);
-      const lastRow = Math.min(rows.length, Math.ceil((top + height) / rowHeight) + verticalBuffer);
+      const firstRow = Math.max(0, Math.floor(top / row) - verticalBuffer);
+      const lastRow = Math.min(rows.length, Math.ceil((top + height) / row) + verticalBuffer);
       const from = Math.max(0, (block - 2) * horizontalBuffer / 2);
       const until = (block + 3) * horizontalBuffer / 2 + width;
       setVisibleWindow(previous => previous?.from === from && previous.until === until && previous.firstRow === firstRow && previous.lastRow === lastRow
@@ -324,9 +331,9 @@ function Timeline({ rows, bounds, now, onOpen }) {
 
   return (
     <>
-      <TimelineJumpBar bounds={bounds} now={now} targets={targets} selected={selectedJump} onJump={setSelectedJump} />
+      {!anchor && <TimelineJumpBar bounds={bounds} now={now} targets={targets} selected={selectedJump} onJump={setSelectedJump} />}
       <div className="timeline-scroll" ref={scroller} tabIndex={0} role="region" aria-label="TV-Zeitleiste">
-        <div className="timeline-track" style={{ '--time-width': `${timelineWidth}px`, height: rulerHeight + rows.length * rowHeight }}>
+        <div className="timeline-track" style={{ '--time-width': `${timelineWidth}px`, height: metrics.ruler + rows.length * metrics.row }}>
           <div className="timeline-ruler">
             <div className="channel-heading" ref={channelHeader}>Sender</div>
             {ticks.map(tick => (
@@ -338,7 +345,7 @@ function Timeline({ rows, bounds, now, onOpen }) {
           {visibleRows.map(index => (
             <ChannelRow key={rows[index].channel.id} row={rows[index]} index={index} start={start}
               from={from} until={until} now={now} focused={focused?.index === index ? focused.programme : null}
-              onOpen={onOpen} onFocus={onFocus} />
+              onOpen={onOpen} onFocus={onFocus} metrics={metrics} />
           ))}
           {now >= start && now < end && <div className="timeline-now" aria-hidden="true" style={{ marginInlineStart: (now - start) * pixelsPerMs }} />}
         </div>
@@ -409,6 +416,9 @@ function App() {
   );
 }
 
+const useUxTheme = new URLSearchParams(location.search).get('theme') === 'ux-01';
+if (useUxTheme) document.title = 'TeVe · UX 01';
+
 createRoot(document.getElementById('root')).render(
-  <CacheProvider value={cache}><ThemeProvider theme={theme} defaultMode={defaultMode} storageManager={null}><CssBaseline /><App /></ThemeProvider></CacheProvider>,
+  <CacheProvider value={cache}><ThemeProvider theme={theme} defaultMode={defaultMode} storageManager={null}><CssBaseline />{useUxTheme ? <UxApp Timeline={Timeline} /> : <App />}</ThemeProvider></CacheProvider>,
 );

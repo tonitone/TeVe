@@ -74,7 +74,8 @@
 .ux-show > :not(.ux-chevron), .ux-next > :not(.ux-chevron) { grid-column: 1; }
 .ux-chevron { grid-area: 1 / 2 / span 2; font-size: 1.3rem; padding-inline: .35rem; }
 .ux-show-time { color: var(--ux-muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
-.ux-next strong { font-size: .875rem; font-weight: 550; }
+.ux-show strong, .ux-next strong { font-weight: 400; }
+.ux-next strong { font-size: .875rem; }
 .ux-channel progress { display: block; width: 100%; height: .3rem; margin: .3rem 0; accent-color: var(--ux-active); }
 
 .ux-dialog {
@@ -122,10 +123,6 @@
 [data-dark] .ux-page .timeline-scroll { --now-color: #ffb86b; }
 
 @media (min-width: 54rem) {
-  .ux-toolbar { grid-template-columns: auto 1fr auto; align-items: center; }
-  .ux-brand, .ux-filters { grid-column: 1 / -1; }
-  .ux-day, .ux-times { justify-content: start; }
-  .ux-times button, .ux-filters button { flex: none; }
   .ux-details {
     inset: 0 0 0 auto;
     width: min(28rem, 100%);
@@ -153,3 +150,24 @@ html[data-teve-contrast] .ux-page .timeline-scroll { --now-color: var(--teve-con
 .ux-header-actions { display: flex; align-items: center; gap: .125rem; }
 .ux-header-actions .ux-refresh { border: 0; background: transparent; padding: 0; display: grid; place-items: center; }
 .ux-swipe { touch-action: pan-y; }
+
+/* Wide screens keep the controls visible instead of putting them into another menu.
+   When there is not enough room (including enlarged text), groups wrap naturally. */
+@media (orientation: landscape) and (min-width: 600px), (min-width: 54rem) {
+  .ux-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .625rem; }
+  .ux-brand { flex: 1 0 100%; }
+  .ux-day, .ux-times, .ux-filters { max-width: 100%; flex-wrap: wrap; justify-content: start; }
+  .ux-times button, .ux-filters button { flex: none; }
+  .ux-filters { margin-inline-start: auto; }
+  .ux-content { padding-block: .25rem; }
+  .ux-page .programme-slot-content { padding-inline: .25rem; min-width: 0; }
+}
+
+@media (orientation: landscape) and (min-width: 44rem) {
+  .ux-page { min-height: 100dvh; display: flex; flex-direction: column; }
+  .ux-content { flex: 1; display: flex; flex-direction: column; }
+  .ux-page .timeline-scroll { flex: 1 1 0; height: auto; min-height: min(12rem, 45dvh); }
+  /* Size the inner scroll area to the space left by the actual wrapped toolbar. */
+  .ux-page:has(.timeline-scroll) { height: 100dvh; }
+  .ux-page:has(.timeline-scroll) .ux-content { min-height: 0; }
+}

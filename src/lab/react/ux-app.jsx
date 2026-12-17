@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useColorScheme } from '@mui/material/styles';
+import { canStep, stepRows, installProgrammeSwipe } from '../../web/programme-step.js';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useGuide } from '../use-guide.js';
 import { readPreferences, savePreferences } from '../../web/preferences.js';
@@ -16,10 +18,10 @@ const score = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximum
 const filters = { all: 'Alle', movies: 'Filme', series: 'Serien', sport: 'Sport' };
 const timeRange = programme => `${clock.format(programme.start)}–${clock.format(programme.end)}`;
 
-function ShowButton({ channel, programme, onOpen, next = false, channelLabel = false }) {
+function ShowButton({ channel, programme, onOpen, next = false, channelLabel = false, reference = programme.start }) {
   return (
     <button className={next ? 'ux-next' : 'ux-show'} type="button" onClick={() => onOpen({ channel, programme })}>
-      <span className="ux-show-time">{next ? `Danach ${clock.format(programme.start)}` : timeRange(programme)}</span>
+      <span className="ux-show-time">{next && 'Danach '}{calendarDay.format(reference) !== calendarDay.format(programme.start) && shortDate.format(programme.start) + ' · '}{next ? clock.format(programme.start) : timeRange(programme)}</span>
       <strong>{programme.title}</strong>
       {channelLabel && <span className="ux-show-time"><ChannelLabel channel={channel} /></span>}
       <span className="ux-chevron" aria-hidden="true">›</span>
@@ -37,10 +39,10 @@ function ChannelList({ rows, at, now, live, onOpen }) {
           <li className="ux-channel" key={channel.id}>
             <h2><ChannelLabel channel={channel} /></h2>
             {program
-              ? <ShowButton channel={channel} programme={program} onOpen={onOpen} />
+              ? <ShowButton channel={channel} programme={program} reference={at} onOpen={onOpen} />
               : <p className="ux-show-time">Zu dieser Zeit ist keine Sendung eingetragen.</p>}
             {live && program && <progress aria-label={`Fortschritt von ${program.title}`} value={elapsed} max={100} />}
-            {next && <ShowButton channel={channel} programme={next} onOpen={onOpen} next />}
+            {next && <ShowButton channel={channel} programme={next} reference={program?.start ?? at} onOpen={onOpen} next />}
           </li>
         );
       })}
@@ -86,7 +88,8 @@ function Details({ selection, onClose }) {
 
 export function UxApp({ Timeline }) {
   const { guide, error, loading, refresh } = useGuide();
-  const wide = useMediaQuery('(min-width: 54rem)');
+  const wide = useMediaQuery('(min-width: 54rem), (orientation: landscape) and (min-width: 600px)');
+  const { setMode } = useColorScheme();
   const [now, setNow] = useState(Date.now);
   const [selection, setSelection] = useState(null);
   const [settings, setSettings] = useState(() => {
@@ -100,20 +103,21 @@ export function UxApp({ Timeline }) {
   const [draftTime, setDraftTime] = useState('20:15');
   const [timeError, setTimeError] = useState('');
   const [target, setTarget] = useState({ live: true });
+  const [step, setStep] = useState({ offset: 0, at: null });
+  const content = useRef(null);
   const day = target.live ? now : target.day;
   const time = target.live ? clock.format(now) : target.slot;
   const anchor = useMemo(() => target.live ? target : { time: slotOnDay(target.slot, target.day) }, [target]);
-  const at = anchor.live ? now : anchor.time;
+  const at = step.at ?? (anchor.live ? now : anchor.time);
   const dayEnd = slotOnDay('00:00', day, 1);
   const timePicker = useRef(null);
-  const settingsDialog = useRef(null);
   const bounds = useMemo(() => guide && getTimelineBounds(guide.channels, guide.updated), [guide]);
   const rows = useMemo(() => guide ? getProgrammeRows(guide.channels, settings, guide.updated, true) : [], [guide, settings]);
   const timelineRows = useMemo(() => wide ? rows.map(row => ({ ...row, latestEnds: indexEntries(row.entries) })) : [], [wide, rows]);
-  const channelRows = useMemo(() => rows.map(row => ({
+  const channelRows = useMemo(() => step.offset ? stepRows(rows, at, step.offset).filter(row => row.program) : rows.map(row => ({
     ...row,
     program: row.entries.findLast(entry => entry.start <= at && at < entry.end),
-  })).filter(row => row.program || row.entries.some(entry => entry.start >= at && entry.start < dayEnd)), [rows, at, dayEnd]);
+  })).filter(row => row.program || row.entries.some(entry => entry.start >= at && entry.start < dayEnd)), [rows, at, dayEnd, step.offset]);
   const shows = useMemo(() => settings.filter === 'all' || wide ? [] : rows.flatMap(({ channel, entries }) =>
     entries.filter(programme => programme.end > at && programme.start < dayEnd)
       .map(programme => ({ channel, programme }))
@@ -125,16 +129,38 @@ export function UxApp({ Timeline }) {
   }, []);
 
   function changeSetting(name, value) {
+    setStep({ offset: 0, at: null });
     setSettings(previous => ({ ...previous, [name]: value }));
     savePreferences({ [name]: value });
   }
 
+  useEffect(() => {
+    const listener = event => {
+      const { name, value } = event.detail;
+      if (name === 'mode') setMode(value);
+      else if (name === 'showPayTv' || name === 'imdbOnly') changeSetting(name, value);
+    };
+    document.addEventListener('teve-setting', listener);
+    return () => document.removeEventListener('teve-setting', listener);
+  }, [setMode]);
+  useEffect(() => {
+    if (wide) { setStep({ offset: 0, at: null }); return; }
+    return installProgrammeSwipe(content.current, direction => {
+      setStep(previous => {
+        const reference = previous.at ?? (anchor.live ? Date.now() : anchor.time);
+        if (!canStep(rows, reference, previous.offset, direction)) return previous;
+        const offset = previous.offset + direction;
+        return { offset, at: offset ? reference : null };
+      });
+    });
+  }, [wide, rows, anchor]);
   function selectTime(slot, selectedDay = day) {
     if (!slot || clock.format(slotOnDay(slot, selectedDay)) !== slot) {
       setTimeError('Diese Uhrzeit gibt es an diesem Tag wegen der Zeitumstellung nicht.');
       return false;
     }
     setTimeError('');
+    setStep({ offset: 0, at: null });
     setTarget({ live: false, day: selectedDay, slot });
     return true;
   }
@@ -149,7 +175,7 @@ export function UxApp({ Timeline }) {
   }
 
   const today = calendarDay.format(day) === calendarDay.format(now);
-  const listEmpty = settings.filter === 'all' ? channelRows.length === 0 : shows.length === 0;
+  const listEmpty = settings.filter === 'all' || step.offset ? channelRows.length === 0 : shows.length === 0;
   const empty = wide ? timelineRows.length === 0 || at >= bounds?.end || dayEnd <= bounds?.start : listEmpty;
 
   return (
@@ -159,7 +185,7 @@ export function UxApp({ Timeline }) {
         <div className="ux-toolbar">
           <div className="ux-brand">
             <h1>TeVe</h1>
-            <button type="button" onClick={() => settingsDialog.current.showModal()} aria-haspopup="dialog">Einstellungen</button>
+            <div className="ux-header-actions"><button className="ux-refresh" aria-label="Aktualisieren" title="Aktualisieren" disabled={loading} onClick={refresh}><svg width="22" height="22" aria-hidden="true"><use href="/icons.svg#arrow-clockwise" /></svg></button><teve-settings frontend="ux-01" /></div>
           </div>
           <div className="ux-day" role="group" aria-label="Programmtag">
             <button type="button" onClick={() => moveDay(-1)} disabled={!hasDay(-1)} aria-label="Vorheriger Tag">‹</button>
@@ -167,7 +193,7 @@ export function UxApp({ Timeline }) {
             <button type="button" onClick={() => moveDay(1)} disabled={!hasDay(1)} aria-label="Nächster Tag">›</button>
           </div>
           <div className="ux-times" role="group" aria-label="Sendezeit">
-            <button type="button" aria-pressed={target.live} onClick={() => setTarget({ live: true })}>Jetzt</button>
+            <button type="button" aria-pressed={target.live} onClick={() => { setStep({ offset: 0, at: null }); setTarget({ live: true }); }}>Jetzt</button>
             <button type="button" aria-pressed={!target.live && time === '20:15'} onClick={() => selectTime('20:15')}>20:15</button>
             <button type="button" aria-haspopup="dialog" onClick={() => { setTimeError(''); setDraftTime(time); timePicker.current.showModal(); }}>
               {!target.live && time !== '20:15' ? time : 'Zeit wählen'}
@@ -182,7 +208,7 @@ export function UxApp({ Timeline }) {
         </div>
       </header>
 
-      <main className="ux-content" id="ux-programme" tabIndex={-1} aria-label="TV-Programm" aria-busy={loading}>
+      <main ref={content} className={wide ? "ux-content" : "ux-content ux-swipe"} id="ux-programme" tabIndex={-1} aria-label="TV-Programm" aria-busy={loading}>
         {timeError && !timePicker.current?.open && <p role="status">{timeError}</p>}
         {loading && <p role="status">Programm wird geladen …</p>}
         {(error || guide?.stale) && (
@@ -191,10 +217,11 @@ export function UxApp({ Timeline }) {
           </p>
         )}
         {guide && empty && <p role="status">Für diese Zeit sind keine passenden Sendungen verfügbar.</p>}
+        {!!step.offset && !wide && <p role="status">{step.offset > 0 ? 'Spätere' : 'Frühere'} Sendungen ({step.offset > 0 ? '+' : ''}{step.offset})</p>}
         {guide && !empty && (wide
-          ? <Timeline rows={timelineRows} bounds={bounds} now={now} onOpen={setSelection} anchor={anchor} />
-          : settings.filter === 'all'
-            ? <ChannelList rows={channelRows} at={at} now={now} live={target.live} onOpen={setSelection} />
+          ? <Timeline rows={timelineRows} bounds={bounds} now={now} onOpen={setSelection} anchor={anchor} showGaps={settings.filter === 'all' && !settings.imdbOnly} />
+          : settings.filter === 'all' || step.offset
+            ? <ChannelList rows={channelRows} at={at} now={now} live={target.live && !step.offset} onOpen={setSelection} />
             : <ShowList shows={shows} onOpen={setSelection} />)}
       </main>
 
@@ -210,16 +237,6 @@ export function UxApp({ Timeline }) {
             <button>Übernehmen</button>
           </div>
         </form>
-      </dialog>
-      <dialog className="ux-dialog" ref={settingsDialog} aria-labelledby="ux-settings-title">
-        <h2 id="ux-settings-title">Einstellungen</h2>
-        <div className="ux-settings">
-          <label><input type="checkbox" checked={settings.showPayTv}
-            onChange={event => changeSetting('showPayTv', event.target.checked)} /> Pay-TV anzeigen</label>
-          <label><input type="checkbox" checked={settings.imdbOnly}
-            onChange={event => changeSetting('imdbOnly', event.target.checked)} /> Nur mit IMDb</label>
-        </div>
-        <form method="dialog" className="ux-dialog-actions"><button>Schließen</button></form>
       </dialog>
     </div>
   );

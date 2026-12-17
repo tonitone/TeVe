@@ -10,19 +10,13 @@ import AppBar from '@mui/material/AppBar';
 import Box from '@mui/material/Box';
 import Container from '@mui/material/Container';
 import IconButton from '@mui/material/IconButton';
-import ListItemIcon from '@mui/material/ListItemIcon';
-import ListItemText from '@mui/material/ListItemText';
-import ListSubheader from '@mui/material/ListSubheader';
-import Menu from '@mui/material/Menu';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Toolbar from '@mui/material/Toolbar';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import CheckIcon from '@mui/icons-material/Check';
 import DarkModeIcon from '@mui/icons-material/DarkMode';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import LightModeIcon from '@mui/icons-material/LightMode';
-import SettingsIcon from '@mui/icons-material/Settings';
 import SettingsBrightnessIcon from '@mui/icons-material/SettingsBrightness';
 import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
@@ -42,6 +36,7 @@ import { createTheme, ThemeProvider, useColorScheme } from '@mui/material/styles
 import { useGuide } from '../use-guide.js';
 import { readPreferences, savePreferences } from '../../web/preferences.js';
 import { getProgrammeRows, programmeFilters } from '../../web/programme-filters.js';
+import { canStep, stepRows, getScheduleGaps } from '../../web/programme-step.js';
 import { nextSlot, slotOnDay } from '../../web/programme-time.js';
 import { UxApp } from './ux-app.jsx';
 import { ProgrammeImage, ProgrammeList } from './programme-views.jsx';
@@ -103,7 +98,7 @@ function ProgrammeControls(props) {
   const [expanded, setExpanded] = useState(false);
   if (wide) {
     return (
-      <Paper component="section" variant="outlined" aria-labelledby="programme-controls-heading" sx={{ p: 2, mb: 2 }}>
+      <Paper component="section" variant="outlined" aria-labelledby="programme-controls-heading" sx={{ p: 1, mb: .5 }}>
         <Typography id="programme-controls-heading" component="h2" variant="subtitle1" gutterBottom>Ansicht &amp; Filter</Typography>
         <ProgrammeControlFields {...props} />
       </Paper>
@@ -111,7 +106,7 @@ function ProgrammeControls(props) {
   }
   // On narrow screens the controls fold away; the settings live in App state and survive collapsing.
   return (
-    <Accordion disableGutters variant="outlined" expanded={expanded} onChange={(_, open) => setExpanded(open)} sx={{ mb: 2 }}
+    <Accordion disableGutters variant="outlined" expanded={expanded} onChange={(_, open) => setExpanded(open)} sx={{ mb: .5 }}
       slotProps={{ heading: { component: 'h2' } }}>
       <AccordionSummary expandIcon={<ExpandMoreIcon />} id="programme-controls-heading" aria-controls="programme-controls-content">
         <Typography component="span" variant="subtitle1">Ansicht &amp; Filter</Typography>
@@ -126,41 +121,24 @@ function ProgrammeControls(props) {
   );
 }
 
-function SettingsMenu() {
-  const { mode, setMode } = useColorScheme();
-  const [anchor, setAnchor] = useState(null);
-  function chooseMode(value) {
-    setMode(value);
-    savePreferences({ mode: value });
-  }
-  const open = Boolean(anchor);
-  return (
-    <>
-      <IconButton color="inherit" aria-label="Einstellungen" id="settings-button" aria-haspopup="true"
-        aria-controls={open ? 'settings-menu' : undefined} aria-expanded={open || undefined}
-        onClick={event => setAnchor(event.currentTarget)}>
-        <SettingsIcon />
-      </IconButton>
-      <Menu id="settings-menu" anchorEl={anchor} open={open} onClose={() => setAnchor(null)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }} transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-        slotProps={{ list: { 'aria-labelledby': 'settings-button' } }}>
-        <ListSubheader>Helligkeit</ListSubheader>
-        {colorModes.map(({ value, label, Icon }) => (
-          <MenuItem key={value} selected={mode === value} onClick={() => chooseMode(value)}>
-            <ListItemIcon><Icon fontSize="small" /></ListItemIcon>
-            <ListItemText>{label}</ListItemText>
-            {mode === value && <CheckIcon fontSize="small" />}
-          </MenuItem>
-        ))}
-      </Menu>
-    </>
-  );
+function SettingsMenu({ onChange }) {
+  const { setMode } = useColorScheme();
+  useEffect(() => {
+    const listener = event => {
+      const { name, value } = event.detail;
+      if (name === 'mode') setMode(value);
+      else if (name === 'showPayTv') onChange(name, value);
+    };
+    document.addEventListener('teve-setting', listener);
+    return () => document.removeEventListener('teve-setting', listener);
+  }, [setMode, onChange]);
+  return <teve-settings frontend="react" />;
 }
 
 const theme = createTheme({ cssVariables: { colorSchemeSelector: 'data' }, colorSchemes: { light: true, dark: true } });
 const cache = createCache({ key: 'mui', nonce: document.querySelector('meta[name="csp-nonce"]').content });
 
-const ChannelRow = memo(function ChannelRow({ row, index, start, from, until, now, focused, onOpen, onFocus, metrics }) {
+const ChannelRow = memo(function ChannelRow({ row, index, start, from, until, now, focused, onOpen, onFocus, metrics, scale, showGaps }) {
   const { channel, entries, latestEnds } = row;
   const visible = getVisibleEntries(entries, latestEnds, from, until);
   if (focused && !visible.includes(focused)) visible.push(focused);
@@ -170,6 +148,9 @@ const ChannelRow = memo(function ChannelRow({ row, index, start, from, until, no
         {channel.number ? <small>{channel.number}</small> : null}
         <span>{channel.name}</span>
       </div>
+      {showGaps && getScheduleGaps(entries).filter(gap => gap.end > from && gap.start < until).map(gap => (
+        <div className="programme-data-gap" key={gap.start} style={{ marginInlineStart: (gap.start - start) * scale, width: (gap.end - gap.start) * scale }}>Keine Programmdaten</div>
+      ))}
       {visible.map(programme => {
         const starts = clock.format(programme.start);
         const ends = clock.format(programme.end);
@@ -180,8 +161,8 @@ const ChannelRow = memo(function ChannelRow({ row, index, start, from, until, no
             className="programme-slot"
             key={`${programme.start}-${programme.end}-${programme.title}`}
             style={{
-              '--slot-start': `${(programme.start - start) * pixelsPerMs}px`,
-              width: (programme.end - programme.start) * pixelsPerMs,
+              '--slot-start': `${(programme.start - start) * scale}px`,
+              width: (programme.end - programme.start) * scale,
             }}
             data-live={programme.start <= now && now < programme.end || undefined}
             title={`${starts}–${ends} · ${programme.title}`}
@@ -256,15 +237,20 @@ function TimelineJumpBar({ bounds, now, targets, onJump, selected }) {
   );
 }
 
-function Timeline({ rows, bounds, now, onOpen, anchor }) {
+function Timeline({ rows, bounds, now, onOpen, anchor, showGaps = false }) {
   const scroller = useRef(null);
   const channelHeader = useRef(null);
   const [visibleWindow, setVisibleWindow] = useState(null);
   const [metrics, setMetrics] = useState({ ruler: rulerHeight, row: rowHeight });
   const [focus, setFocus] = useState(null);
   const [selectedJump, setSelectedJump] = useState(null);
+  const [visibleDay, setVisibleDay] = useState(() => date.format(now));
+  const [atEnd, setAtEnd] = useState(false);
   const { start, end } = bounds;
-  const timelineWidth = (end - start) * pixelsPerMs;
+  const landscape = useMediaQuery('(orientation: landscape)');
+  const scale = pixelsPerMs * (landscape ? 0.5 : 1);
+  const positionRef = useRef(null);
+  const timelineWidth = (end - start) * scale;
   const onFocus = useCallback((index, programme) => setFocus(index === null ? null : { index, programme }), []);
   const targets = useMemo(() => jumpTargets(now), [now]);
   // After a Berlin date change or an EPG update a fixed target can move or leave the timeline.
@@ -277,8 +263,16 @@ function Timeline({ rows, bounds, now, onOpen, anchor }) {
     // "Jetzt" resolves to the current time whenever the timeline is aligned, also after new EPG bounds.
     const time = anchor ? (anchor.live ? Date.now() : anchor.time)
       : selectedJump && selectedJump.id !== 'now' ? selectedJump.time : Date.now();
-    scroller.current.scrollLeft = Math.max(0, (time - start) * pixelsPerMs - 20);
-  }, [anchor, selectedJump, start, end]);
+    const previous = positionRef.current;
+    const element = scroller.current;
+    const sameTarget = previous && previous.anchor === anchor && previous.selectedJump === selectedJump;
+    const manuallyScrolled = sameTarget && Math.abs(previous.lastLeft - previous.alignedLeft) > 2;
+    const previousTime = previous && previous.start + previous.lastLeft / previous.scale;
+    element.scrollLeft = sameTarget && (manuallyScrolled || previous.scale !== scale)
+      ? Math.max(0, (previousTime - start) * scale)
+      : Math.max(0, (time - start) * scale - 20);
+    positionRef.current = { start, end, anchor, selectedJump, scale, lastLeft: element.scrollLeft, alignedLeft: manuallyScrolled ? -100 : element.scrollLeft };
+  }, [anchor, selectedJump, start, end, scale]);
 
   useLayoutEffect(() => {
     const element = scroller.current;
@@ -286,6 +280,12 @@ function Timeline({ rows, bounds, now, onOpen, anchor }) {
     function measure() {
       frame = 0;
       const left = Math.max(0, element.scrollLeft);
+      if (positionRef.current) positionRef.current.lastLeft = left;
+      setVisibleDay(previous => {
+        const day = date.format(start + left / scale);
+        return previous === day ? previous : day;
+      });
+      setAtEnd(left >= Math.max(0, element.scrollWidth - element.clientWidth) - 1);
       const top = Math.max(0, element.scrollTop);
       const width = Math.max(0, element.clientWidth - channelHeader.current.offsetWidth);
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
@@ -318,10 +318,10 @@ function Timeline({ rows, bounds, now, onOpen, anchor }) {
       element.removeEventListener('scroll', scheduleMeasure);
       size.disconnect();
     };
-  }, [rows.length]);
+  }, [rows.length, scale, start]);
 
-  const from = start + (visibleWindow?.from ?? 0) / pixelsPerMs;
-  const until = start + (visibleWindow?.until ?? 0) / pixelsPerMs;
+  const from = start + (visibleWindow?.from ?? 0) / scale;
+  const until = start + (visibleWindow?.until ?? 0) / scale;
   const visibleRows = visibleWindow ? rows.slice(visibleWindow.firstRow, visibleWindow.lastRow).map((_, index) => visibleWindow.firstRow + index) : [];
   const focused = focus && rows[focus.index]?.entries.includes(focus.programme) ? focus : null;
   if (visibleWindow && focused && !visibleRows.includes(focused.index)) visibleRows.push(focused.index);
@@ -335,21 +335,22 @@ function Timeline({ rows, bounds, now, onOpen, anchor }) {
       <div className="timeline-scroll" ref={scroller} tabIndex={0} role="region" aria-label="TV-Zeitleiste">
         <div className="timeline-track" style={{ '--time-width': `${timelineWidth}px`, height: metrics.ruler + rows.length * metrics.row }}>
           <div className="timeline-ruler">
-            <div className="channel-heading" ref={channelHeader}>Sender</div>
+            <div className="channel-heading" ref={channelHeader}><span>Sender</span><small>{visibleDay}</small></div>
             {ticks.map(tick => (
-              <div className="timeline-tick" key={tick} style={{ marginInlineStart: (tick - start) * pixelsPerMs }}>
-                <small>{date.format(tick)}</small>{clock.format(tick)}
+              <div className="timeline-tick" key={tick} style={{ marginInlineStart: (tick - start) * scale }}>
+                {(date.format(tick - halfHour) !== date.format(tick)) && <small>{date.format(tick)}</small>}{clock.format(tick)}
               </div>
             ))}
           </div>
           {visibleRows.map(index => (
             <ChannelRow key={rows[index].channel.id} row={rows[index]} index={index} start={start}
               from={from} until={until} now={now} focused={focused?.index === index ? focused.programme : null}
-              onOpen={onOpen} onFocus={onFocus} metrics={metrics} />
+              onOpen={onOpen} onFocus={onFocus} metrics={metrics} scale={scale} showGaps={showGaps} />
           ))}
-          {now >= start && now < end && <div className="timeline-now" aria-hidden="true" style={{ marginInlineStart: (now - start) * pixelsPerMs }} />}
+          {now >= start && now < end && <div className="timeline-now" aria-hidden="true" style={{ marginInlineStart: (now - start) * scale }} />}
         </div>
       </div>
+      {atEnd && <Typography variant="caption" role="status">Ende der verfügbaren Programmdaten</Typography>}
     </>
   );
 }
@@ -360,15 +361,19 @@ function App() {
   const [now, setNow] = useState(Date.now);
   const [settings, setSettings] = useState(initialProgrammeSettings);
   const [{ slot, time }, setSlot] = useState({ slot: 'now', time: null });
+  const [step, setStep] = useState({ offset: 0, at: null });
   const timeline = settings.view === 'timeline';
-  const at = timeline ? now : (time ?? now);
+  const at = timeline ? now : (step.at ?? time ?? now);
+
 
   function changeSetting(name, value) {
+    setStep({ offset: 0, at: null });
     setSettings(previous => ({ ...previous, [name]: value }));
     savePreferences({ [name]: value });
   }
 
   function changeSlot(value) {
+    setStep({ offset: 0, at: null });
     setSlot({ slot: value, time: value === 'now' ? null : nextSlot(value, Date.now()) });
   }
   useEffect(() => {
@@ -379,27 +384,39 @@ function App() {
   const queryTime = timeline ? (guide?.updated ?? 0) : at;
   const rows = useMemo(() => {
     if (!guide) return [];
-    const matches = getProgrammeRows(guide.channels, settings, queryTime, timeline);
-    return timeline ? matches.map(row => ({ ...row, latestEnds: indexEntries(row.entries) })) : matches;
-  }, [guide, queryTime, settings, timeline]);
+    const matches = getProgrammeRows(guide.channels, settings, queryTime, timeline || !!step.offset);
+    if (timeline) return matches.map(row => ({ ...row, latestEnds: indexEntries(row.entries) }));
+    return step.offset ? stepRows(matches, queryTime, step.offset).filter(row => row.program) : matches;
+  }, [guide, queryTime, settings, timeline, step.offset]);
+  function stepProgramme(direction) {
+    if (!guide || settings.view !== 'table') return;
+    setStep(previous => {
+      const reference = previous.at ?? time ?? Date.now();
+      const candidates = getProgrammeRows(guide.channels, settings, reference, true);
+      if (!canStep(candidates, reference, previous.offset, direction)) return previous;
+      const offset = previous.offset + direction;
+      return { offset, at: offset ? reference : null };
+    });
+  }
 
   return (
     <>
       <AppBar position="sticky" color="default" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
         <Toolbar>
           <Typography component="h1" variant="h6" sx={{ flexGrow: 1 }}>TeVe · {viewLabels[settings.view]}</Typography>
-          <SettingsMenu />
+          <IconButton aria-label="Aktualisieren" title="Aktualisieren" onClick={refresh} disabled={loading}><svg width="22" height="22" aria-hidden="true"><use href="/icons.svg#arrow-clockwise" /></svg></IconButton>
+          <SettingsMenu onChange={changeSetting} />
         </Toolbar>
       </AppBar>
-      <Container component="main" maxWidth="xl" sx={{ py: 2 }}>
+      <Container component="main" maxWidth="xl" sx={{ py: 1 }}>
       <ProgrammeControls settings={settings} slot={slot} onChange={changeSetting} onSlot={changeSlot} />
       {loading && <LinearProgress aria-label="TV-Programm wird geladen" />}
       {error && <Alert severity="error">{error}</Alert>}
       {guide?.stale && <Alert severity="warning">Der zuletzt verfügbare Programmstand wird angezeigt.</Alert>}
-      <Stack direction="row" spacing={2} sx={{ alignItems: 'center', my: 1.5 }}><Button onClick={refresh} disabled={loading}>Aktualisieren</Button>{guide && <Typography variant="body2" role="status">{rows.length} Sender</Typography>}</Stack>
+      <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', my: .25 }}>{guide && <Typography variant="caption" role="status">{rows.length} Sender</Typography>}{step.offset !== 0 && <Typography variant="caption" role="status">{step.offset > 0 ? 'Spätere' : 'Frühere'} Sendungen ({step.offset > 0 ? '+' : ''}{step.offset})</Typography>}</Stack>
       {rows.length > 0 && (timeline
-        ? <Timeline rows={rows} bounds={bounds} now={now} onOpen={setSelection} />
-        : <ProgrammeList view={settings.view} rows={rows} at={at} onOpen={setSelection} />)}
+        ? <Timeline rows={rows} bounds={bounds} now={now} onOpen={setSelection} showGaps={settings.filter === 'all' && !settings.imdbOnly} />
+        : <ProgrammeList view={settings.view} rows={rows} at={at} onOpen={setSelection} onStep={stepProgramme} />)}
       {guide && !rows.length && <Alert severity="info">{timeline ? 'Keine passenden Sendungen im verfügbaren Programm.' : 'Keine passenden Sendungen zu dieser Zeit.'}</Alert>}
       <Dialog open={Boolean(selection)} onClose={() => setSelection(null)} aria-labelledby="programme-title" fullWidth maxWidth="sm">
         <DialogTitle id="programme-title">{selection?.programme.title}</DialogTitle>

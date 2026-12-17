@@ -171,9 +171,9 @@ const ChannelRow = memo(function ChannelRow({ row, index, start, from, until, no
               aria-label={rating ? `${title}, ${rating}` : title}
               onFocus={() => onFocus(index, programme)} onBlur={() => onFocus(null)}
               onClick={() => onOpen({ channel, programme })}>
-              <span>{starts}–{ends}</span>
+              <span className="programme-slot-time">{starts}<span className="programme-slot-end">–{ends}</span></span>
               <strong>{programme.title}</strong>
-              {rating && <span>{rating}</span>}
+              {rating && <span className="programme-slot-rating">{rating}</span>}
             </button>
           </div>
         );
@@ -248,7 +248,7 @@ function Timeline({ rows, bounds, now, onOpen, anchor, showGaps = false }) {
   const [atEnd, setAtEnd] = useState(false);
   const { start, end } = bounds;
   const landscape = useMediaQuery('(orientation: landscape)');
-  const scale = pixelsPerMs * (landscape ? 0.5 : 1);
+  const scale = pixelsPerMs * (landscape ? 0.6 : 1);
   const positionRef = useRef(null);
   const timelineWidth = (end - start) * scale;
   const onFocus = useCallback((index, programme) => setFocus(index === null ? null : { index, programme }), []);
@@ -289,8 +289,8 @@ function Timeline({ rows, bounds, now, onOpen, anchor, showGaps = false }) {
       const top = Math.max(0, element.scrollTop);
       const width = Math.max(0, element.clientWidth - channelHeader.current.offsetWidth);
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-      const ruler = rem * rulerHeight / 16;
-      const row = rem * rowHeight / 16;
+      const ruler = channelHeader.current.parentElement.getBoundingClientRect().height;
+      const row = rem * parseFloat(getComputedStyle(element).getPropertyValue('--timeline-row-height'));
       setMetrics(previous => previous.ruler === ruler && previous.row === row ? previous : { ruler, row });
       const height = Math.max(0, element.clientHeight - ruler);
       element.style.setProperty('--time-scroll-left', `${left}px`);

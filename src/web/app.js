@@ -60,7 +60,7 @@ let timelineDays = [];
 const hour = 3600000;
 const halfHour = hour / 2;
 const landscape = matchMedia('(orientation: landscape)');
-const timelinePosition = duration => duration / 60000 * (landscape.matches ? 2.5 : 5);
+const timelinePosition = duration => duration / 60000 * (landscape.matches ? 3 : 5);
 
 
 function saveSettings() {
@@ -117,7 +117,7 @@ function channelName(name) {
 
 function titleBlock(program) {
   const block = element('div', 'title-text');
-  const title = element('button', 'title-button btn btn-text p-0 text-start fw-semibold lh-sm', program.title);
+  const title = element('button', 'title-button btn btn-text p-0 text-start fw-normal lh-sm', program.title);
   title.type = 'button';
   block.append(title);
   const metadata = [program.genre, program.episode, program.subtitle].filter(Boolean);
@@ -152,7 +152,7 @@ function progressFor(channel) {
 
 function scheduleDetails(channel, program, live) {
   const block = element('div', 'schedule-details');
-  const title = element('button', 'title-button btn btn-text p-0 text-start fw-semibold lh-sm', program.title);
+  const title = element('button', 'title-button btn btn-text p-0 text-start fw-normal lh-sm', program.title);
   title.type = 'button';
   const hours = time.format(program.start) + '–' + time.format(program.end);
   const meta = element('div', 'small fg-2 mt-1');
@@ -345,9 +345,13 @@ function showTimeline(rows, updated) {
       const content = element('button', 'timeline-slot-content');
       content.type = 'button';
       content.dataset.details = id;
-      content.append(element('span', 'timeline-slot-label', hours), element('strong', 'timeline-slot-label', program.title));
-      if (Number.isFinite(program.rating)) {
-        content.append(element('span', 'timeline-slot-label timeline-slot-rating', 'IMDb ' + scoreFormat.format(program.rating)));
+      const timeLabel = element('span', 'timeline-slot-label', time.format(program.start));
+      timeLabel.append(element('span', 'timeline-slot-end', '–' + time.format(program.end)));
+      const rating = Number.isFinite(program.rating) ? 'IMDb ' + scoreFormat.format(program.rating) : '';
+      content.setAttribute('aria-label', [channel.name, hours, program.title, rating].filter(Boolean).join(', '));
+      content.append(timeLabel, element('strong', 'timeline-slot-label', program.title));
+      if (rating) {
+        content.append(element('span', 'timeline-slot-label timeline-slot-rating', rating));
       }
       slot.append(content);
       track.append(slot);
@@ -620,7 +624,7 @@ function stepProgramme(direction) {
 }
 installProgrammeSwipe(programmeScroller, stepProgramme);
 landscape.addEventListener('change', () => {
-  const previousAnchor = timelineStart !== undefined ? timelineStart + programmeScroller.scrollLeft / (landscape.matches ? 5 / 60000 : 2.5 / 60000) : null;
+  const previousAnchor = timelineStart !== undefined ? timelineStart + programmeScroller.scrollLeft / (landscape.matches ? 5 / 60000 : 3 / 60000) : null;
   render();
   if (settings.view === 'timeline' && previousAnchor !== null) {
     programmeScroller.scrollLeft = timelinePosition(previousAnchor - timelineStart);

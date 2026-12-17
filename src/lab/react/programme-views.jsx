@@ -46,7 +46,7 @@ function Schedule({ row, at, onOpen }) {
     <>
       {program ? (
         <>
-          <Button sx={{ minHeight: 44, textAlign: 'start', textTransform: 'none' }} onClick={() => onOpen({ channel, programme: program })}>{program.title}</Button>
+          <Button sx={{ minHeight: 44, textAlign: 'start', textTransform: 'none', fontWeight: 400 }} onClick={() => onOpen({ channel, programme: program })}>{program.title}</Button>
           <Typography variant="body2">{day.format(program.start) !== day.format(at) && day.format(program.start) + ' · '}{clock.format(program.start)}–{clock.format(program.end)} Uhr</Typography>
         </>
       ) : <Typography variant="body2">Keine Sendung zu dieser Zeit</Typography>}

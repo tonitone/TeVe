@@ -753,3 +753,55 @@ test('Bootstrap table and React table step across midnight using the same keyboa
     } finally { await page.close(); }
   }
 });
+
+test('all three themes use a 90px half-hour in landscape, normal titles and compact time labels', async () => {
+  const page = await browser.newPage({ viewport: { width: 874, height: 402 } });
+  const now = Date.parse('2026-12-17T19:00:00Z');
+  await page.clock.setFixedTime(now);
+  await page.route('**/api/guide', route => route.fulfill({ json: {
+    updated: now,
+    channels: Array.from({ length: 10 }, (_, index) => ({
+      id: 'test' + index, name: 'Testsender ' + index, number: index + 1,
+      entries: [
+        { title: 'Tagesschau', start: now, end: now + 30 * 60_000, rating: 7.3 },
+        { title: 'Das 1% Quiz - Wie clever ist Deutschland?', start: now + 30 * 60_000, end: now + 120 * 60_000, rating: 6.6 },
+        { title: 'Nachrichten', start: now + 120 * 60_000, end: now + 135 * 60_000 },
+        { title: 'Buchstaben Battle', start: now + 135 * 60_000, end: now + 6 * 3600_000 },
+      ],
+    })),
+  } }));
+  try {
+    for (const [path, slotClass, buttonClass, endClass] of [
+      ['bootstrap/', '.timeline-slot', '.timeline-slot-content', '.timeline-slot-end'],
+      ['lab/react/', '.programme-slot', '.programme-slot-content', '.programme-slot-end'],
+      ['lab/react/?theme=ux-01', '.programme-slot', '.programme-slot-content', '.programme-slot-end'],
+    ]) {
+      await page.goto(base + path);
+      const short = page.locator(slotClass).filter({ hasText: 'Tagesschau' }).first();
+      const long = page.locator(slotClass).filter({ hasText: 'Das 1% Quiz' }).first();
+      await short.waitFor();
+      await settle(page);
+      assert.equal(Math.round((await short.boundingBox()).width), 90, path);
+      assert.equal(await short.locator('strong').evaluate(node => getComputedStyle(node).fontWeight), '400', path);
+      assert.equal(await short.locator('strong').evaluate(node => getComputedStyle(node).whiteSpace), 'nowrap', path);
+      assert.equal(await short.locator(endClass).isVisible(), true, path);
+      const mini = page.locator(slotClass).filter({ hasText: 'Nachrichten' }).first();
+      assert.equal(await mini.locator(endClass).isVisible(), false, path);
+      assert.equal(await long.locator(endClass).isVisible(), true, path);
+      assert.match(await short.locator(buttonClass).getAttribute('aria-label'), /Tagesschau.*IMDb 7,3/, path);
+      if (path.includes('ux-01')) {
+        const { header, timeline, day, filters, time, button } = await page.evaluate(() => {
+          const box = selector => document.querySelector(selector).getBoundingClientRect().toJSON();
+          return { header: box('.ux-header'), timeline: box('.timeline-scroll'), day: box('.ux-day'),
+            filters: box('.ux-filters'), time: box('.ux-times'), button: box('.ux-day button') };
+        });
+        assert.ok(header.height <= 110, 'UX 01 keeps the header to two rows');
+        assert.ok(Math.abs(day.top - filters.top) <= 2 && Math.abs(time.top - filters.top) <= 2, 'date, time and filters are on one row');
+        assert.ok(timeline.height >= 270 && timeline.bottom <= 403, `timeline occupies the remaining viewport: ${JSON.stringify({header, timeline})}`);
+        assert.ok(button.height >= 44, 'touch targets stay large enough');
+      }
+    }
+  } finally {
+    await page.close();
+  }
+});

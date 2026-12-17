@@ -64,7 +64,14 @@ export function ProgrammeList({ view, rows, at, onOpen, onStep }) {
   }, [view]);
   if (view === 'cards') {
     return (
-      <Box aria-label="TV-Programm als Karten" sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 16rem), 1fr))', gap: 2 }}>
+      <Box aria-label="TV-Programm als Karten" sx={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 16rem), 1fr))',
+        gap: 2,
+        '@media (orientation: portrait) and (min-width: 48rem) and (max-width: 75rem)': {
+          gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+        },
+      }}>
         {rows.map(row => (
           <Card component="article" variant="outlined" key={row.channel.id}>
             <ProgrammeImage programme={row.program} />

@@ -805,3 +805,56 @@ test('all three themes use a 90px half-hour in landscape, normal titles and comp
     await page.close();
   }
 });
+
+test('React keeps iPad controls compact and refreshes the guide in place', async () => {
+  const page = await browser.newPage({ viewport: { width: 1366, height: 1024 }, reducedMotion: 'reduce' });
+  const now = Date.parse('2026-12-17T22:43:00Z');
+  await page.clock.setFixedTime(now);
+  let title = 'Testsendeprogramm';
+  await page.route('**/api/guide', route => route.fulfill({ json: {
+    updated: now,
+    channels: Array.from({ length: 20 }, (_, index) => ({
+      id: 'ipad-' + index, name: 'Testsender ' + index, number: index + 1,
+      entries: [{ title, start: now - 4 * 3600_000, end: now + 9 * 3600_000 }],
+    })),
+  } }));
+  try {
+    await page.goto(base + 'lab/react/');
+    await page.locator('.programme-slot').first().waitFor();
+    await settle(page);
+    const refresh = page.getByRole('button', { name: 'Aktualisieren' });
+    const heading = await page.getByRole('heading', { level: 1 }).boundingBox();
+    assert.ok((await refresh.boundingBox()).x - (heading.x + heading.width) < 12);
+    const jump = page.getByRole('group', { name: 'Springe zu' });
+    const date = page.locator('.timeline-jump-date');
+    assert.ok((await date.boundingBox()).x >= (await jump.boundingBox()).x + (await jump.boundingBox()).width);
+    const timeline = page.getByRole('region', { name: 'TV-Zeitleiste' });
+    assert.ok((await timeline.boundingBox()).y < 180);
+    assert.ok((await timeline.boundingBox()).height > 830);
+
+    await timeline.evaluate(node => { node.scrollLeft += 400; node.scrollTop = 90; });
+    await settle(page);
+    const position = () => timeline.evaluate(node => [node.scrollLeft, node.scrollTop, node.getBoundingClientRect().top]);
+    const before = await position();
+    let navigated = false;
+    page.on('framenavigated', frame => { if (frame === page.mainFrame()) navigated = true; });
+    title = 'Aktualisiertes Testsendeprogramm';
+    await refresh.click();
+    await page.locator('.programme-slot').getByText(title, { exact: true }).first().waitFor();
+    assert.equal(navigated, false);
+    assert.deepEqual(await position(), before);
+
+    await page.setViewportSize({ width: 1024, height: 1366 });
+    await page.getByRole('combobox', { name: 'Ansicht' }).click();
+    await page.getByRole('option', { name: 'Karten' }).click();
+    const cards = page.locator('[aria-label="TV-Programm als Karten"] article');
+    const first = await cards.nth(0).boundingBox();
+    const second = await cards.nth(1).boundingBox();
+    const third = await cards.nth(2).boundingBox();
+    assert.equal(first.y, second.y);
+    assert.ok(first.x < second.x && third.y > first.y);
+    assert.equal(first.x, third.x);
+  } finally {
+    await page.close();
+  }
+});

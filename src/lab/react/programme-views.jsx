@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
+import { installProgrammeSwipe } from '../../web/programme-step.js';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
@@ -13,6 +14,7 @@ import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 
 const clock = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit' });
+const day = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', weekday: 'short', day: '2-digit', month: '2-digit' });
 const rating = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 // Same image behaviour as the Bootstrap frontend: try every URL, no referrer, hide when none loads.
@@ -45,15 +47,21 @@ function Schedule({ row, at, onOpen }) {
       {program ? (
         <>
           <Button sx={{ minHeight: 44, textAlign: 'start', textTransform: 'none' }} onClick={() => onOpen({ channel, programme: program })}>{program.title}</Button>
-          <Typography variant="body2">{clock.format(program.start)}–{clock.format(program.end)} Uhr</Typography>
+          <Typography variant="body2">{day.format(program.start) !== day.format(at) && day.format(program.start) + ' · '}{clock.format(program.start)}–{clock.format(program.end)} Uhr</Typography>
         </>
       ) : <Typography variant="body2">Keine Sendung zu dieser Zeit</Typography>}
-      {next && <Typography variant="body2" color="text.secondary">Danach {clock.format(next.start)} · {next.title}</Typography>}
+      {next && <Typography variant="body2" color="text.secondary">Danach {day.format(next.start) !== day.format(program?.start ?? at) && day.format(next.start) + ' · '}{clock.format(next.start)} · {next.title}</Typography>}
     </>
   );
 }
 
-export function ProgrammeList({ view, rows, at, onOpen }) {
+export function ProgrammeList({ view, rows, at, onOpen, onStep }) {
+  const tableRegion = useRef(null);
+  const step = useRef(onStep);
+  step.current = onStep;
+  useEffect(() => {
+    if (view === 'table' && tableRegion.current) return installProgrammeSwipe(tableRegion.current, direction => step.current(direction));
+  }, [view]);
   if (view === 'cards') {
     return (
       <Box aria-label="TV-Programm als Karten" sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 16rem), 1fr))', gap: 2 }}>
@@ -71,7 +79,7 @@ export function ProgrammeList({ view, rows, at, onOpen }) {
     );
   }
   return (
-    <TableContainer>
+    <TableContainer ref={tableRegion} tabIndex={0} role="region" aria-label="Sendungen – mit Pfeiltasten oder Wischen blättern" sx={{ touchAction: 'pan-y' }}>
       <Table size="small" sx={{ '& th, & td': { verticalAlign: 'top', overflowWrap: 'anywhere' } }} aria-label="TV-Programm als Tabelle">
         <TableHead><TableRow><TableCell>Sender</TableCell><TableCell>Programm</TableCell><TableCell align="right">IMDb</TableCell></TableRow></TableHead>
         <TableBody>

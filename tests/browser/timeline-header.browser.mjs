@@ -513,45 +513,30 @@ test('retired evening, design and Raster pages redirect to the TV guide', async 
   }
 });
 
-test('theme footer starts in light React and remembers the selected frontend', async () => {
+test('header dropdown starts in light React and switches themes immediately', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, colorScheme: 'dark' });
   try {
     await page.goto(base);
     await page.waitForURL(base + 'lab/react/');
     await page.waitForFunction(() => document.documentElement.hasAttribute('data-light'));
-
-    const picker = page.getByRole('combobox', { name: 'Theme', exact: true });
-    const applyTheme = page.getByRole('button', { name: 'Anwenden', exact: true });
-    const eveningLink = page.locator('a[href="/abend"], a[href="/abend/"]');
-    const footerPosition = await picker.boundingBox();
-    assert.ok(footerPosition.y + footerPosition.height <= 844);
-    assert.equal(await picker.inputValue(), 'react');
-    assert.deepEqual(await picker.locator('option').evaluateAll(options => options.map(option => option.value)),
+    const settings = page.getByRole('button', { name: 'Einstellungen', exact: true });
+    const panel = page.getByRole('region', { name: 'Einstellungen', exact: true });
+    await settings.click();
+    assert.equal(await panel.getByRole('radio', { name: 'React', exact: true }).isChecked(), true);
+    assert.deepEqual(await panel.locator('[name=frontend]').evaluateAll(options => options.map(option => option.value)),
       ['bootstrap', 'ux-01', 'react']);
-    assert.equal(await eveningLink.count(), 0);
-
-    const storedFrontend = () => page.evaluate(() => JSON.parse(localStorage.getItem('TeVe-preferences-v1'))?.frontend);
-    const previousFrontend = await storedFrontend();
-    await picker.press('ArrowUp');
-    await picker.press('ArrowUp');
-    assert.equal(await picker.inputValue(), 'bootstrap');
-    assert.equal(page.url(), base + 'lab/react/');
-    assert.equal(await storedFrontend(), previousFrontend);
-    await page.keyboard.press('Tab');
-    assert.equal(await applyTheme.evaluate(button => button === document.activeElement), true);
-    await page.keyboard.press('Enter');
+    assert.equal(await page.locator('.theme-footer').count(), 0);
+    assert.equal(await page.getByRole('button', { name: 'Anwenden' }).count(), 0);
+    await panel.getByRole('radio', { name: 'Bootstrap', exact: true }).click();
     await page.waitForURL(base + 'bootstrap/');
     await page.goto(base);
     await page.waitForURL(base + 'bootstrap/');
-    assert.equal(await picker.inputValue(), 'bootstrap');
-    assert.deepEqual(await picker.locator('option').evaluateAll(options => options.map(option => option.value)),
-      ['bootstrap', 'ux-01', 'react']);
+    await settings.click();
+    assert.equal(await panel.getByRole('radio', { name: 'Bootstrap', exact: true }).isChecked(), true);
+    await page.keyboard.press('Escape');
+    assert.equal(await panel.isVisible(), false);
     await page.locator('.timeline-row').first().waitFor();
-    assert.equal(await eveningLink.count(), 0);
-    assert.equal(await picker.getByRole('option', { name: 'Abendprogramm' }).count(), 0);
-  } finally {
-    await page.close();
-  }
+  } finally { await page.close(); }
 });
 
 test('preference migration falls back to a valid legacy theme when mode is invalid', async () => {
@@ -563,8 +548,8 @@ test('preference migration falls back to a valid legacy theme when mode is inval
       JSON.stringify({ mode: 'auto', theme: 'dark', showPayTv: true })));
     await page.reload();
     await page.waitForFunction(() => document.documentElement.hasAttribute('data-dark'));
-    await page.getByRole('combobox', { name: 'Theme', exact: true }).selectOption('bootstrap');
-    await page.getByRole('button', { name: 'Anwenden', exact: true }).click();
+    await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
+    await page.getByRole('radio', { name: 'Bootstrap', exact: true }).click();
     await page.waitForURL(base + 'bootstrap/');
     assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('TeVe-preferences-v1'))),
       { mode: 'dark', showPayTv: true, frontend: 'bootstrap', version: 1 });
@@ -582,7 +567,8 @@ test('a saved Raster theme falls back to React without losing the saved brightne
     await page.goto(base + 'raster/?theme=nacht');
     await page.waitForURL(base + 'lab/react/');
     await page.waitForFunction(() => document.documentElement.hasAttribute('data-dark'));
-    assert.equal(await page.getByRole('combobox', { name: 'Theme', exact: true }).inputValue(), 'react');
+    await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
+    assert.equal(await page.getByRole('radio', { name: 'React', exact: true }).isChecked(), true);
   } finally {
     await page.close();
   }
@@ -603,7 +589,9 @@ test('UX 01 keeps the selected time and filter when switching to the desktop tim
       }],
     } }));
     await page.goto(base + 'lab/react/?theme=ux-01');
-    assert.equal(await page.locator('#frontend-variant').inputValue(), 'ux-01');
+    await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
+    assert.equal(await page.getByRole('radio', { name: 'UX 01', exact: true }).isChecked(), true);
+    await page.keyboard.press('Escape');
     await page.getByRole('button', { name: '20:15', exact: true }).click();
     const film = page.getByRole('button', { name: /20:00–21:00 Abendfilm/ });
     await film.click();
@@ -632,18 +620,17 @@ test('accessibility settings persist across themes and can be reset at 200 perce
   try {
     await page.goto(base + 'bootstrap/');
     const trigger = page.getByRole('button', { name: 'Barrierefreiheit', exact: true });
-    const dialog = page.getByRole('dialog', { name: 'Barrierefreiheit', exact: true });
+    const dialog = page.getByRole('region', { name: 'Barrierefreiheit', exact: true });
     await trigger.click();
-    assert.equal(await dialog.getByLabel('Schriftgröße').evaluate(control => control === document.activeElement), true);
     await dialog.getByLabel('Schriftgröße').selectOption('200');
-    await dialog.getByLabel('Hoher Kontrast').check();
-    await dialog.getByLabel('Bewegung reduzieren').check();
+    await dialog.getByRole('radio', { name: 'Hoch (AAA-Ziel)', exact: true }).check();
+    await dialog.getByLabel('Animationen reduzieren').check();
     await dialog.getByLabel('Tastaturfokus hervorheben').check();
     await page.keyboard.press('Escape');
     assert.equal(await trigger.evaluate(button => button === document.activeElement), true);
 
-    await page.locator('#frontend-variant').selectOption('ux-01');
-    await page.getByRole('button', { name: 'Anwenden' }).click();
+    await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
+    await page.getByRole('radio', { name: 'UX 01', exact: true }).click();
     await page.waitForURL('**/lab/react/?theme=ux-01');
     for (const path of ['lab/react/?theme=ux-01', 'lab/react/']) {
       await page.goto(base + path);
@@ -655,10 +642,10 @@ test('accessibility settings persist across themes and can be reset at 200 perce
     }
 
     await trigger.click();
-    await dialog.getByRole('button', { name: 'Zurücksetzen' }).click();
+    await dialog.getByRole('button', { name: 'Einstellungen zurücksetzen' }).click();
     assert.equal(await dialog.getByLabel('Schriftgröße').inputValue(), '100');
-    assert.equal(await dialog.getByLabel('Hoher Kontrast').isChecked(), false);
-    await dialog.getByRole('button', { name: 'Schließen' }).click();
+    assert.equal(await dialog.getByRole('radio', { name: 'Hoch (AAA-Ziel)', exact: true }).isChecked(), false);
+    await page.keyboard.press('Escape');
     await page.reload();
     await trigger.waitFor();
     assert.equal(await page.locator('html').evaluate(root => getComputedStyle(root).fontSize), '16px');
@@ -710,5 +697,59 @@ test('Bootstrap and React show the actual sender number without the feed country
     }
   } finally {
     await page.close();
+  }
+});
+
+test('IMDb toggling retains the Bootstrap timeline and applies only the final choice', async () => {
+  const page = await browser.newPage({ viewport: { width: 1100, height: 800 } });
+  const now = Date.parse('2026-12-17T22:30:00Z');
+  await page.clock.setFixedTime(now);
+  await page.route('**/api/guide', route => route.fulfill({ json: { updated: now, channels: [{
+    id: 'test', name: 'Test', number: 1, entries: [
+      { title: 'Bewertet', start: now - 60_000, end: now + 60_000, rating: 7 },
+      { title: 'Ohne IMDb', start: now + 60_000, end: now + 180_000 },
+      { title: 'Übermorgen', start: now + 28 * 3600000, end: now + 29 * 3600000, rating: 8 },
+    ],
+  }] } }));
+  try {
+    await page.goto(base + 'bootstrap/');
+    await page.waitForSelector('.timeline-slot');
+    const before = await page.locator('.programme-timeline').elementHandle();
+    assert.equal(await page.locator('.timeline-slot[title*="Übermorgen"]').count(), 1);
+    await page.evaluate(() => {
+      const input = document.getElementById('imdb-only');
+      for (let i = 0; i < 7; i++) input.click();
+    });
+    await page.waitForSelector('#program[data-imdb-only]');
+    assert.equal(await page.locator('.timeline-slot[title*="Ohne IMDb"]').isVisible(), false);
+    assert.equal(await before.evaluate(node => node === document.querySelector('.programme-timeline')), true);
+    await page.evaluate(() => document.getElementById('imdb-only').click());
+    await page.waitForFunction(() => !document.getElementById('program').hasAttribute('data-imdb-only'));
+    assert.equal(await page.locator('.timeline-slot[title*="Ohne IMDb"]').isVisible(), true);
+  } finally { await page.close(); }
+});
+
+test('Bootstrap table and React table step across midnight using the same keyboard navigation as swiping', async () => {
+  const now = Date.parse('2026-12-17T22:30:00Z');
+  for (const path of ['bootstrap/', 'lab/react/', 'lab/react/?theme=ux-01']) {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    try {
+      await page.clock.setFixedTime(now);
+      await page.addInitScript(() => localStorage.setItem('TeVe-preferences-v1', JSON.stringify({ view: 'table' })));
+      await page.route('**/api/guide', route => route.fulfill({ json: { updated: now, channels: [{
+        id: 'test', name: 'Test', number: 1, entries: [
+          { title: 'Letzte Sendung', start: now - 1800000, end: now + 1800000 },
+          { title: 'Erste am Freitag', start: now + 1800000, end: now + 3600000 },
+        ],
+      }] } }));
+      await page.goto(base + path);
+      const region = path === 'bootstrap/' ? page.locator('#program') : path.includes('ux-01') ? page.locator('#ux-programme') : page.getByRole('region', { name: /Sendungen –/ });
+      await region.getByRole('button', { name: /Letzte Sendung/ }).waitFor();
+      await region.focus();
+      await page.keyboard.press('ArrowRight');
+      await region.getByRole('button', { name: /Erste am Freitag/ }).waitFor();
+      await page.keyboard.press('ArrowLeft');
+      await region.getByRole('button', { name: /Letzte Sendung/ }).waitFor();
+    } finally { await page.close(); }
   }
 });

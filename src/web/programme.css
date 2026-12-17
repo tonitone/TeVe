@@ -312,3 +312,16 @@ strong.timeline-slot-label { font-weight: var(--bs-font-weight-semibold, 600); }
   --theme-footer-fg: var(--bs-fg-body);
   --theme-footer-line: var(--bs-border-color);
 }
+
+.programme-scroll-table { touch-action: pan-y; }
+.programme-scroll-timeline[data-imdb-only] .timeline-slot[data-rated="false"],
+.programme-scroll-timeline[data-imdb-only] .timeline-row[data-has-imdb="false"] { display: none; }
+@media (orientation: landscape) {
+  .timeline-track { background-size: 75px 100%; background-image: repeating-linear-gradient(to right, var(--bs-border-color) 0 1px, transparent 1px 75px); }
+  strong.timeline-slot-label { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+  .timeline-slot-content { padding: .2rem .35rem; }
+}
+
+.timeline-data-gap { position: absolute; inset-block: .2rem; inset-inline-start: var(--slot-offset); display: grid; align-content: center; padding: .25rem; overflow: hidden; white-space: normal; font-size: .75rem; color: var(--bs-fg-2, CanvasText); border: 1px dashed var(--bs-border-color, GrayText); }
+[data-imdb-only] .timeline-data-gap { display: none; }
+#timeline-end-notice { grid-column: 1 / -1; }

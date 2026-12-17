@@ -1,3 +1,4 @@
+import { canStep, stepRows, installProgrammeSwipe, getScheduleGaps } from './programme-step.js';
 import { nextSlot } from './programme-time.js';
 import { readPreferences, savePreferences } from './preferences.js';
 import { getProgrammeRows, programmeFilters } from './programme-filters.js';
@@ -51,11 +52,16 @@ let limit = 36;
 let renderedKey = '';
 let visiblePrograms = new Map();
 let selectedTime = null;
+let programmeStep = 0;
+let stepAnchor = null;
 let timelineStart;
+let timelineEnd;
 let timelineDays = [];
 const hour = 3600000;
 const halfHour = hour / 2;
-const timelinePosition = duration => duration / 60000 * 5;
+const landscape = matchMedia('(orientation: landscape)');
+const timelinePosition = duration => duration / 60000 * (landscape.matches ? 2.5 : 5);
+
 
 function saveSettings() {
   const { mode, ...programmeSettings } = settings;
@@ -150,7 +156,7 @@ function scheduleDetails(channel, program, live) {
   title.type = 'button';
   const hours = time.format(program.start) + '–' + time.format(program.end);
   const meta = element('div', 'small fg-2 mt-1');
-  meta.append(element('span', 'programme-hours', hours));
+  meta.append(element('span', 'programme-hours', (programmeStep && timelineDate.format(program.start) !== timelineDate.format(stepAnchor) ? timelineDate.format(program.start) + ' · ' : '') + hours));
   const extra = [program.genre, program.episode].filter(Boolean).join(' · ');
   if (extra) {
     meta.append(element('span', 'programme-meta', extra));
@@ -216,7 +222,7 @@ function showTable(rows, now, live = true) {
     const next = entries.find(entry => entry.start >= (program?.end ?? now));
     if (next) {
       const line = element('div', 'programme-next d-flex flex-wrap gap-2 mt-2 small fg-2');
-      line.append(element('span', 'fw-semibold', 'Danach ' + time.format(next.start)),
+      line.append(element('span', 'fw-semibold', 'Danach ' + (timelineDate.format(next.start) !== timelineDate.format(program?.start ?? now) ? timelineDate.format(next.start) + ' · ' : '') + time.format(next.start)),
         element('span', 'next-title', next.title));
       programCell.append(line);
     }
@@ -250,7 +256,7 @@ function showCards(rows, live = true) {
       const next = entries.find(entry => entry.start >= program.end);
       if (next) {
         const line = element('div', 'programme-next d-flex flex-wrap gap-2 mt-2 small fg-2');
-        line.append(element('span', 'fw-semibold', 'Danach ' + time.format(next.start)),
+        line.append(element('span', 'fw-semibold', 'Danach ' + (timelineDate.format(next.start) !== timelineDate.format(program?.start ?? now) ? timelineDate.format(next.start) + ' · ' : '') + time.format(next.start)),
           element('span', 'next-title', next.title));
         body.append(line);
       }
@@ -264,7 +270,7 @@ function showCards(rows, live = true) {
 function showTimeline(rows, updated) {
   // Bound the visible axis even when a feed entry spans an implausibly long period.
   const windowStart = updated - 6 * hour;
-  const windowEnd = updated + 26 * hour;
+  const windowEnd = updated + 49 * hour;
   let first = Infinity;
   let last = -Infinity;
   for (const { channel } of rows) {
@@ -277,7 +283,7 @@ function showTimeline(rows, updated) {
   if (!Number.isFinite(first)) return element('p', 'p-3', 'Keine Programmdaten verfügbar.');
 
   timelineStart = Math.floor(first / halfHour) * halfHour;
-  const end = Math.ceil(last / halfHour) * halfHour;
+  const end = timelineEnd = Math.ceil(last / halfHour) * halfHour;
   const board = element('div', 'programme-timeline');
   const width = timelinePosition(end - timelineStart) + 'px';
   board.style.setProperty('--timeline-width', width);
@@ -303,9 +309,21 @@ function showTimeline(rows, updated) {
 
   for (const { channel, entries } of rows) {
     const row = element('div', 'timeline-row');
+    row.dataset.hasImdb = String(entries.some(program => Number.isFinite(program.rating)));
     const track = element('div', 'timeline-track');
     track.setAttribute('role', 'group');
     track.setAttribute('aria-label', channel.name);
+    if (settings.filter === 'all') {
+      for (const gap of getScheduleGaps(entries)) {
+        const start = Math.max(gap.start, windowStart);
+        const stop = Math.min(gap.end, windowEnd);
+        if (stop <= start) continue;
+        const missing = element('div', 'timeline-data-gap', 'Keine Programmdaten');
+        missing.style.setProperty('--slot-offset', timelinePosition(start - timelineStart) + 'px');
+        missing.style.width = timelinePosition(stop - start) + 'px';
+        track.append(missing);
+      }
+    }
     for (const program of entries) {
       const start = Math.max(program.start, windowStart);
       const stop = Math.min(program.end, windowEnd);
@@ -316,6 +334,7 @@ function showTimeline(rows, updated) {
       // The slot is a plain box; the button inside it sticks to the channel column, so the title stays readable.
       // WebKit does not apply position: sticky inside a button, so the button cannot be the slot itself.
       const slot = element('div', 'timeline-slot');
+      slot.dataset.rated = String(Number.isFinite(program.rating));
       slot.dataset.details = id;
       slot.dataset.timelineStart = program.start;
       slot.dataset.timelineEnd = program.end;
@@ -374,6 +393,9 @@ function syncTimelineScroll(container) {
   }
   const label = timelineDate.format(timelineStart + offset / timelinePosition(1));
   if (timelineDay.textContent !== label) timelineDay.textContent = label;
+  const notice = $('timeline-end-notice');
+  notice.hidden = offset < Math.max(0, container.scrollWidth - container.clientWidth) - 1;
+
 }
 
 function renderDetails(id) {
@@ -410,9 +432,10 @@ function tick(now) {
     const marker = board.querySelector('.timeline-now');
     const position = timelinePosition(now - timelineStart);
     marker.style.setProperty('--now-offset', position + 'px');
-    marker.hidden = position < 0 || position >= board.querySelector('.timeline-track').offsetWidth;
+    marker.hidden = position < 0 || now >= timelineEnd;
     for (const slot of board.querySelectorAll('[data-timeline-start]')) {
       const current = Number(slot.dataset.timelineStart) <= now && now < Number(slot.dataset.timelineEnd);
+      if (slot.classList.contains('timeline-slot-live') === current) continue;
       slot.classList.toggle('timeline-slot-live', current);
       // The focusable button announces the running programme; the slot keeps the visual state.
       const button = slot.querySelector('.timeline-slot-content');
@@ -439,7 +462,6 @@ function applyAppearance() {
   root.toggleAttribute('data-teve-shadows', settings.shadows);
   root.toggleAttribute('data-teve-compact', settings.compact);
   root.toggleAttribute('data-teve-static', !settings.transitions);
-  $('theme-icon').setAttribute('href', '/icons.svg#' + { light: 'sun', dark: 'moon-stars', system: 'circle-half' }[settings.mode]);
   document.querySelector('meta[name="theme-color"]').content = themeColors[mode];
 }
 function setupProgrammeToolbar() {
@@ -464,8 +486,8 @@ function setupProgrammeToolbar() {
   setLayout(wideScreen.matches);
 }
 function syncControls() {
-  $('sort').value = settings.sort;
   $('programme-time-controls').hidden = settings.view === 'timeline';
+  $('program').setAttribute('aria-description', settings.view === 'table' ? 'Mit Pfeiltasten oder horizontalem Wischen zur vorherigen oder nächsten Sendung.' : '');
   $('imdb-only').checked = settings.imdbOnly;
   $('imdb-only').closest('label').querySelector('use').setAttribute('href', settings.imdbOnly ? '/icons.svg#star-fill' : '/icons.svg#star');
   for (const key of ['filter', 'view']) {
@@ -480,11 +502,14 @@ function syncControls() {
 function render(now = Date.now()) {
   const channels = guide?.channels || [];
   const timeline = settings.view === 'timeline';
-  const live = timeline || selectedTime === null;
-  const at = live ? now : selectedTime;
-  const heading = timeline ? 'Zeitleiste' : live ? 'Jetzt im TV' : date.format(at) + ' · ' + time.format(at) + ' Uhr';
+  const live = timeline || (selectedTime === null && programmeStep === 0);
+  const at = timeline ? now : stepAnchor ?? selectedTime ?? now;
+  const heading = programmeStep && !timeline ? (programmeStep > 0 ? 'Spätere Sendungen' : 'Frühere Sendungen') + ' (' + (programmeStep > 0 ? '+' : '') + programmeStep + ')' : timeline ? 'Zeitleiste' : live ? 'Jetzt im TV' : date.format(at) + ' · ' + time.format(at) + ' Uhr';
   if ($('programme-results').textContent !== heading) $('programme-results').textContent = heading;
-  const rows = getProgrammeRows(channels, settings, at, timeline);
+  // Keep the timeline DOM stable when toggling IMDb. Only visibility changes.
+  let rows = getProgrammeRows(channels, timeline ? { ...settings, imdbOnly: false } : settings, at, timeline || !!programmeStep);
+  if (!timeline && programmeStep) rows = stepRows(rows, at, programmeStep).filter(row => row.program);
+  const visibleRows = timeline && settings.imdbOnly ? rows.filter(row => row.entries.some(entry => Number.isFinite(entry.rating))) : rows;
   if (settings.sort === 'rating') {
     rows.sort((left, right) => (right.program?.rating ?? -1) - (left.program?.rating ?? -1));
   }
@@ -493,10 +518,10 @@ function render(now = Date.now()) {
   let message = errorMessage;
   if (!message && usingOldGuide) message = 'Älterer Datenstand · ' + time.format(guide.updated) + ' Uhr.';
   if (!message && !guide) message = loading ? 'Das TV-Programm wird geladen.' : 'Das TV-Programm ist derzeit nicht verfügbar.';
-  if (!message && !rows.length) message = timeline ? 'Keine passenden Sendungen im verfügbaren Programm.' : 'Keine passenden Sendungen zu dieser Zeit.';
+  if (!message && !visibleRows.length) message = timeline ? 'Keine passenden Sendungen im verfügbaren Programm.' : 'Keine passenden Sendungen zu dieser Zeit.';
   if (!message && !timeline && guide && rows.length && !active) message = 'Für diese Sender sind zu diesem Zeitpunkt keine Programmdaten verfügbar.';
   const resultStatus = $('result-status');
-  const resultText = guide ? rows.length + ' Sender' : '';
+  const resultText = guide ? visibleRows.length + ' Sender' : '';
   if (resultStatus.textContent !== resultText) resultStatus.textContent = resultText;
   $('refresh').disabled = loading;
   $('program').setAttribute('aria-busy', String(loading && !guide));
@@ -504,7 +529,7 @@ function render(now = Date.now()) {
   if (note.textContent !== message) note.replaceChildren(...(message ? [element('div', 'alert', message)] : []));
   // The timeline is its own scroll area, so it shows every channel at once.
   const slice = timeline ? rows : rows.slice(0, limit);
-  const signature = JSON.stringify([settings.view, settings.sort, settings.filter, settings.imdbOnly, settings.showPayTv, guide?.updated, live ? null : selectedTime,
+  const signature = JSON.stringify([settings.view, settings.sort, settings.filter, timeline ? false : settings.imdbOnly, settings.showPayTv, guide?.updated, live ? null : at, programmeStep, landscape.matches,
     slice.map(({ channel, entries, program }) => timeline ? channel.id : [channel.id, program?.start,
       program ? null : entries.find(entry => entry.start >= at)?.start])]);
   if (renderedKey !== signature) {
@@ -523,11 +548,14 @@ function render(now = Date.now()) {
     const hasTimeline = view?.classList.contains('programme-timeline');
     timelineHeader.hidden = !hasTimeline;
     timelineNavigation.hidden = !hasTimeline;
+    if (!hasTimeline) $('timeline-end-notice').hidden = true;
     if (hasTimeline) {
       container.scrollLeft = previousStart === null ? timelineNowOffset(now) : scrollLeft + timelinePosition(previousStart - timelineStart);
       syncTimelineScroll(container);
     }
   }
+  const container = $('program');
+  container.toggleAttribute('data-imdb-only', timeline && settings.imdbOnly);
   $('show-more').hidden = timeline || rows.length <= limit;
   tick(now);
 }
@@ -560,6 +588,7 @@ async function refresh() {
 for (const key of ['view', 'filter']) {
   for (const button of document.querySelectorAll('[data-' + key + ']')) {
     button.addEventListener('click', () => {
+      programmeStep = 0; stepAnchor = null;
       settings[key] = button.dataset[key];
       if (key === 'filter') limit = 36;
       saveSettings();
@@ -575,6 +604,30 @@ function selectSort(value) {
   render();
 }
 const programmeScroller = $('program');
+let filterFrame = 0;
+function scheduleFilterRender() {
+  if (filterFrame) cancelAnimationFrame(filterFrame);
+  filterFrame = requestAnimationFrame(() => { filterFrame = 0; render(); });
+}
+function stepProgramme(direction) {
+  if (settings.view !== 'table' || !guide) return;
+  const at = stepAnchor ?? selectedTime ?? Date.now();
+  const rows = getProgrammeRows(guide.channels, settings, at, true);
+  if (!canStep(rows, at, programmeStep, direction)) return;
+  programmeStep += direction;
+  stepAnchor = programmeStep ? at : null;
+  render();
+}
+installProgrammeSwipe(programmeScroller, stepProgramme);
+landscape.addEventListener('change', () => {
+  const previousAnchor = timelineStart !== undefined ? timelineStart + programmeScroller.scrollLeft / (landscape.matches ? 5 / 60000 : 2.5 / 60000) : null;
+  render();
+  if (settings.view === 'timeline' && previousAnchor !== null) {
+    programmeScroller.scrollLeft = timelinePosition(previousAnchor - timelineStart);
+    syncTimelineScroll(programmeScroller);
+  }
+});
+
 function updateTimelineNavigation() {
   const board = programmeScroller.firstElementChild;
   if (board?.classList.contains('programme-timeline')) syncTimelineScroll(programmeScroller);
@@ -609,6 +662,7 @@ $('program').addEventListener('click', event => {
 for (const button of document.querySelectorAll('[data-slot]')) {
   button.addEventListener('click', () => {
     const selectedSlot = button.dataset.slot;
+    programmeStep = 0; stepAnchor = null;
     selectedTime = selectedSlot === 'now' ? null : nextSlot(selectedSlot, Date.now());
     limit = 36;
     for (const control of document.querySelectorAll('[data-slot]')) {
@@ -620,13 +674,13 @@ for (const button of document.querySelectorAll('[data-slot]')) {
   });
 }
 $('imdb-only').addEventListener('change', event => {
+  programmeStep = 0; stepAnchor = null;
   settings.imdbOnly = event.target.checked;
   limit = 36;
   saveSettings();
   syncControls();
-  render();
+  scheduleFilterRender();
 });
-$('sort').addEventListener('change', event => selectSort(event.target.value));
 $('refresh').addEventListener('click', refresh);
 $('show-more').addEventListener('click', () => { limit += 36; render(); });
 $('choose-channels').addEventListener('click', () => {
@@ -635,32 +689,17 @@ $('choose-channels').addEventListener('click', () => {
   $('channel-dialog').showModal();
 });
 $('channel-search').addEventListener('input', renderSenderChoices);
-$('choose-settings').addEventListener('click', () => {
-  $('show-pay-tv').checked = settings.showPayTv;
-  $('settings-dialog').showModal();
-});
-$('show-pay-tv').addEventListener('change', event => {
-  settings.showPayTv = event.target.checked;
-  limit = 36;
-  saveSettings();
-  render();
-});
-$('choose-theme').addEventListener('click', () => {
-  for (const input of $('theme-options').querySelectorAll('input')) {
-    input.checked = input.type === 'checkbox' ? settings[input.name] : input.value === settings[input.name];
+document.addEventListener('teve-setting', event => {
+  const { name, value } = event.detail;
+  if (name === 'sort') { selectSort(value); return; }
+  if (Object.hasOwn(appearanceSwitches, name) || name === 'mode') {
+    settings[name] = value;
+    applyAppearance();
+  } else if (name === 'showPayTv') {
+    settings.showPayTv = value;
+    limit = 36;
+    render();
   }
-  $('theme-dialog').showModal();
-});
-$('theme-options').addEventListener('change', event => {
-  const { name, value, checked } = event.target;
-  if (Object.hasOwn(appearanceSwitches, name)) settings[name] = checked;
-  else if (name === 'mode' && modes.includes(value)) {
-    settings.mode = value;
-    savePreferences({ mode: value });
-  }
-  else return;
-  saveSettings();
-  applyAppearance();
 });
 systemMode.addEventListener('change', () => {
   if (settings.mode === 'system') applyAppearance();

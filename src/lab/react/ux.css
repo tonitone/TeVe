@@ -149,3 +149,7 @@ html[data-teve-contrast] .ux-page {
   --ux-active: var(--teve-contrast-selected);
 }
 html[data-teve-contrast] .ux-page .timeline-scroll { --now-color: var(--teve-contrast-ink); }
+
+.ux-header-actions { display: flex; align-items: center; gap: .125rem; }
+.ux-header-actions .ux-refresh { border: 0; background: transparent; padding: 0; display: grid; place-items: center; }
+.ux-swipe { touch-action: pan-y; }

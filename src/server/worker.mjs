@@ -30,7 +30,7 @@ export function makeWorker(assets, index, downloadGuide) {
         return new Response(null, { status: 405, headers: { ...headers, Allow: 'GET, HEAD' } });
       }
       const path = new URL(request.url).pathname;
-      if (/^\/(?:abend|lab\/designs)\/?$/.test(path)) return Response.redirect(new URL('/', request.url), 302);
+      if (/^\/(?:abend|lab\/designs|raster)\/?$/.test(path)) return Response.redirect(new URL('/', request.url), 302);
       if (path === '/api/guide') return guideResponse(env);
       const assetPath = path === '/' ? '/start.html' : /^\/bootstrap\/?$/.test(path) ? '/index.html' : Object.hasOwn(assets, path + '/') ? path + '/' : path;
       if (!Object.hasOwn(assets, assetPath)) {

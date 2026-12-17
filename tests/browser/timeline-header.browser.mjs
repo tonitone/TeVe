@@ -502,15 +502,15 @@ test('React lab cards restart the image search when the programme changes (#33)'
   }
 });
 
-test('retired evening and design pages redirect to the TV guide', async () => {
-  for (const path of ['abend', 'abend/', 'lab/designs', 'lab/designs/']) {
+test('retired evening, design and Raster pages redirect to the TV guide', async () => {
+  for (const path of ['abend', 'abend/', 'lab/designs', 'lab/designs/', 'raster', 'raster/', 'raster/?theme=nacht']) {
     const response = await fetch(base + path, { redirect: 'manual' });
     assert.equal(response.status, 302);
     assert.equal(response.headers.get('location'), base);
   }
 });
 
-test('theme footer starts in light React and remembers a Raster palette', async () => {
+test('theme footer starts in light React and remembers the selected frontend', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, colorScheme: 'dark' });
   try {
     await page.goto(base);
@@ -524,37 +524,25 @@ test('theme footer starts in light React and remembers a Raster palette', async 
     assert.ok(footerPosition.y + footerPosition.height <= 844);
     assert.equal(await picker.inputValue(), 'react');
     assert.deepEqual(await picker.locator('option').evaluateAll(options => options.map(option => option.value)),
-      ['bootstrap', 'ux-01', 'react', 'papier', 'kalk', 'fuchsia', 'eis', 'nacht']);
+      ['bootstrap', 'ux-01', 'react']);
     assert.equal(await eveningLink.count(), 0);
 
     const storedFrontend = () => page.evaluate(() => JSON.parse(localStorage.getItem('TeVe-preferences-v1'))?.frontend);
     const previousFrontend = await storedFrontend();
-    await picker.press('ArrowDown');
-    assert.equal(await picker.inputValue(), 'papier');
+    await picker.press('ArrowUp');
+    await picker.press('ArrowUp');
+    assert.equal(await picker.inputValue(), 'bootstrap');
     assert.equal(page.url(), base + 'lab/react/');
     assert.equal(await storedFrontend(), previousFrontend);
     await page.keyboard.press('Tab');
     assert.equal(await applyTheme.evaluate(button => button === document.activeElement), true);
     await page.keyboard.press('Enter');
-    await page.waitForURL(base + 'raster/?theme=papier');
-    await page.locator('.raster-cell').first().waitFor({ state: 'attached' });
-    await page.locator('.raster-scroll.vertical').waitFor();
-    const rasterFooterPosition = await picker.boundingBox();
-    assert.ok(rasterFooterPosition.y + rasterFooterPosition.height <= 844);
-
-    await picker.selectOption('nacht');
-    assert.equal(await page.locator('html').getAttribute('data-theme'), 'papier');
-    await applyTheme.click();
-    assert.equal(await page.locator('html').getAttribute('data-theme'), 'nacht');
-    await page.setViewportSize({ width: 844, height: 390 });
-    await page.locator('.raster-scroll.horizontal').waitFor();
-
-    await page.goto(base);
-    await page.waitForURL(base + 'raster/?theme=nacht');
-    assert.equal(await picker.inputValue(), 'nacht');
-    await picker.selectOption('bootstrap');
-    await applyTheme.click();
     await page.waitForURL(base + 'bootstrap/');
+    await page.goto(base);
+    await page.waitForURL(base + 'bootstrap/');
+    assert.equal(await picker.inputValue(), 'bootstrap');
+    assert.deepEqual(await picker.locator('option').evaluateAll(options => options.map(option => option.value)),
+      ['bootstrap', 'ux-01', 'react']);
     await page.locator('.timeline-row').first().waitFor();
     assert.equal(await eveningLink.count(), 0);
     assert.equal(await picker.getByRole('option', { name: 'Abendprogramm' }).count(), 0);
@@ -572,119 +560,26 @@ test('preference migration falls back to a valid legacy theme when mode is inval
       JSON.stringify({ mode: 'auto', theme: 'dark', showPayTv: true })));
     await page.reload();
     await page.waitForFunction(() => document.documentElement.hasAttribute('data-dark'));
-    await page.getByRole('combobox', { name: 'Theme', exact: true }).selectOption('papier');
+    await page.getByRole('combobox', { name: 'Theme', exact: true }).selectOption('bootstrap');
     await page.getByRole('button', { name: 'Anwenden', exact: true }).click();
-    await page.waitForURL(base + 'raster/?theme=papier');
+    await page.waitForURL(base + 'bootstrap/');
     assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('TeVe-preferences-v1'))),
-      { mode: 'dark', showPayTv: true, frontend: 'papier', version: 1 });
+      { mode: 'dark', showPayTv: true, frontend: 'bootstrap', version: 1 });
   } finally {
     await page.close();
   }
 });
 
-test('Raster filters stay visible and operable with large text on a narrow screen', async () => {
-  const viewport = { width: 320, height: 568 };
-  const page = await browser.newPage({ viewport });
+test('a saved Raster theme falls back to React without losing the saved brightness', async () => {
+  const page = await browser.newPage();
   try {
-    await page.goto(base + 'raster/');
-    const rootFontSize = await page.evaluate(() => {
-      document.documentElement.style.fontSize = '20px';
-      return getComputedStyle(document.documentElement).fontSize;
-    });
-    assert.equal(rootFontSize, '20px');
-
-    const filter = page.getByRole('button', { name: 'Filter', exact: true });
-    const category = page.getByRole('combobox', { name: 'Kategorie' });
-    const imdb = page.getByRole('checkbox', { name: 'Nur mit IMDb' });
-    const payTv = page.getByRole('checkbox', { name: 'Pay-TV anzeigen' });
-    const refresh = page.getByRole('button', { name: 'Aktualisieren' });
-    await filter.press('Enter');
-    assert.equal(await filter.getAttribute('aria-expanded'), 'true');
-
-    for (const control of [category, imdb, payTv, refresh]) {
-      const box = await control.boundingBox();
-      assert.ok(box && box.x >= 0 && box.x + box.width <= viewport.width
-        && box.y >= 0 && box.y + box.height <= viewport.height,
-      'Filter control must fit inside the viewport');
-    }
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), viewport.width);
-
-    for (const control of [category, imdb, payTv]) {
-      await page.keyboard.press('Tab');
-      assert.equal(await control.evaluate(element => element === document.activeElement), true);
-    }
-    await payTv.press('Space');
-    await imdb.check();
-    assert.equal(await payTv.isChecked(), true);
-    assert.equal(await imdb.isChecked(), true);
-
-    await filter.press('Enter');
-    assert.equal(await filter.getAttribute('aria-expanded'), 'false');
-    assert.equal(await category.isVisible(), false);
-  } finally {
-    await page.close();
-  }
-});
-
-test('Raster ends an incomplete programme day at the last available broadcast', async () => {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
-  const now = Date.parse('2026-12-14T11:00:00Z');
-  const channels = [{
-    id: 'ard', name: 'Das Erste',
-    entries: [
-      { start: Date.parse('2026-12-14T10:30:00Z'), end: Date.parse('2026-12-14T11:30:00Z'), title: 'Mittagsprogramm' },
-      { start: Date.parse('2026-12-15T19:15:00Z'), end: Date.parse('2026-12-15T21:00:00Z'), title: 'Abendfilm' },
-    ],
-  }];
-  await page.clock.setFixedTime(now);
-  await page.route('**/api/guide', route => route.fulfill({ json: { updated: now, channels } }));
-  try {
-    await page.goto(base + 'raster/');
-    const dayPicker = page.getByRole('combobox', { name: 'Programmtag' });
-    await dayPicker.selectOption('1');
-    await page.getByRole('button', { name: /Abendfilm/ }).waitFor({ state: 'attached' });
-    await page.getByRole('status').filter({ hasText: /Programmdaten reichen bis .*22:00 Uhr/ }).waitFor();
-    assert.equal(await page.locator('.raster-axis time').last().textContent(), '21:00');
-
-    channels[0].entries.pop();
-    await page.reload();
-    await page.getByRole('button', { name: /Mittagsprogramm/ }).waitFor({ state: 'attached' });
-    assert.equal(await dayPicker.locator('option[value="1"]').evaluate(option => option.disabled), true);
-  } finally {
-    await page.close();
-  }
-});
-
-test('Raster programmes remain reachable at 200 percent text size', async () => {
-  const page = await browser.newPage({ viewport: { width: 320, height: 568 } });
-  const now = Date.parse('2026-12-14T11:00:00Z');
-  await page.clock.setFixedTime(now);
-  await page.route('**/api/guide', route => route.fulfill({ json: {
-    updated: now,
-    channels: [{ id: 'ard', name: 'Das Erste', entries: [{
-      start: now - 30 * 60000,
-      end: now + 60 * 60000,
-      title: 'Mittagsprogramm',
-    }] }],
-  } }));
-  try {
-    await page.goto(base + 'raster/');
-    await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
-    await page.getByRole('status').filter({ hasText: /Programmdaten reichen bis/ }).waitFor();
-
-    const grid = page.locator('.raster-scroll');
-    const programme = page.getByRole('button', { name: /Mittagsprogramm/ });
-    assert.ok((await grid.boundingBox()).height >= 160);
-    await programme.click();
-    const details = page.getByRole('dialog', { name: 'Mittagsprogramm' });
-    await details.getByRole('button', { name: 'Schließen' }).click();
-    await details.waitFor({ state: 'hidden' });
-
-    await page.getByRole('button', { name: 'Filter', exact: true }).click();
-    assert.ok((await grid.boundingBox()).height >= 160);
-    await programme.click();
-    await details.waitFor();
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+    await page.goto(base + 'lab/react/');
+    await page.evaluate(() => localStorage.setItem('TeVe-preferences-v1',
+      JSON.stringify({ frontend: 'nacht', mode: 'dark', version: 1 })));
+    await page.goto(base + 'raster/?theme=nacht');
+    await page.waitForURL(base + 'lab/react/');
+    await page.waitForFunction(() => document.documentElement.hasAttribute('data-dark'));
+    assert.equal(await page.getByRole('combobox', { name: 'Theme', exact: true }).inputValue(), 'react');
   } finally {
     await page.close();
   }
@@ -747,7 +642,7 @@ test('accessibility settings persist across themes and can be reset at 200 perce
     await page.locator('#frontend-variant').selectOption('ux-01');
     await page.getByRole('button', { name: 'Anwenden' }).click();
     await page.waitForURL('**/lab/react/?theme=ux-01');
-    for (const path of ['lab/react/?theme=ux-01', 'lab/react/', 'raster/?theme=nacht']) {
+    for (const path of ['lab/react/?theme=ux-01', 'lab/react/']) {
       await page.goto(base + path);
       await trigger.waitFor();
       assert.equal(await page.locator('html').evaluate(root => getComputedStyle(root).fontSize), '32px');
@@ -764,6 +659,32 @@ test('accessibility settings persist across themes and can be reset at 200 perce
     await page.reload();
     await trigger.waitFor();
     assert.equal(await page.locator('html').evaluate(root => getComputedStyle(root).fontSize), '16px');
+  } finally {
+    await page.close();
+  }
+});
+
+test('UX 01 rejects a Berlin time skipped by the spring clock change', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  try {
+    const now = Date.parse('2027-03-28T10:00:00Z');
+    await page.clock.install({ time: new Date(now) });
+    await page.route('**/api/guide', route => route.fulfill({ json: {
+      updated: now,
+      channels: [{
+        id: 'test', name: 'Testsender', number: 1, entries: [
+          { title: 'Abendfilm', genre: 'Film', start: slotOnDay('20:00', now), end: slotOnDay('21:00', now) },
+        ],
+      }],
+    } }));
+    await page.goto(base + 'lab/react/?theme=ux-01');
+    await page.getByRole('button', { name: 'Zeit wählen' }).click();
+    await page.getByLabel('Uhrzeit').fill('02:30');
+    await page.getByRole('button', { name: 'Übernehmen' }).click();
+    await page.getByRole('alert').getByText(/Zeitumstellung/).waitFor();
+    await page.getByLabel('Uhrzeit').fill('03:30');
+    await page.getByRole('button', { name: 'Übernehmen' }).click();
+    await page.getByRole('button', { name: '03:30', exact: true }).waitFor();
   } finally {
     await page.close();
   }

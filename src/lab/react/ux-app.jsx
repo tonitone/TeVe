@@ -98,6 +98,7 @@ export function UxApp({ Timeline }) {
     };
   });
   const [draftTime, setDraftTime] = useState('20:15');
+  const [timeError, setTimeError] = useState('');
   const [target, setTarget] = useState({ live: true });
   const day = target.live ? now : target.day;
   const time = target.live ? clock.format(now) : target.slot;
@@ -129,7 +130,13 @@ export function UxApp({ Timeline }) {
   }
 
   function selectTime(slot, selectedDay = day) {
+    if (!slot || clock.format(slotOnDay(slot, selectedDay)) !== slot) {
+      setTimeError('Diese Uhrzeit gibt es an diesem Tag wegen der Zeitumstellung nicht.');
+      return false;
+    }
+    setTimeError('');
     setTarget({ live: false, day: selectedDay, slot });
+    return true;
   }
 
   function moveDay(offset) {
@@ -162,7 +169,7 @@ export function UxApp({ Timeline }) {
           <div className="ux-times" role="group" aria-label="Sendezeit">
             <button type="button" aria-pressed={target.live} onClick={() => setTarget({ live: true })}>Jetzt</button>
             <button type="button" aria-pressed={!target.live && time === '20:15'} onClick={() => selectTime('20:15')}>20:15</button>
-            <button type="button" aria-haspopup="dialog" onClick={() => { setDraftTime(time); timePicker.current.showModal(); }}>
+            <button type="button" aria-haspopup="dialog" onClick={() => { setTimeError(''); setDraftTime(time); timePicker.current.showModal(); }}>
               {!target.live && time !== '20:15' ? time : 'Zeit wählen'}
             </button>
           </div>
@@ -176,6 +183,7 @@ export function UxApp({ Timeline }) {
       </header>
 
       <main className="ux-content" id="ux-programme" tabIndex={-1} aria-label="TV-Programm" aria-busy={loading}>
+        {timeError && !timePicker.current?.open && <p role="status">{timeError}</p>}
         {loading && <p role="status">Programm wird geladen …</p>}
         {(error || guide?.stale) && (
           <p role="status">{error || 'Zuletzt verfügbares Programm.'}{' '}
@@ -192,10 +200,11 @@ export function UxApp({ Timeline }) {
 
       <Details selection={selection} onClose={() => setSelection(null)} />
       <dialog className="ux-dialog" ref={timePicker} aria-labelledby="ux-time-title">
-        <form method="dialog" onSubmit={() => selectTime(draftTime)}>
+        <form method="dialog" onSubmit={event => { event.preventDefault(); if (selectTime(draftTime)) timePicker.current.close(); }}>
           <h2 id="ux-time-title">Zeit wählen</h2>
           <label htmlFor="ux-time">Uhrzeit</label>{' '}
           <input id="ux-time" type="time" value={draftTime} onChange={event => setDraftTime(event.target.value)} required />
+          {timeError && <p role="alert">{timeError}</p>}
           <div className="ux-dialog-actions">
             <button type="button" onClick={() => timePicker.current.close()}>Abbrechen</button>
             <button>Übernehmen</button>

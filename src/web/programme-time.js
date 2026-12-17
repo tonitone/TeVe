@@ -13,7 +13,16 @@ export function slotOnDay(slot, now, dayOffset = 0) {
   const day = new Date(berlinTime(now));
   day.setUTCDate(day.getUTCDate() + dayOffset);
   const wallTime = day.setUTCHours(hour, minute, 0, 0);
-  return wallTime - (berlinTime(wallTime) - wallTime);
+  // A transition can put the UTC estimate on the other side of the offset change.
+  const offsets = [-86_400_000, 0, 86_400_000].map(delta => {
+    const sample = wallTime + delta;
+    return berlinTime(sample) - sample;
+  });
+  const matches = offsets.map(offset => wallTime - offset)
+    .filter(candidate => berlinTime(candidate) === wallTime);
+  // During the autumn overlap use the first occurrence of the requested time.
+  if (matches.length) return Math.min(...matches);
+  return wallTime - offsets[1];
 }
 
 export function nextSlot(slot, now) {

@@ -527,7 +527,7 @@ test('header dropdown starts in light React and switches themes immediately', as
       ['bootstrap', 'ux-01', 'react']);
     assert.equal(await page.locator('.theme-footer').count(), 0);
     assert.equal(await page.getByRole('button', { name: 'Anwenden' }).count(), 0);
-    await panel.getByRole('radio', { name: 'Bootstrap', exact: true }).check();
+    await panel.getByRole('radio', { name: 'Bootstrap', exact: true }).click();
     await page.waitForURL(base + 'bootstrap/');
     await page.goto(base);
     await page.waitForURL(base + 'bootstrap/');
@@ -549,7 +549,7 @@ test('preference migration falls back to a valid legacy theme when mode is inval
     await page.reload();
     await page.waitForFunction(() => document.documentElement.hasAttribute('data-dark'));
     await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
-    await page.getByRole('radio', { name: 'Bootstrap', exact: true }).check();
+    await page.getByRole('radio', { name: 'Bootstrap', exact: true }).click();
     await page.waitForURL(base + 'bootstrap/');
     assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('TeVe-preferences-v1'))),
       { mode: 'dark', showPayTv: true, frontend: 'bootstrap', version: 1 });
@@ -630,7 +630,7 @@ test('accessibility settings persist across themes and can be reset at 200 perce
     assert.equal(await trigger.evaluate(button => button === document.activeElement), true);
 
     await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
-    await page.getByRole('radio', { name: 'UX 01', exact: true }).check();
+    await page.getByRole('radio', { name: 'UX 01', exact: true }).click();
     await page.waitForURL('**/lab/react/?theme=ux-01');
     for (const path of ['lab/react/?theme=ux-01', 'lab/react/']) {
       await page.goto(base + path);

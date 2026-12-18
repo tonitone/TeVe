@@ -420,6 +420,7 @@ function timelineJumpTargets(container, offset) {
 
 function syncTimelineScroll(container) {
   const offset = Math.max(0, container.scrollLeft);
+  container.style.setProperty('--timeline-scroll-left', offset + 'px');
   const targets = timelineJumpTargets(container, offset);
   for (const button of timelineButtons) {
     const disabled = String(targets[button.dataset.timelineJump] === undefined);

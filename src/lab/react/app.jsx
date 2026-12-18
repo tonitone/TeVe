@@ -232,7 +232,7 @@ function App({ frontend }) {
 
 const useUxTheme = variant === 'ux-01';
 if (monochrome) { document.title = 'TeVe · shadcn'; document.documentElement.dataset.teveTheme = 'shadcn'; }
-if (useUxTheme) document.title = 'TeVe · UX 01';
+if (useUxTheme) document.title = 'TeVe · Kompakt';
 
 createRoot(document.getElementById('root')).render(
   <CacheProvider value={cache}><ThemeProvider theme={theme} defaultMode={defaultMode} storageManager={null}><CssBaseline />{useUxTheme ? <UxApp Timeline={Timeline} /> : <App frontend={monochrome ? 'shadcn' : 'react'} />}</ThemeProvider></CacheProvider>,

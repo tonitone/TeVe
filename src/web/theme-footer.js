@@ -43,7 +43,7 @@ class TeveSettings extends HTMLElement {
             ${radio('mode', 'system', 'System')}${radio('mode', 'light', 'Hell')}${radio('mode', 'dark', 'Dunkel')}
           </fieldset>
           <fieldset><legend>Theme</legend>
-            ${frontendVariants.map(item => radio('frontend', item.id, item.id === 'bootstrap' ? 'Bootstrap' : item.id === 'react' ? 'React' : item.label)).join('')}
+            ${frontendVariants.map(item => radio('frontend', item.id, item.id === 'bootstrap' ? 'Bootstrap' : item.label)).join('')}
           </fieldset>
         </div>
         ${variant === 'shadcn' ? `<fieldset><legend>Akzentfarbe</legend>${radio('accent', 'orange', 'Orange')}${radio('accent', 'green', 'Neongrün')}${radio('accent', 'blue', 'Elektroblau')}${radio('accent', 'violet', 'Violett')}</fieldset>` : ''}

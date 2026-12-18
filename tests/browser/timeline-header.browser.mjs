@@ -513,7 +513,7 @@ test('header dropdown starts in light React and switches themes immediately', as
     const settings = page.getByRole('button', { name: 'Einstellungen', exact: true });
     const panel = page.getByRole('region', { name: 'Einstellungen', exact: true });
     await settings.click();
-    assert.equal(await panel.getByRole('radio', { name: 'React', exact: true }).isChecked(), true);
+    assert.equal(await panel.getByRole('radio', { name: 'Material UI', exact: true }).isChecked(), true);
     assert.deepEqual(await panel.locator('[name=frontend]').evaluateAll(options => options.map(option => option.value)),
       ['bootstrap', 'ux-01', 'shadcn', 'react']);
     assert.equal(await page.locator('.theme-footer').count(), 0);
@@ -559,7 +559,7 @@ test('a saved Raster theme falls back to React without losing the saved brightne
     await page.waitForURL(base + 'lab/react/');
     await page.waitForFunction(() => document.documentElement.hasAttribute('data-dark'));
     await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
-    assert.equal(await page.getByRole('radio', { name: 'React', exact: true }).isChecked(), true);
+    assert.equal(await page.getByRole('radio', { name: 'Material UI', exact: true }).isChecked(), true);
   } finally {
     await page.close();
   }

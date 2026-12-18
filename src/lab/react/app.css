@@ -1,146 +1,3 @@
-.timeline-scroll {
-  --channel-width: 9.5rem;
-  --timeline-row-height: 4rem;
-  --timeline-ruler-height: 3rem;
-  --time-scroll-left: 0px;
-  --time-viewport-width: 100vw;
-  --slot-background: #f0f2f4;
-  --live-background: #084684;
-  --live-color: #fff;
-  --live-border: #084684;
-  --now-color: #99400d;
-  position: relative;
-  overflow: auto;
-  height: clamp(14rem, calc(100dvh - 13rem), 48rem);
-  margin-block-start: .5rem;
-  border: 1px solid var(--mui-palette-divider, #aaa);
-  border-radius: var(--mui-shape-borderRadius, 4px);
-  overscroll-behavior: contain;
-  scroll-padding-inline-start: var(--channel-width);
-  scroll-padding-block-start: var(--timeline-ruler-height);
-}
-[data-dark] .timeline-scroll {
-  --slot-background: #23262a;
-  --live-background: #263d55;
-  --live-color: #f1f5f9;
-  --live-border: #839fbc;
-  --now-color: #ffb86b;
-}
-.timeline-track {
-  position: relative;
-  width: calc(var(--time-width) + var(--channel-width));
-  min-width: 100%;
-  isolation: isolate;
-}
-.timeline-ruler {
-  position: sticky;
-  inset-block-start: 0;
-  z-index: 4;
-  height: var(--timeline-ruler-height);
-  background: var(--mui-palette-background-paper, #fff);
-  border-block-end: 1px solid var(--mui-palette-divider, #aaa);
-}
-.channel-heading, .channel-name {
-  position: sticky;
-  inset-inline-start: 0;
-  z-index: 3;
-  display: flex;
-  align-items: center;
-  width: var(--channel-width);
-  height: 100%;
-  padding: .5rem;
-  background: var(--mui-palette-background-paper, #fff);
-  border-inline-end: 1px solid var(--mui-palette-divider, #aaa);
-  font-weight: 500;
-  overflow-wrap: anywhere;
-  overflow: hidden;
-}
-.channel-name {
-  display: grid;
-  align-content: center;
-  font-weight: 650;
-}
-.channel-name small { color: var(--mui-palette-text-secondary, #555); }
-.channel-row {
-  position: absolute;
-  inset-inline: 0;
-  height: var(--timeline-row-height);
-  border-block-end: 1px solid var(--mui-palette-divider, #aaa);
-}
-.timeline-tick, .programme-slot, .timeline-now {
-  position: absolute;
-  inset-inline-start: var(--channel-width);
-}
-.timeline-tick {
-  inset-block: 0;
-  width: 150px;
-  display: grid;
-  align-content: center;
-  padding-inline: .5rem;
-  border-inline-start: 1px solid var(--mui-palette-divider, #aaa);
-}
-.timeline-tick small { color: var(--mui-palette-text-secondary, #555); }
-.programme-slot {
-  inset-block: 3px;
-  margin-inline-start: var(--slot-start);
-  display: flex;
-  border: 1px solid var(--mui-palette-divider, #aaa);
-  border-radius: var(--mui-shape-borderRadius, 4px);
-  background: var(--slot-background);
-  color: var(--mui-palette-text-primary, #111);
-  overflow: clip;
-}
-.programme-slot-content {
-  /* Stick the inner button inside its time slot and size its labels to the visible portion. */
-  position: sticky;
-  inset-inline-start: var(--channel-width);
-  --visible-left: max(var(--slot-start), var(--time-scroll-left));
-  --visible-right: calc(var(--time-scroll-left) + var(--time-viewport-width));
-  inline-size: min(
-    calc(100% - (var(--visible-left) - var(--slot-start))),
-    calc(var(--visible-right) - var(--visible-left))
-  );
-  min-inline-size: min(100%, 2.75rem);
-  flex: 0 0 auto;
-  display: grid;
-  align-content: center;
-  padding: 0 .45rem;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: start;
-  line-height: 1.2;
-  cursor: pointer;
-}
-.programme-slot-content span, .programme-slot-content strong {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.programme-slot-content span { font-size: .75rem; }
-.programme-slot-content strong { font-weight: 400; }
-.programme-slot[data-live] {
-  background: var(--live-background);
-  color: var(--live-color);
-  border-color: var(--live-border);
-}
-.programme-slot-content:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
-.timeline-now {
-  inset-block: var(--timeline-ruler-height) 0;
-  z-index: 2;
-  width: 2px;
-  background: var(--now-color);
-  box-shadow: 0 0 2px var(--mui-palette-background-paper, #fff);
-  pointer-events: none;
-}
-@media (max-width: 600px) {
-  .timeline-scroll { --channel-width: 6rem; }
-  .channel-name { font-size: .8125rem; }
-}
-
-
-
 .programme-channel-label {
   display: inline-flex;
   align-items: baseline;
@@ -154,33 +11,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-@media (orientation: landscape) {
-  .timeline-scroll {
-    --channel-width: clamp(6rem, 14vw, 8rem);
-    --timeline-row-height: 3.75rem;
-    --timeline-ruler-height: 2.5rem;
-  }
-  .timeline-tick { width: 90px; padding-inline: .25rem; }
-  .timeline-tick small { font-size: .65rem; }
-  .channel-heading, .channel-name { padding: .125rem .375rem; }
-  .channel-name { font-size: .875rem; }
-  .channel-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .programme-slot-content { padding-inline: .25rem; container-type: inline-size; min-width: 0; }
-  @container (max-width: 4.75rem) {
-    .programme-slot-end { display: none; }
-  }
-  @container (max-width: 3.5rem) {
-    .programme-slot-rating { display: none; }
-  }
-}
-
-.channel-heading { display: grid; align-content: center; }
-.channel-heading small { font-size: .75rem; }
-
-.programme-data-gap { position: absolute; inset-inline-start: var(--channel-width); inset-block: 3px; border: 1px dashed var(--mui-palette-divider, GrayText); display: grid; align-content: center; padding: .25rem; font-size: .75rem; overflow: hidden; color: var(--mui-palette-text-secondary, CanvasText); }
-
 .programme-toolbar { gap: .25rem; }
-.programme-toolbar h1 { min-inline-size: 0; overflow-wrap: anywhere; }
+.programme-toolbar > div:first-child { min-inline-size: 0; overflow-wrap: anywhere; }
 .programme-controls {
   display: flex;
   flex-wrap: wrap;
@@ -223,3 +55,9 @@
     min-block-size: 12rem;
   }
 }
+
+.teve-home-link { color: inherit; text-decoration: none; }
+.teve-home-link:hover { text-decoration: underline; }
+.teve-home-link:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+
+.teve-visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }

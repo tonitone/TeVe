@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import createCache from '@emotion/cache';
 import { CacheProvider } from '@emotion/react';
@@ -35,18 +35,18 @@ import { createTheme, ThemeProvider, useColorScheme } from '@mui/material/styles
 import { useGuide } from '../use-guide.js';
 import { readPreferences, savePreferences } from '../../web/preferences.js';
 import { getProgrammeRows, programmeFilters } from '../../web/programme-filters.js';
-import { canStep, stepRows, getScheduleGaps } from '../../web/programme-step.js';
+import { canStep, stepRows } from '../../web/programme-step.js';
 import { nextSlot, slotOnDay } from '../../web/programme-time.js';
 import { UxApp } from './ux-app.jsx';
 import { ProgrammeImage, ProgrammeList } from './programme-views.jsx';
-import { getTimelineBounds, getVisibleEntries, halfHour, indexEntries, pixelsPerMs, rowHeight, rulerHeight } from './timeline.js';
+import { getTimelineBounds, indexEntries } from './timeline.js';
+import '../../web/teve-epg.js';
+import '../../web/teve-epg.css';
 import './app.css';
 
 const clock = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit' });
 const score = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const date = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', weekday: 'short', day: '2-digit', month: '2-digit' });
-const horizontalBuffer = 900;
-const verticalBuffer = 5;
 const viewLabels = { timeline: 'Zeitleiste', table: 'Tabelle', cards: 'Karten' };
 const filterLabels = { all: 'Alle', movies: 'Filme', series: 'Serien', sport: 'Sport' };
 const slots = ['now', '18:00', '20:15', '22:15'];
@@ -141,50 +141,6 @@ function SettingsMenu({ onChange }) {
 const theme = createTheme({ cssVariables: { colorSchemeSelector: 'data' }, colorSchemes: { light: true, dark: true } });
 const cache = createCache({ key: 'mui', nonce: document.querySelector('meta[name="csp-nonce"]').content });
 
-const ChannelRow = memo(function ChannelRow({ row, index, start, from, until, now, focused, onOpen, onFocus, metrics, scale, showGaps }) {
-  const { channel, entries, latestEnds } = row;
-  const visible = getVisibleEntries(entries, latestEnds, from, until);
-  if (focused && !visible.includes(focused)) visible.push(focused);
-  return (
-    <div className="channel-row" style={{ top: metrics.ruler + index * metrics.row }}>
-      <div className="channel-name" title={channel.name}>
-        {channel.number ? <small>{channel.number}</small> : null}
-        <span>{channel.name}</span>
-      </div>
-      {showGaps && getScheduleGaps(entries).filter(gap => gap.end > from && gap.start < until).map(gap => (
-        <div className="programme-data-gap" key={gap.start} style={{ marginInlineStart: (gap.start - start) * scale, width: (gap.end - gap.start) * scale }}>Keine Programmdaten</div>
-      ))}
-      {visible.map(programme => {
-        const starts = clock.format(programme.start);
-        const ends = clock.format(programme.end);
-        const rating = Number.isFinite(programme.rating) ? `IMDb ${score.format(programme.rating)}` : '';
-        const title = `${channel.name}, ${starts} bis ${ends} Uhr, ${programme.title}`;
-        return (
-          <div
-            className="programme-slot"
-            key={`${programme.start}-${programme.end}-${programme.title}`}
-            style={{
-              '--slot-start': `${(programme.start - start) * scale}px`,
-              width: (programme.end - programme.start) * scale,
-            }}
-            data-live={programme.start <= now && now < programme.end || undefined}
-            title={`${starts}–${ends} · ${programme.title}`}
-          >
-            <button type="button" className="programme-slot-content"
-              aria-label={rating ? `${title}, ${rating}` : title}
-              onFocus={() => onFocus(index, programme)} onBlur={() => onFocus(null)}
-              onClick={() => onOpen({ channel, programme })}>
-              <span className="programme-slot-time">{starts}<span className="programme-slot-end">–{ends}</span></span>
-              <strong>{programme.title}</strong>
-              {rating && <span className="programme-slot-rating">{rating}</span>}
-            </button>
-          </div>
-        );
-      })}
-    </div>
-  );
-});
-
 function jumpTargets(now) {
   return [
     ...jumpTimes.map(label => ({ id: label, label, time: slotOnDay(label, now) })),
@@ -240,124 +196,33 @@ function TimelineJumpBar({ bounds, now, targets, onJump, selected }) {
 
 function Timeline({ rows, bounds, now, onOpen, anchor, showGaps = false }) {
   const scroller = useRef(null);
-  const channelHeader = useRef(null);
-  const [visibleWindow, setVisibleWindow] = useState(null);
-  const [metrics, setMetrics] = useState({ ruler: rulerHeight, row: rowHeight });
-  const [focus, setFocus] = useState(null);
   const [selectedJump, setSelectedJump] = useState(null);
-  const [clippedTick, setClippedTick] = useState(null);
-  const [visibleDay, setVisibleDay] = useState(() => date.format(now));
   const [atEnd, setAtEnd] = useState(false);
-  const { start, end } = bounds;
-  const landscape = useMediaQuery('(orientation: landscape)');
-  const scale = pixelsPerMs * (landscape ? 0.6 : 1);
-  const positionRef = useRef(null);
-  const timelineWidth = (end - start) * scale;
-  const onFocus = useCallback((index, programme) => setFocus(index === null ? null : { index, programme }), []);
   const targets = useMemo(() => jumpTargets(now), [now]);
-  // After a Berlin date change or an EPG update a fixed target can move or leave the timeline.
-  // Fall back to "Jetzt" so the selection, the status line and the scroll position agree again.
+  const { start, end } = bounds;
   if (selectedJump && selectedJump.id !== 'now' && !targets.some(target => target.id === selectedJump.id
     && target.time === selectedJump.time && target.time >= start && target.time < end)) {
     setSelectedJump(null);
   }
   useLayoutEffect(() => {
-    // "Jetzt" resolves to the current time whenever the timeline is aligned, also after new EPG bounds.
-    const time = anchor ? (anchor.live ? Date.now() : anchor.time)
-      : selectedJump && selectedJump.id !== 'now' ? selectedJump.time : Date.now();
-    const previous = positionRef.current;
     const element = scroller.current;
-    const sameTarget = previous && previous.anchor === anchor && previous.selectedJump === selectedJump;
-    const manuallyScrolled = sameTarget && Math.abs(previous.lastLeft - previous.alignedLeft) > 2;
-    const previousTime = previous && previous.start + previous.lastLeft / previous.scale;
-    element.scrollLeft = sameTarget && (manuallyScrolled || previous.scale !== scale)
-      ? Math.max(0, (previousTime - start) * scale)
-      : Math.max(0, (time - start) * scale - 20);
-    positionRef.current = { start, end, anchor, selectedJump, scale, lastLeft: element.scrollLeft, alignedLeft: manuallyScrolled ? -100 : element.scrollLeft };
-  }, [anchor, selectedJump, start, end, scale]);
-
-  useLayoutEffect(() => {
-    const element = scroller.current;
-    let frame = 0;
-    function measure() {
-      frame = 0;
-      const left = Math.max(0, element.scrollLeft);
-      if (positionRef.current) positionRef.current.lastLeft = left;
-      const leftTime = start + left / scale;
-      const leadingTick = Math.floor(leftTime / halfHour) * halfHour;
-      setVisibleDay(date.format(leftTime));
-      setClippedTick(left - (leadingTick - start) * scale > 1 ? leadingTick : null);
-      setAtEnd(left >= Math.max(0, element.scrollWidth - element.clientWidth) - 1);
-      const top = Math.max(0, element.scrollTop);
-      const width = Math.max(0, element.clientWidth - channelHeader.current.offsetWidth);
-      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-      const ruler = channelHeader.current.parentElement.getBoundingClientRect().height;
-      const row = rem * parseFloat(getComputedStyle(element).getPropertyValue('--timeline-row-height'));
-      setMetrics(previous => previous.ruler === ruler && previous.row === row ? previous : { ruler, row });
-      const height = Math.max(0, element.clientHeight - ruler);
-      element.style.setProperty('--time-scroll-left', `${left}px`);
-      element.style.setProperty('--time-viewport-width', `${width}px`);
-      // Moving inside a buffered window needs no React update.
-      const block = Math.floor(left / (horizontalBuffer / 2));
-      const firstRow = Math.max(0, Math.floor(top / row) - verticalBuffer);
-      const lastRow = Math.min(rows.length, Math.ceil((top + height) / row) + verticalBuffer);
-      const from = Math.max(0, (block - 2) * horizontalBuffer / 2);
-      const until = (block + 3) * horizontalBuffer / 2 + width;
-      setVisibleWindow(previous => previous?.from === from && previous.until === until && previous.firstRow === firstRow && previous.lastRow === lastRow
-        ? previous
-        : { from, until, firstRow, lastRow });
-    }
-    function scheduleMeasure() {
-      if (!frame) frame = requestAnimationFrame(measure);
-    }
-    const size = new ResizeObserver(scheduleMeasure);
-    size.observe(element);
-    size.observe(channelHeader.current);
-    element.addEventListener('scroll', scheduleMeasure, { passive: true });
-    measure();
+    const open = event => onOpen(event.detail);
+    const endChange = event => setAtEnd(event.detail);
+    element.addEventListener('epg-programme-open', open);
+    element.addEventListener('epg-end-change', endChange);
     return () => {
-      cancelAnimationFrame(frame);
-      element.removeEventListener('scroll', scheduleMeasure);
-      size.disconnect();
+      element.removeEventListener('epg-programme-open', open);
+      element.removeEventListener('epg-end-change', endChange);
     };
-  }, [rows.length, scale, start]);
-
-  const from = start + (visibleWindow?.from ?? 0) / scale;
-  const until = start + (visibleWindow?.until ?? 0) / scale;
-  const visibleRows = visibleWindow ? rows.slice(visibleWindow.firstRow, visibleWindow.lastRow).map((_, index) => visibleWindow.firstRow + index) : [];
-  const focused = focus && rows[focus.index]?.entries.includes(focus.programme) ? focus : null;
-  if (visibleWindow && focused && !visibleRows.includes(focused.index)) visibleRows.push(focused.index);
-  visibleRows.sort((a, b) => a - b);
-  const ticks = [];
-  for (let tick = Math.ceil(from / halfHour) * halfHour; tick < Math.min(until, end); tick += halfHour) ticks.push(tick);
-
-  return (
-    <>
-      {!anchor && <TimelineJumpBar bounds={bounds} now={now} targets={targets} selected={selectedJump} onJump={setSelectedJump} />}
-      <div className="timeline-scroll" ref={scroller} tabIndex={0} role="region" aria-label="TV-Zeitleiste">
-        <div className="timeline-track" style={{ '--time-width': `${timelineWidth}px`, height: metrics.ruler + rows.length * metrics.row }}>
-          <div className="timeline-ruler">
-            <div className="channel-heading" ref={channelHeader}><span>Sender</span><small>{visibleDay}</small></div>
-            {ticks.map(tick => (
-              <div className="timeline-tick" key={tick} style={{ marginInlineStart: (tick - start) * scale }}>
-                {tick !== clippedTick && <>
-                  {date.format(tick - halfHour) !== date.format(tick) && <small>{date.format(tick)}</small>}
-                  {clock.format(tick)}
-                </>}
-              </div>
-            ))}
-          </div>
-          {visibleRows.map(index => (
-            <ChannelRow key={rows[index].channel.id} row={rows[index]} index={index} start={start}
-              from={from} until={until} now={now} focused={focused?.index === index ? focused.programme : null}
-              onOpen={onOpen} onFocus={onFocus} metrics={metrics} scale={scale} showGaps={showGaps} />
-          ))}
-          {now >= start && now < end && <div className="timeline-now" aria-hidden="true" style={{ marginInlineStart: (now - start) * scale }} />}
-        </div>
-      </div>
-      {atEnd && <Typography variant="caption" role="status">Ende der verfügbaren Programmdaten</Typography>}
-    </>
-  );
+  }, [onOpen]);
+  useLayoutEffect(() => {
+    scroller.current.configure({ rows, bounds, now, anchor, selectedJump, showGaps });
+  }, [rows, bounds, now, anchor, selectedJump, showGaps]);
+  return <>
+    {!anchor && <TimelineJumpBar bounds={bounds} now={now} targets={targets} selected={selectedJump} onJump={setSelectedJump} />}
+    <teve-epg ref={scroller} class="timeline-scroll" />
+    {atEnd && <Typography variant="caption" role="status">Ende der verfügbaren Programmdaten</Typography>}
+  </>;
 }
 
 function App() {
@@ -408,7 +273,7 @@ function App() {
     <>
       <AppBar position="sticky" color="default" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
         <Toolbar className="programme-toolbar" variant="dense">
-          <Typography component="h1" variant="h6">TeVe · {viewLabels[settings.view]}</Typography>
+          <Typography component="div" variant="h6"><a className="teve-home-link" href="/lab/react/" aria-label="TeVe Startseite">TeVe</a> · {viewLabels[settings.view]}</Typography>
           <IconButton type="button" aria-label="Aktualisieren" title="Aktualisieren" onClick={refresh} disabled={loading}
             sx={{ minWidth: 44, minHeight: 44 }}><svg width="22" height="22" aria-hidden="true"><use href="/icons.svg#arrow-clockwise" /></svg></IconButton>
           <Box sx={{ ml: 'auto', flexShrink: 0 }}><SettingsMenu onChange={changeSetting} /></Box>
@@ -416,6 +281,7 @@ function App() {
         {loading && <LinearProgress aria-label="TV-Programm wird geladen" sx={{ position: 'absolute', inset: '100% 0 auto' }} />}
       </AppBar>
       <Container component="main" className="programme-main" maxWidth="xl" sx={{ py: 1 }}>
+      <h1 className="teve-visually-hidden">TV-Programm · {viewLabels[settings.view]}</h1>
       <ProgrammeControls settings={settings} slot={slot} senderCount={guide ? rows.length : null} onChange={changeSetting} onSlot={changeSlot} />
       {error && <Alert severity="error">{error}</Alert>}
       {guide?.stale && <Alert severity="warning">Der zuletzt verfügbare Programmstand wird angezeigt.</Alert>}

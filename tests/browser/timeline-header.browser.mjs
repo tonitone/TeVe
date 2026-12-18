@@ -823,7 +823,7 @@ test('React keeps iPad controls compact and refreshes the guide in place', async
     await page.locator('.programme-slot').first().waitFor();
     await settle(page);
     const refresh = page.getByRole('button', { name: 'Aktualisieren' });
-    const heading = await page.getByRole('heading', { level: 1 }).boundingBox();
+    const heading = await page.locator('.programme-toolbar > div:first-child').boundingBox();
     assert.ok((await refresh.boundingBox()).x - (heading.x + heading.width) < 12);
     const jump = page.getByRole('group', { name: 'Springe zu' });
     const date = page.locator('.timeline-jump-date');
@@ -900,4 +900,31 @@ test('Bootstrap opens from a saved theme and accepts the first touch with a full
   } finally {
     await page.close();
   }
+});
+
+test('TeVe home links reference the current frontend', async () => {
+  const page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
+  try {
+    for (const path of ['bootstrap/', 'lab/react/', 'lab/react/?theme=ux-01']) {
+      await page.goto(base + path);
+      const link = page.getByRole('link', { name: 'TeVe Startseite' });
+      await link.waitFor();
+      assert.equal(await link.getAttribute('href'), '/' + path);
+      assert.equal(await page.locator('header h1').count(), path === 'bootstrap/' ? 1 : 0);
+      assert.equal(await page.locator('main h1').count(), 1);
+      await link.click();
+      await page.waitForURL(base + path);
+    }
+  } finally { await page.close(); }
+});
+
+test('React and UX 01 use the native EPG component', async () => {
+  const page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
+  try {
+    for (const path of ['lab/react/', 'lab/react/?theme=ux-01']) {
+      await page.goto(base + path);
+      await page.locator('teve-epg .programme-slot-content').first().waitFor();
+      assert.equal(await page.locator('teve-epg').evaluate(node => typeof node.configure), 'function');
+    }
+  } finally { await page.close(); }
 });

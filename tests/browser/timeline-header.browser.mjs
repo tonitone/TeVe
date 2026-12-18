@@ -910,6 +910,8 @@ test('TeVe home links reference the current frontend', async () => {
       const link = page.getByRole('link', { name: 'TeVe Startseite' });
       await link.waitFor();
       assert.equal(await link.getAttribute('href'), '/' + path);
+      assert.equal(await link.locator('img').getAttribute('src'), '/teve.svg');
+      if (path === 'lab/react/') assert.equal(await page.locator('.programme-toolbar > div:first-child').innerText(), 'TeVe');
       assert.equal(await page.locator('header h1').count(), path === 'bootstrap/' ? 1 : 0);
       assert.equal(await page.locator('main h1').count(), 1);
       await link.click();

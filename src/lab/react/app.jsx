@@ -273,7 +273,7 @@ function App() {
     <>
       <AppBar position="sticky" color="default" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
         <Toolbar className="programme-toolbar" variant="dense">
-          <Typography component="div" variant="h6"><a className="teve-home-link" href="/lab/react/" aria-label="TeVe Startseite">TeVe</a> · {viewLabels[settings.view]}</Typography>
+          <Typography component="div" variant="h6"><a className="teve-home-link" href="/lab/react/" aria-label="TeVe Startseite"><img src="/teve.svg" alt="" width="28" height="28" />TeVe</a></Typography>
           <IconButton type="button" aria-label="Aktualisieren" title="Aktualisieren" onClick={refresh} disabled={loading}
             sx={{ minWidth: 44, minHeight: 44 }}><svg width="22" height="22" aria-hidden="true"><use href="/icons.svg#arrow-clockwise" /></svg></IconButton>
           <Box sx={{ ml: 'auto', flexShrink: 0 }}><SettingsMenu onChange={changeSetting} /></Box>

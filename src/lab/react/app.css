@@ -56,7 +56,8 @@
   }
 }
 
-.teve-home-link { color: inherit; text-decoration: none; }
+.teve-home-link { display: inline-flex; align-items: center; gap: .375rem; color: inherit; text-decoration: none; }
+.teve-home-link img { display: block; flex-shrink: 0; }
 .teve-home-link:hover { text-decoration: underline; }
 .teve-home-link:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 

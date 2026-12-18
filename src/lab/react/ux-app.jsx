@@ -184,7 +184,7 @@ export function UxApp({ Timeline }) {
       <header className="ux-header">
         <div className="ux-toolbar">
           <div className="ux-brand">
-            <a className="teve-home-link ux-brand-name" href="/lab/react/?theme=ux-01" aria-label="TeVe Startseite">TeVe</a>
+            <a className="teve-home-link ux-brand-name" href="/lab/react/?theme=ux-01" aria-label="TeVe Startseite"><img src="/teve.svg" alt="" width="28" height="28" />TeVe</a>
             <div className="ux-header-actions"><button className="ux-refresh" aria-label="Aktualisieren" title="Aktualisieren" disabled={loading} onClick={refresh}><svg width="22" height="22" aria-hidden="true"><use href="/icons.svg#arrow-clockwise" /></svg></button><teve-settings frontend="ux-01" /></div>
           </div>
           <div className="ux-day" role="group" aria-label="Programmtag">

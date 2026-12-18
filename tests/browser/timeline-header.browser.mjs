@@ -989,3 +989,28 @@ test('shadcn has four persistent accent choices with light and dark contrast', a
     assert.equal(await accent(), '#b7f54b');
   } finally { await page.close(); }
 });
+
+test('React and shadcn keep the date and time inside the dial at 200 percent text size', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  try {
+    await page.addInitScript(() => localStorage.setItem('TeVe-preferences-v1',
+      JSON.stringify({ accessibility: { textSize: 200 } })));
+    for (const path of ['lab/react/', 'lab/react/?theme=shadcn']) {
+      await page.goto(base + path);
+      const dial = page.locator('.wheel-dial');
+      await dial.waitFor();
+      await page.waitForFunction(() => getComputedStyle(document.documentElement).fontSize === '32px');
+      const fits = await dial.evaluate(element => {
+        const bounds = element.getBoundingClientRect();
+        const labels = element.querySelectorAll('.wheel-readout :is(small, time)');
+        return labels.length === 2 && Array.from(labels).every(label => {
+          const box = label.getBoundingClientRect();
+          return box.height > 0 && box.top >= bounds.top && box.bottom <= bounds.bottom - 8;
+        });
+      });
+      assert.ok(fits, path + ' should show both lines above the scale');
+    }
+  } finally {
+    await page.close();
+  }
+});

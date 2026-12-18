@@ -978,6 +978,7 @@ test('shadcn has four persistent accent choices with light and dark contrast', a
     const group = page.getByRole('group', { name: 'Akzentfarbe' });
     assert.equal(await group.getByRole('radio').count(), 4);
     await group.getByRole('radio', { name: 'Neongrün' }).click();
+    await page.waitForFunction(() => document.documentElement.dataset.accent === 'green');
     const accent = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim());
     assert.equal(await accent(), '#285400');
     await page.getByRole('radio', { name: 'Dunkel', exact: true }).click();

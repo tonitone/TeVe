@@ -357,28 +357,28 @@ test('React lab jumps to earlier times, tomorrow morning and back to now', async
   } }));
   try {
     await page.goto(base + 'lab/react/');
-    const rail = page.getByRole('group', { name: 'Springe zu' });
-    const nowButton = rail.getByRole('button', { name: /Jetzt.*21:04/ });
+    const rail = page.getByRole('group', { name: 'Zeitnavigation' });
+    const slider = rail.getByRole('slider');
     const scrollPosition = () => page.getByRole('region', { name: 'TV-Zeitleiste' }).evaluate(element => element.scrollLeft);
-    await nowButton.waitFor();
-    await page.waitForFunction(() => document.querySelector('[aria-labelledby="timeline-jump-label"]').scrollLeft > 0);
+    await slider.waitFor();
     const initialPosition = await scrollPosition();
-    assert.equal(await nowButton.getAttribute('aria-pressed'), 'true');
-
-    const earlier = rail.getByRole('button', { name: '20:15', exact: true });
-    await earlier.click();
+    assert.match(await slider.getAttribute('aria-valuetext'), /21:04/);
+    await slider.press('ArrowLeft');
     assert.ok(await scrollPosition() < initialPosition);
-    assert.equal(await earlier.getAttribute('aria-pressed'), 'true');
-
-    const tomorrow = rail.getByRole('button', { name: 'Morgen früh' });
-    await tomorrow.click();
+    assert.match(await slider.getAttribute('aria-valuetext'), /20:49/);
+    await slider.press('End');
     assert.ok(await scrollPosition() > initialPosition);
-    assert.equal(await tomorrow.getAttribute('aria-pressed'), 'true');
-    assert.match(await page.getByRole('status').filter({ hasText: /Sa\.,? 12\.12\./ }).textContent(), /06:00/);
-
-    await nowButton.click();
+    assert.match(await slider.getAttribute('aria-valuetext'), /12\.12\./);
+    await rail.getByRole('button', { name: 'Jetzt' }).click();
     assert.equal(await scrollPosition(), initialPosition);
-    assert.equal(await nowButton.getAttribute('aria-pressed'), 'true');
+    const box = await slider.boundingBox();
+    await page.mouse.move(box.x + box.width - 15, box.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 15, box.y + 20, { steps: 5 });
+    assert.equal(await scrollPosition(), initialPosition, 'drag previews without scrolling EPG');
+    assert.doesNotMatch(await slider.getAttribute('aria-valuetext'), /21:04/);
+    await page.mouse.up();
+    assert.ok(await scrollPosition() > initialPosition, 'release commits the jump');
   } finally {
     await page.close();
   }
@@ -390,7 +390,7 @@ async function openJumpLab(now, guide) {
   await page.clock.install({ time: now });
   await page.route('**/api/guide', route => route.fulfill({ json: guide() }));
   await page.goto(base + 'lab/react/');
-  await page.getByRole('group', { name: 'Springe zu' }).waitFor();
+  await page.getByRole('group', { name: 'Zeitnavigation' }).waitFor();
   // Stop the clock; from here on only fastForward moves it and fires the app's 30-second tick.
   await page.clock.pauseAt(now + 60_000);
   return page;
@@ -404,28 +404,20 @@ function nowOffset(page) {
   });
 }
 
-test('React lab resets a jump that no longer fits after the Berlin date changes (#38)', async () => {
-  const now = Date.parse('2026-12-11T22:45:00Z'); // 23:45 in Berlin
+test('React lab resets an absolute selection when refreshed EPG no longer contains it', async () => {
+  const now = Date.parse('2026-12-11T22:45:00Z');
+  let first = Date.parse('2026-12-11T13:00:00Z');
   const page = await openJumpLab(now, () => ({ updated: now, channels: [{ id: 'test', name: 'Testsender', entries: [{
-    start: Date.parse('2026-12-11T13:00:00Z'), end: Date.parse('2026-12-13T08:00:00Z'), title: 'Sendung' }] }] }));
+    start: first, end: Date.parse('2026-12-13T08:00:00Z'), title: 'Sendung' }] }] }));
   try {
-    const rail = page.getByRole('group', { name: 'Springe zu' });
-    const tomorrow = rail.getByRole('button', { name: 'Morgen früh' });
-    await tomorrow.click();
-    assert.equal(await tomorrow.getAttribute('aria-pressed'), 'true');
-    await page.getByRole('status').filter({ hasText: /12\.12\..*06:00/ }).waitFor();
-
-    // 00:16 on 12.12.: "Morgen früh" now means 13.12., so the old selection falls back to "Jetzt".
-    await page.clock.fastForward('30:00');
-    const nowButton = rail.getByRole('button', { name: /Jetzt.*00:16/ });
-    await nowButton.waitFor();
-    assert.equal(await nowButton.getAttribute('aria-pressed'), 'true');
-    assert.equal(await tomorrow.getAttribute('aria-pressed'), 'false');
-    await page.getByRole('status').filter({ hasText: /12\.12\..*00:16/ }).waitFor();
-    assert.ok(Math.abs(await nowOffset(page)) <= 1, 'the timeline shows the current time');
-  } finally {
-    await page.close();
-  }
+    const slider = page.getByRole('slider', { name: 'Programmzeit' });
+    await slider.press('Home');
+    assert.match(await slider.getAttribute('aria-valuetext'), /14:00/);
+    first = Date.parse('2026-12-11T16:00:00Z');
+    await page.getByRole('button', { name: 'Aktualisieren' }).click();
+    await page.waitForFunction(() => document.querySelector('[role=slider]').getAttribute('aria-valuetext').includes('23:46'));
+    assert.ok(Math.abs(await nowOffset(page)) <= 1);
+  } finally { await page.close(); }
 });
 
 test('React lab keeps "Jetzt" at the current time when the EPG update moves the timeline (#38)', async () => {
@@ -435,7 +427,7 @@ test('React lab keeps "Jetzt" at the current time when the EPG update moves the 
   const page = await openJumpLab(now, () => ({ updated: now, channels: [{ id: 'test', name: 'Testsender', entries: [{
     start: first, end: last, title: 'Sendung' }] }] }));
   try {
-    const rail = page.getByRole('group', { name: 'Springe zu' });
+    const rail = page.getByRole('group', { name: 'Zeitnavigation' });
     await rail.getByRole('button', { name: /Jetzt/ }).click();
     assert.ok(Math.abs(await nowOffset(page)) <= 1, 'the timeline starts at the current time');
 
@@ -447,8 +439,7 @@ test('React lab keeps "Jetzt" at the current time when the EPG update moves the 
     await page.getByRole('button', { name: 'Aktualisieren' }).click();
     // Wait for the new EPG: the "now" marker moves left once the timeline starts at 16:00 UTC.
     await page.waitForFunction(before => parseFloat(document.querySelector('.timeline-now').style.marginInlineStart) < before - 100, before);
-    const nowButton = rail.getByRole('button', { name: /Jetzt.*21:05/ });
-    assert.equal(await nowButton.getAttribute('aria-pressed'), 'true');
+    assert.match(await rail.getByRole('slider').getAttribute('aria-valuetext'), /21:05/);
     assert.ok(Math.abs(await nowOffset(page)) <= 1, `the timeline follows "Jetzt" to 21:05 (${await nowOffset(page)})`);
 
     // Another hour later only the end of the EPG moves; the start stays in the same half hour.
@@ -458,7 +449,7 @@ test('React lab keeps "Jetzt" at the current time when the EPG update moves the 
     const widthBefore = await page.evaluate(width);
     await page.getByRole('button', { name: 'Aktualisieren' }).click();
     await page.waitForFunction(before => parseFloat(document.querySelector('.timeline-track').style.getPropertyValue('--time-width')) > before, widthBefore);
-    await rail.getByRole('button', { name: /Jetzt.*22:05/ }).waitFor();
+    assert.match(await rail.getByRole('slider').getAttribute('aria-valuetext'), /22:05/);
     assert.ok(Math.abs(await nowOffset(page)) <= 1, `the timeline follows "Jetzt" to 22:05 with an unchanged start (${await nowOffset(page)})`);
   } finally {
     await page.close();
@@ -524,7 +515,7 @@ test('header dropdown starts in light React and switches themes immediately', as
     await settings.click();
     assert.equal(await panel.getByRole('radio', { name: 'React', exact: true }).isChecked(), true);
     assert.deepEqual(await panel.locator('[name=frontend]').evaluateAll(options => options.map(option => option.value)),
-      ['bootstrap', 'ux-01', 'react']);
+      ['bootstrap', 'ux-01', 'shadcn', 'react']);
     assert.equal(await page.locator('.theme-footer').count(), 0);
     assert.equal(await page.getByRole('button', { name: 'Anwenden' }).count(), 0);
     await panel.getByRole('radio', { name: 'Bootstrap', exact: true }).click();
@@ -731,7 +722,7 @@ test('IMDb toggling retains the Bootstrap timeline and applies only the final ch
 
 test('Bootstrap table and React table step across midnight using the same keyboard navigation as swiping', async () => {
   const now = Date.parse('2026-12-17T22:30:00Z');
-  for (const path of ['bootstrap/', 'lab/react/', 'lab/react/?theme=ux-01']) {
+  for (const path of ['bootstrap/', 'lab/react/', 'lab/react/?theme=ux-01', 'lab/react/?theme=shadcn']) {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     try {
       await page.clock.setFixedTime(now);
@@ -823,11 +814,19 @@ test('React keeps iPad controls compact and refreshes the guide in place', async
     await page.locator('.programme-slot').first().waitFor();
     await settle(page);
     const refresh = page.getByRole('button', { name: 'Aktualisieren' });
-    const heading = await page.getByRole('heading', { level: 1 }).boundingBox();
+    const heading = await page.locator('.programme-toolbar > div:first-child').boundingBox();
     assert.ok((await refresh.boundingBox()).x - (heading.x + heading.width) < 12);
-    const jump = page.getByRole('group', { name: 'Springe zu' });
-    const date = page.locator('.timeline-jump-date');
-    assert.ok((await date.boundingBox()).x >= (await jump.boundingBox()).x + (await jump.boundingBox()).width);
+    const headerControls = page.locator('.programme-header-controls');
+    assert.equal(await headerControls.count(), 1);
+    const toolbar = await page.locator('.programme-toolbar').boundingBox();
+    for (const control of [page.getByRole('combobox', { name: 'Ansicht' }), page.getByRole('button', { name: 'Filter: Alle' }), page.getByRole('slider', { name: 'Programmzeit' })]) {
+      const box = await control.boundingBox();
+      assert.ok(box.y >= toolbar.y && box.y + box.height <= toolbar.y + toolbar.height);
+      assert.ok(Math.abs((box.y + box.height / 2) - (toolbar.y + toolbar.height / 2)) < 3);
+    }
+    const jump = page.getByRole('group', { name: 'Zeitnavigation' });
+    assert.ok((await jump.boundingBox()).x > (await headerControls.boundingBox()).x);
+    assert.ok((await jump.boundingBox()).height <= 50);
     const timeline = page.getByRole('region', { name: 'TV-Zeitleiste' });
     assert.ok((await timeline.boundingBox()).y < 180);
     assert.ok((await timeline.boundingBox()).height > 830);
@@ -900,4 +899,93 @@ test('Bootstrap opens from a saved theme and accepts the first touch with a full
   } finally {
     await page.close();
   }
+});
+
+test('TeVe home links reference the current frontend', async () => {
+  const page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
+  try {
+    for (const path of ['bootstrap/', 'lab/react/', 'lab/react/?theme=ux-01', 'lab/react/?theme=shadcn']) {
+      await page.goto(base + path);
+      const link = page.getByRole('link', { name: 'TeVe Startseite' });
+      await link.waitFor();
+      assert.equal(await link.getAttribute('href'), '/' + path);
+      assert.equal(await link.locator('img').getAttribute('src'), '/teve.svg');
+      if (path === 'lab/react/') assert.equal(await page.locator('.programme-toolbar > div:first-child').innerText(), 'TeVe');
+      assert.equal(await page.locator('header h1').count(), path === 'bootstrap/' ? 1 : 0);
+      assert.equal(await page.locator('main h1').count(), 1);
+      await link.click();
+      await page.waitForURL(base + path);
+    }
+  } finally { await page.close(); }
+});
+
+test('React and UX 01 use the native EPG component', async () => {
+  const page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
+  try {
+    for (const path of ['lab/react/', 'lab/react/?theme=ux-01', 'lab/react/?theme=shadcn']) {
+      await page.goto(base + path);
+      await page.locator('teve-epg .programme-slot-content').first().waitFor();
+      assert.equal(await page.locator('teve-epg').evaluate(node => typeof node.configure), 'function');
+    }
+  } finally { await page.close(); }
+});
+
+test('React filter menu applies choices and view switching retains the same control', async () => {
+  const page = await openLab(undefined, { width: 1280, height: 900 });
+  try {
+    const filter = page.getByRole('button', { name: 'Filter: Alle' });
+    await filter.click();
+    await page.getByRole('menuitemradio', { name: 'Serien' }).click();
+    assert.equal(await page.getByRole('menuitemradio', { name: 'Serien' }).getAttribute('aria-checked'), 'true');
+    await page.getByRole('menuitemcheckbox', { name: 'Nur mit IMDb' }).click();
+    assert.equal(await page.getByRole('menuitemcheckbox', { name: 'Nur mit IMDb' }).getAttribute('aria-checked'), 'true');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.getByRole('button', { name: 'Filter: Serien · IMDb' }).evaluate(el => el === document.activeElement), true);
+    const view = page.getByRole('combobox', { name: 'Ansicht' });
+    const handle = await view.elementHandle();
+    await view.click();
+    await page.getByRole('option', { name: 'Tabelle' }).click();
+    assert.equal(await handle.evaluate(el => el.isConnected && el === document.activeElement), true);
+  } finally { await page.close(); }
+});
+
+test('EPG preserves focused programme on refresh and opens the updated record', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const now = Date.now();
+  let rating = 5, description = 'Alt';
+  await page.route('**/api/guide', route => route.fulfill({ json: { updated: now, channels: [{
+    id: 'test', name: 'Testsender', entries: [{ title: 'Sendung', start: now - 3600_000, end: now + 7200_000, rating, description }]
+  }] } }));
+  try {
+    await page.goto(base + 'lab/react/');
+    const button = page.locator('.programme-slot-content').first();
+    await button.focus();
+    const handle = await button.elementHandle();
+    rating = 8; description = 'Neu';
+    await page.getByRole('button', { name: 'Aktualisieren' }).evaluate(el => el.click());
+    await page.getByRole('button', { name: /Sendung, IMDb 8,0/ }).waitFor();
+    assert.equal(await handle.evaluate(el => el.isConnected && document.activeElement === el), true);
+    await page.keyboard.press('Enter');
+    await page.getByRole('dialog').getByText('Neu', { exact: true }).waitFor();
+  } finally { await page.close(); }
+});
+
+test('shadcn has four persistent accent choices with light and dark contrast', async () => {
+  const page = await openLab();
+  try {
+    await page.goto(base + 'lab/react/?theme=shadcn');
+    await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
+    const group = page.getByRole('group', { name: 'Akzentfarbe' });
+    assert.equal(await group.getByRole('radio').count(), 4);
+    await group.getByRole('radio', { name: 'Neongrün' }).click();
+    await page.waitForFunction(() => document.documentElement.dataset.accent === 'green');
+    const accent = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim());
+    assert.equal(await accent(), '#285400');
+    await page.getByRole('radio', { name: 'Dunkel', exact: true }).click();
+    await page.waitForFunction(() => document.documentElement.hasAttribute('data-dark'));
+    assert.equal(await accent(), '#b7f54b');
+    await page.reload();
+    await page.waitForFunction(() => document.documentElement.dataset.accent === 'green');
+    assert.equal(await accent(), '#b7f54b');
+  } finally { await page.close(); }
 });

@@ -184,7 +184,7 @@ export function UxApp({ Timeline }) {
       <header className="ux-header">
         <div className="ux-toolbar">
           <div className="ux-brand">
-            <h1>TeVe</h1>
+            <a className="teve-home-link ux-brand-name" href="/lab/react/?theme=ux-01" aria-label="TeVe Startseite"><img src="/teve.svg" alt="" width="28" height="28" />TeVe</a>
             <div className="ux-header-actions"><button className="ux-refresh" aria-label="Aktualisieren" title="Aktualisieren" disabled={loading} onClick={refresh}><svg width="22" height="22" aria-hidden="true"><use href="/icons.svg#arrow-clockwise" /></svg></button><teve-settings frontend="ux-01" /></div>
           </div>
           <div className="ux-day" role="group" aria-label="Programmtag">
@@ -209,6 +209,7 @@ export function UxApp({ Timeline }) {
       </header>
 
       <main ref={content} className={wide ? "ux-content" : "ux-content ux-swipe"} id="ux-programme" tabIndex={-1} aria-label="TV-Programm" aria-busy={loading}>
+        <h1 className="teve-visually-hidden">TV-Programm</h1>
         {timeError && !timePicker.current?.open && <p role="status">{timeError}</p>}
         {loading && <p role="status">Programm wird geladen …</p>}
         {(error || guide?.stale) && (

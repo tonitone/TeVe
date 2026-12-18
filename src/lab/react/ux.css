@@ -46,7 +46,7 @@
 .ux-toolbar { display: grid; gap: .375rem .75rem; padding-block: .375rem; }
 .ux-brand, .ux-day, .ux-times, .ux-filters { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem; }
 .ux-brand { justify-content: space-between; gap: .5rem; }
-.ux-brand h1 { margin: 0; font-size: 1.55rem; font-weight: 780; letter-spacing: -.05em; }
+.ux-brand-name { margin: 0; font-size: 1.55rem; font-weight: 780; letter-spacing: -.05em; }
 .ux-brand button { font-size: .875rem; }
 .ux-day { flex-wrap: nowrap; justify-content: space-between; text-align: center; font-weight: 650; }
 .ux-day button { font-size: 1.25rem; }

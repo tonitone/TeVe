@@ -46,6 +46,7 @@ class TeveSettings extends HTMLElement {
             ${frontendVariants.map(item => radio('frontend', item.id, item.id === 'bootstrap' ? 'Bootstrap' : item.id === 'react' ? 'React' : item.label)).join('')}
           </fieldset>
         </div>
+        ${variant === 'shadcn' ? `<fieldset><legend>Akzentfarbe</legend>${radio('accent', 'orange', 'Orange')}${radio('accent', 'green', 'Neongrün')}${radio('accent', 'blue', 'Elektroblau')}${radio('accent', 'violet', 'Violett')}</fieldset>` : ''}
         <fieldset><legend>Sender</legend>${check('showPayTv', 'Pay-TV anzeigen')}</fieldset>
         ${variant === 'ux-01' ? `<fieldset><legend>Filter</legend>${check('imdbOnly', 'Nur mit IMDb')}</fieldset>` : ''}
         ${bootstrap ? `<fieldset><legend>Sortierung</legend><label for="teve-sort">Sortieren nach</label><select id="teve-sort" name="sort"><option value="channel">MagentaTV</option><option value="rating">IMDb-Wertung</option></select></fieldset>
@@ -67,7 +68,7 @@ class TeveSettings extends HTMLElement {
       }
     }
     function syncSettings() {
-      const current = { ...appearance, mode: bootstrap ? 'system' : 'light', sort: 'channel', ...readPreferences(), frontend: variant };
+      const current = { ...appearance, mode: bootstrap ? 'system' : 'light', sort: 'channel', accent: 'orange', ...readPreferences(), frontend: variant };
       for (const input of settingsPanel.querySelectorAll('input, select')) {
         if (input.type === 'radio') input.checked = current[input.name] === input.value;
         else if (input.type === 'checkbox') input.checked = current[input.name] === true;

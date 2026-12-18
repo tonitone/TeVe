@@ -825,6 +825,14 @@ test('React keeps iPad controls compact and refreshes the guide in place', async
     const refresh = page.getByRole('button', { name: 'Aktualisieren' });
     const heading = await page.locator('.programme-toolbar > div:first-child').boundingBox();
     assert.ok((await refresh.boundingBox()).x - (heading.x + heading.width) < 12);
+    const headerControls = page.locator('.programme-header-controls');
+    assert.equal(await headerControls.count(), 1);
+    const toolbar = await page.locator('.programme-toolbar').boundingBox();
+    for (const control of [page.getByRole('combobox', { name: 'Ansicht' }), page.getByRole('button', { name: 'Filme', exact: true }), page.getByRole('checkbox', { name: 'Nur mit IMDb' })]) {
+      const box = await control.boundingBox();
+      assert.ok(box.y >= toolbar.y && box.y + box.height <= toolbar.y + toolbar.height);
+      assert.ok(Math.abs((box.y + box.height / 2) - (toolbar.y + toolbar.height / 2)) < 3);
+    }
     const jump = page.getByRole('group', { name: 'Springe zu' });
     const date = page.locator('.timeline-jump-date');
     assert.ok((await date.boundingBox()).x >= (await jump.boundingBox()).x + (await jump.boundingBox()).width);

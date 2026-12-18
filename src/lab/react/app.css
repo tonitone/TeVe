@@ -62,3 +62,15 @@
 .teve-home-link:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 
 .teve-visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+.programme-header-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: .75rem;
+  padding-block: .375rem;
+}
+.programme-header-controls > :first-child { min-width: 0; }
+.programme-header-controls > [role="status"] { white-space: nowrap; flex-shrink: 0; }

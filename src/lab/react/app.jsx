@@ -233,6 +233,9 @@ function App() {
   const [{ slot, time }, setSlot] = useState({ slot: 'now', time: null });
   const [step, setStep] = useState({ offset: 0, at: null });
   const timeline = settings.view === 'timeline';
+  const inlineTimeline = useMediaQuery('(min-width: 75rem)');
+  const inlineOther = useMediaQuery('(min-width: 90rem)');
+  const inlineControls = timeline ? inlineTimeline : inlineOther;
   const at = timeline ? now : (step.at ?? time ?? now);
 
 
@@ -276,13 +279,17 @@ function App() {
           <Typography component="div" variant="h6"><a className="teve-home-link" href="/lab/react/" aria-label="TeVe Startseite"><img src="/teve.svg" alt="" width="28" height="28" />TeVe</a></Typography>
           <IconButton type="button" aria-label="Aktualisieren" title="Aktualisieren" onClick={refresh} disabled={loading}
             sx={{ minWidth: 44, minHeight: 44 }}><svg width="22" height="22" aria-hidden="true"><use href="/icons.svg#arrow-clockwise" /></svg></IconButton>
+          {inlineControls && <section className="programme-header-controls" aria-label="Ansicht & Filter">
+            <ProgrammeControlFields settings={settings} slot={slot} onChange={changeSetting} onSlot={changeSlot} />
+            {guide && <Typography variant="caption" role="status">{rows.length} Sender</Typography>}
+          </section>}
           <Box sx={{ ml: 'auto', flexShrink: 0 }}><SettingsMenu onChange={changeSetting} /></Box>
         </Toolbar>
         {loading && <LinearProgress aria-label="TV-Programm wird geladen" sx={{ position: 'absolute', inset: '100% 0 auto' }} />}
       </AppBar>
       <Container component="main" className="programme-main" maxWidth="xl" sx={{ py: 1 }}>
       <h1 className="teve-visually-hidden">TV-Programm · {viewLabels[settings.view]}</h1>
-      <ProgrammeControls settings={settings} slot={slot} senderCount={guide ? rows.length : null} onChange={changeSetting} onSlot={changeSlot} />
+      {!inlineControls && <ProgrammeControls settings={settings} slot={slot} senderCount={guide ? rows.length : null} onChange={changeSetting} onSlot={changeSlot} />}
       {error && <Alert severity="error">{error}</Alert>}
       {guide?.stale && <Alert severity="warning">Der zuletzt verfügbare Programmstand wird angezeigt.</Alert>}
       {step.offset !== 0 && <Typography component="div" variant="caption" role="status">{step.offset > 0 ? 'Spätere' : 'Frühere'} Sendungen ({step.offset > 0 ? '+' : ''}{step.offset})</Typography>}

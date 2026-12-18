@@ -5,6 +5,7 @@ const berlin = { timeZone: 'Europe/Berlin' };
 const clock = new Intl.DateTimeFormat('de-DE', { ...berlin, hour: '2-digit', minute: '2-digit' });
 const date = new Intl.DateTimeFormat('de-DE', { ...berlin, weekday: 'short', day: '2-digit', month: '2-digit' });
 const score = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const programmeKey = programme => JSON.stringify([programme.start, programme.end, programme.title]);
 const node = (tag, cls, text) => {
   const el = document.createElement(tag);
   if (cls) el.className = cls;
@@ -182,30 +183,41 @@ export class TeveEpg extends HTMLElement {
     }
     const visible = getVisibleEntries(entries, data.latestEnds || indexEntries(entries), m.from, m.until);
     const active = document.activeElement;
-    for (const [programme, slot] of slots) if (slot.contains(active) && entries.includes(programme) && !visible.includes(programme)) visible.push(programme);
-    const wanted = new Set(visible);
-    for (const [programme, slot] of slots) if (!wanted.has(programme)) { slot.remove(); slots.delete(programme); }
-    // Preserve button identity and focus as the scroll window advances.
+    for (const [key, slot] of slots) if (slot.contains(active)) {
+      const current = entries.find(entry => programmeKey(entry) === key);
+      if (current && !visible.includes(current)) visible.push(current);
+    }
+    const wanted = new Set(visible.map(programmeKey));
+    for (const [key, slot] of slots) if (!wanted.has(key)) { slot.remove(); slots.delete(key); }
+    // Preserve identity and focus across scroll windows AND refreshed programme objects.
     for (const programme of visible) {
-      let slot = slots.get(programme);
+      const key = programmeKey(programme);
+      let slot = slots.get(key);
+      const starts = clock.format(programme.start), ends = clock.format(programme.end);
+      const rating = Number.isFinite(programme.rating) ? `IMDb ${score.format(programme.rating)}` : '';
       if (!slot) {
-        const starts = clock.format(programme.start), ends = clock.format(programme.end);
-        const rating = Number.isFinite(programme.rating) ? `IMDb ${score.format(programme.rating)}` : '';
         slot = node('div', 'programme-slot');
         slot.title = `${starts}–${ends} · ${programme.title}`;
         const button = node('button', 'programme-slot-content');
         button.type = 'button';
-        button.setAttribute('aria-label', [`${channel.name}, ${starts} bis ${ends} Uhr, ${programme.title}`, rating].filter(Boolean).join(', '));
         const time = node('span', 'programme-slot-time', starts);
         time.append(node('span', 'programme-slot-end', '–' + ends));
         button.append(time, node('strong', '', programme.title));
-        if (rating) button.append(node('span', 'programme-slot-rating', rating));
-        button.addEventListener('click', () => this.dispatchEvent(new CustomEvent('epg-programme-open', { detail: { channel, programme }, bubbles: true })));
+        button.addEventListener('click', () => this.dispatchEvent(new CustomEvent('epg-programme-open', { detail: slot.programmeData, bubbles: true })));
         slot.append(button);
-        slots.set(programme, slot);
-        const next = [...slots].filter(([entry]) => entry.start > programme.start).sort(([a], [b]) => a.start - b.start)[0]?.[1];
+        slot.programmeData = { channel, programme };
+        const next = [...slots.values()].filter(item => item.programmeData.programme.start > programme.start).sort((a, b) => a.programmeData.programme.start - b.programmeData.programme.start)[0];
+        slots.set(key, slot);
         el.insertBefore(slot, next || null);
       }
+      slot.programmeData = { channel, programme };
+      const button = slot.firstElementChild;
+      button.setAttribute('aria-label', [`${channel.name}, ${starts} bis ${ends} Uhr, ${programme.title}`, rating].filter(Boolean).join(', '));
+      const badge = button.querySelector('.programme-slot-rating');
+      if (rating) {
+        if (badge) { if (badge.textContent !== rating) badge.textContent = rating; }
+        else button.append(node('span', 'programme-slot-rating', rating));
+      } else badge?.remove();
       slot.style.setProperty('--slot-start', `${(programme.start - m.start) * m.scale}px`);
       slot.style.width = `${(programme.end - programme.start) * m.scale}px`;
       const live = programme.start <= m.now && m.now < programme.end;

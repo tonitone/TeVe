@@ -21,7 +21,7 @@
   <header class="navbar border-bottom">
     <div class="container d-flex justify-content-between flex-wrap gap-3">
       <a class="navbar-brand d-flex align-items-center gap-3 fw-semibold" href="/bootstrap/" aria-label="TeVe Startseite"><img src="/teve.svg" alt="" width="38" height="38">TeVe</a>
-      <div class="d-flex flex-wrap gap-2">
+      <div class="d-flex flex-wrap justify-content-end gap-2 ms-auto">
         <button id="choose-channels" type="button" aria-haspopup="dialog" class="btn btn-outline"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#list-ul"></use></svg> Sender</button>
         <button id="refresh" class="btn btn-text programme-refresh" type="button" aria-label="Aktualisieren" title="Aktualisieren"><svg class="ui-icon" aria-hidden="true" focusable="false" width="22" height="22"><use href="/icons.svg#arrow-clockwise"></use></svg></button>
         <teve-settings frontend="bootstrap"></teve-settings>
@@ -49,7 +49,6 @@
               <button type="button" class="btn btn-outline theme-primary programme-filter" data-filter="sport" aria-pressed="false"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#trophy"></use></svg> Sport</button>
             </div>
             <div class="programme-display">
-              <label class="btn btn-outline theme-primary btn-check programme-filter"><input id="imdb-only" type="checkbox"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#star"></use></svg> Nur mit IMDb</label>
               <div class="btn-group" role="group" aria-label="Ansicht">
                 <button type="button" class="btn btn-outline theme-primary view-icon-button" data-view="table" aria-pressed="false" aria-label="Tabelle" title="Tabelle"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#table"></use></svg></button>
                 <button type="button" class="btn btn-outline theme-primary" data-view="cards" aria-pressed="false" aria-label="Karten" title="Karten"><svg class="ui-icon" aria-hidden="true" focusable="false" width="16" height="16"><use href="/icons.svg#grid"></use></svg></button>

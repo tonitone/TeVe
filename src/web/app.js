@@ -522,8 +522,6 @@ function setupProgrammeToolbar() {
 function syncControls() {
   $('programme-time-controls').hidden = settings.view === 'timeline';
   $('program').setAttribute('aria-description', settings.view === 'table' ? 'Mit Pfeiltasten oder horizontalem Wischen zur vorherigen oder nächsten Sendung.' : '');
-  $('imdb-only').checked = settings.imdbOnly;
-  $('imdb-only').closest('label').querySelector('use').setAttribute('href', settings.imdbOnly ? '/icons.svg#star-fill' : '/icons.svg#star');
   for (const key of ['filter', 'view']) {
     for (const button of document.querySelectorAll('[data-' + key + ']')) {
       const active = button.dataset[key] === settings[key];
@@ -725,14 +723,6 @@ for (const button of document.querySelectorAll('[data-slot]')) {
     render();
   });
 }
-$('imdb-only').addEventListener('change', event => {
-  programmeStep = 0; stepAnchor = null;
-  settings.imdbOnly = event.target.checked;
-  limit = 36;
-  saveSettings();
-  syncControls();
-  scheduleFilterRender();
-});
 $('refresh').addEventListener('click', refresh);
 $('show-more').addEventListener('click', () => { limit += 36; render(); });
 $('choose-channels').addEventListener('click', () => {
@@ -744,6 +734,14 @@ $('channel-search').addEventListener('input', renderSenderChoices);
 document.addEventListener('teve-setting', event => {
   const { name, value } = event.detail;
   if (name === 'sort') { selectSort(value); return; }
+  if (name === 'imdbOnly') {
+    programmeStep = 0; stepAnchor = null;
+    settings.imdbOnly = value;
+    limit = 36;
+    syncControls();
+    scheduleFilterRender();
+    return;
+  }
   if (Object.hasOwn(appearanceSwitches, name) || name === 'mode') {
     settings[name] = value;
     applyAppearance();

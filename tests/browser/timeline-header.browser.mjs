@@ -708,8 +708,8 @@ test('IMDb toggling retains the Bootstrap timeline and applies only the final ch
     const before = await page.locator('.programme-timeline').elementHandle();
     assert.equal(await page.locator('.timeline-slot[title*="Übermorgen"]').count(), 1);
     await page.evaluate(() => {
-      const input = document.getElementById('imdb-only');
-      for (let i = 0; i < 7; i++) input.click();
+      const button = document.getElementById('imdb-only');
+      for (let i = 0; i < 7; i++) button.click();
     });
     await page.waitForSelector('#program[data-imdb-only]');
     assert.equal(await page.locator('.timeline-slot[title*="Ohne IMDb"]').isVisible(), false);
@@ -888,15 +888,16 @@ test('Bootstrap opens from a saved theme and accepts the first touch with a full
     await page.waitForFunction(() => window.firstProgrammeBatch > 0);
     assert.ok(await page.evaluate(() => window.firstProgrammeBatch) < 700, 'the first render leaves the bulk of the programme for later frames');
     assert.equal(await page.locator('.timeline-row').count(), channels.length);
-    await page.getByRole('button', { name: 'IMDb-Filter' }).tap();
-    const imdb = page.locator('label').filter({ hasText: 'Nur mit IMDb' });
+    const imdb = page.getByRole('button', { name: 'IMDb-Filter' });
     await imdb.tap();
     await page.waitForSelector('#program[data-imdb-only]');
-    assert.equal(await page.getByRole('checkbox', { name: 'Nur mit IMDb' }).isChecked(), true);
+    assert.equal(await imdb.getAttribute('aria-pressed'), 'true');
+    assert.equal(await imdb.locator('use').getAttribute('href'), '/icons.svg#star-fill');
     await page.locator('.timeline-row').last().locator('.timeline-slot[data-rated="true"]').first().waitFor({ state: 'attached' });
     await imdb.tap();
     await page.waitForFunction(() => !document.getElementById('program').hasAttribute('data-imdb-only'));
-    assert.equal(await page.getByRole('checkbox', { name: 'Nur mit IMDb' }).isChecked(), false);
+    assert.equal(await imdb.getAttribute('aria-pressed'), 'false');
+    assert.equal(await imdb.locator('use').getAttribute('href'), '/icons.svg#star');
   } finally {
     await page.close();
   }
@@ -1014,32 +1015,35 @@ test('React and shadcn keep the date and time inside the dial at 200 percent tex
   }
 });
 
-test('all themes show a viewport-safe IMDb dropdown with keyboard focus restoration', async () => {
+test('all themes provide a direct, accessible IMDb toggle in the header', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   try {
     for (const path of ['bootstrap/', 'lab/react/', 'lab/react/?theme=ux-01', 'lab/react/?theme=shadcn']) {
       await page.goto(base + path);
+      const trigger = page.getByRole('button', { name: 'IMDb-Filter', exact: true });
+      await trigger.waitFor();
+      assert.equal(await page.locator('header').getByRole('button', { name: 'IMDb-Filter' }).count(), 1);
+      const bounds = await trigger.boundingBox();
+      assert.ok(bounds.x >= 0 && bounds.y >= 0 && bounds.x + bounds.width <= 390 && bounds.y + bounds.height <= 844 && bounds.width >= 44 && bounds.height >= 44);
+      const wasPressed = await trigger.getAttribute('aria-pressed') === 'true';
+      await trigger.press('Enter');
+      assert.equal(await trigger.getAttribute('aria-pressed'), String(!wasPressed));
+      assert.equal(await trigger.locator('use').getAttribute('href'), wasPressed ? '/icons.svg#star' : '/icons.svg#star-fill');
+      assert.ok(await trigger.evaluate(button => button === document.activeElement));
+      assert.equal(await page.getByRole('region', { name: 'IMDb-Filter', exact: true }).count(), 0);
+      assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('TeVe-preferences-v1')).imdbOnly), !wasPressed);
+      await page.reload();
+      await trigger.waitFor();
+      assert.equal(await trigger.getAttribute('aria-pressed'), String(!wasPressed));
       await page.evaluate(() => {
         Storage.prototype.setItem = () => { throw new DOMException('Storage unavailable', 'QuotaExceededError'); };
       });
-      const trigger = page.getByRole('button', { name: 'IMDb-Filter', exact: true });
-      const panel = page.getByRole('region', { name: 'IMDb-Filter', exact: true });
+      await trigger.press('Space');
+      assert.equal(await trigger.getAttribute('aria-pressed'), String(wasPressed));
+      assert.equal(await trigger.locator('use').getAttribute('href'), wasPressed ? '/icons.svg#star-fill' : '/icons.svg#star');
       await trigger.press('Enter');
-      await panel.waitFor();
-      const bounds = await panel.boundingBox();
-      assert.ok(bounds.x >= 0 && bounds.y >= 0 && bounds.x + bounds.width <= 390 && bounds.y + bounds.height <= 844);
-      const checkbox = panel.getByRole('checkbox', { name: 'Nur mit IMDb' });
-      await page.keyboard.press('Tab');
-      assert.ok(await checkbox.evaluate(input => input === document.activeElement));
-      const wasChecked = await checkbox.isChecked();
-      await page.keyboard.press('Space');
-      assert.equal(await checkbox.isChecked(), !wasChecked);
-      await page.keyboard.press('Escape');
+      assert.equal(await trigger.getAttribute('aria-pressed'), String(!wasPressed));
       assert.ok(await trigger.evaluate(button => button === document.activeElement));
-      assert.equal(await trigger.getAttribute('aria-expanded'), 'false');
-      await trigger.press('Enter');
-      assert.equal(await checkbox.isChecked(), !wasChecked);
-      assert.equal(await trigger.locator('use').getAttribute('href'), wasChecked ? '/icons.svg#star' : '/icons.svg#star-fill');
     }
   } finally { await page.close(); }
 });

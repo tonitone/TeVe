@@ -74,8 +74,8 @@
 .filter-separator { height: 1px; background: var(--control-border, #777); margin: .25rem; }
 .time-wheel { display: flex; align-items: center; gap: .25rem; margin-inline-start: auto; max-width: 100%; }
 .wheel-step { min-width: 44px; padding: 0; font-size: 1.4rem; }
-.wheel-dial { position: relative; display: grid; place-items: center; min-width: 8rem; height: 48px; border: 1px solid var(--control-border, #777); border-radius: .625rem; touch-action: pan-y; cursor: ew-resize; user-select: none; overflow: hidden; }
-.wheel-readout { display: grid; justify-items: center; line-height: 1.1; padding-bottom: 5px; font-variant-numeric: tabular-nums; }
+.wheel-dial { position: relative; display: grid; place-items: center; min-width: 8rem; min-height: 48px; border: 1px solid var(--control-border, #777); border-radius: .625rem; touch-action: pan-y; cursor: ew-resize; user-select: none; overflow: hidden; }
+.wheel-readout { display: grid; justify-items: center; line-height: 1.1; padding-block-end: 8px; font-variant-numeric: tabular-nums; }
 .wheel-readout small { font-size: .75rem; }
 .wheel-readout time { font-size: 1rem; font-weight: 650; }
 .wheel-ticks { position: absolute; bottom: 0; height: 6px; width: 100%; opacity: .7; background: repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 6px); mask-image: linear-gradient(90deg, transparent, black 30%, black 70%, transparent); }

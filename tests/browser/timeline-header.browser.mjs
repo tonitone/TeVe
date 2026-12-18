@@ -565,7 +565,7 @@ test('a saved Raster theme falls back to React without losing the saved brightne
   }
 });
 
-test('UX 01 keeps the selected time and filter when switching to the desktop timeline', async () => {
+test('Kompakt keeps the selected time and filter when switching to the desktop timeline', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   try {
     const now = Date.now();
@@ -581,7 +581,7 @@ test('UX 01 keeps the selected time and filter when switching to the desktop tim
     } }));
     await page.goto(base + 'lab/react/?theme=ux-01');
     await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
-    assert.equal(await page.getByRole('radio', { name: 'UX 01', exact: true }).isChecked(), true);
+    assert.equal(await page.getByRole('radio', { name: 'Kompakt', exact: true }).isChecked(), true);
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: '20:15', exact: true }).click();
     const film = page.getByRole('button', { name: /20:00–21:00 Abendfilm/ });
@@ -621,7 +621,7 @@ test('accessibility settings persist across themes and can be reset at 200 perce
     assert.equal(await trigger.evaluate(button => button === document.activeElement), true);
 
     await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
-    await page.getByRole('radio', { name: 'UX 01', exact: true }).click();
+    await page.getByRole('radio', { name: 'Kompakt', exact: true }).click();
     await page.waitForURL('**/lab/react/?theme=ux-01');
     for (const path of ['lab/react/?theme=ux-01', 'lab/react/']) {
       await page.goto(base + path);
@@ -645,7 +645,7 @@ test('accessibility settings persist across themes and can be reset at 200 perce
   }
 });
 
-test('UX 01 rejects a Berlin time skipped by the spring clock change', async () => {
+test('Kompakt rejects a Berlin time skipped by the spring clock change', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   try {
     const now = Date.parse('2027-03-28T10:00:00Z');
@@ -786,7 +786,7 @@ test('all three themes use a 90px half-hour in landscape, normal titles and comp
           return { header: box('.ux-header'), timeline: box('.timeline-scroll'), day: box('.ux-day'),
             filters: box('.ux-filters'), time: box('.ux-times'), button: box('.ux-day button') };
         });
-        assert.ok(header.height <= 110, 'UX 01 keeps the header to two rows');
+        assert.ok(header.height <= 110, 'Kompakt keeps the header to two rows');
         assert.ok(Math.abs(day.top - filters.top) <= 2 && Math.abs(time.top - filters.top) <= 2, 'date, time and filters are on one row');
         assert.ok(timeline.height >= 270 && timeline.bottom <= 403, `timeline occupies the remaining viewport: ${JSON.stringify({header, timeline})}`);
         assert.ok(button.height >= 44, 'touch targets stay large enough');
@@ -921,7 +921,7 @@ test('TeVe home links reference the current frontend', async () => {
   } finally { await page.close(); }
 });
 
-test('React and UX 01 use the native EPG component', async () => {
+test('React and Kompakt use the native EPG component', async () => {
   const page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
   try {
     for (const path of ['lab/react/', 'lab/react/?theme=ux-01', 'lab/react/?theme=shadcn']) {

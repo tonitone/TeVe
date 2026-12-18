@@ -118,8 +118,7 @@ class TeveSettings extends HTMLElement {
       close();
       if (wasOpen) return;
       if (panels[i] === accessPanel) { options = loadOptions(); syncAccess(); }
-      else if (panels[i] === imdbPanel) syncImdb();
-      else syncSettings();
+      else if (panels[i] === settingsPanel) syncSettings();
       panels[i].hidden = false;
       trigger.setAttribute('aria-expanded', 'true');
       positionPanel();

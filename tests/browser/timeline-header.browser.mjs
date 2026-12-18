@@ -1019,6 +1019,9 @@ test('all themes show a viewport-safe IMDb dropdown with keyboard focus restorat
   try {
     for (const path of ['bootstrap/', 'lab/react/', 'lab/react/?theme=ux-01', 'lab/react/?theme=shadcn']) {
       await page.goto(base + path);
+      await page.evaluate(() => {
+        Storage.prototype.setItem = () => { throw new DOMException('Storage unavailable', 'QuotaExceededError'); };
+      });
       const trigger = page.getByRole('button', { name: 'IMDb-Filter', exact: true });
       const panel = page.getByRole('region', { name: 'IMDb-Filter', exact: true });
       await trigger.press('Enter');
@@ -1034,6 +1037,9 @@ test('all themes show a viewport-safe IMDb dropdown with keyboard focus restorat
       await page.keyboard.press('Escape');
       assert.ok(await trigger.evaluate(button => button === document.activeElement));
       assert.equal(await trigger.getAttribute('aria-expanded'), 'false');
+      await trigger.press('Enter');
+      assert.equal(await checkbox.isChecked(), !wasChecked);
+      assert.equal(await trigger.locator('use').getAttribute('href'), wasChecked ? '/icons.svg#star' : '/icons.svg#star-fill');
     }
   } finally { await page.close(); }
 });

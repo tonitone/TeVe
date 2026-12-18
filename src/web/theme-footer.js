@@ -48,14 +48,27 @@ class TeveSettings extends HTMLElement {
         </div>
         ${variant === 'shadcn' ? `<fieldset><legend>Akzentfarbe</legend>${radio('accent', 'orange', 'Orange')}${radio('accent', 'green', 'Neongrün')}${radio('accent', 'blue', 'Elektroblau')}${radio('accent', 'violet', 'Violett')}</fieldset>` : ''}
         <fieldset><legend>Sender</legend>${check('showPayTv', 'Pay-TV anzeigen')}</fieldset>
-        ${variant === 'ux-01' ? `<fieldset><legend>Filter</legend>${check('imdbOnly', 'Nur mit IMDb')}</fieldset>` : ''}
         ${bootstrap ? `<fieldset><legend>Sortierung</legend><label for="teve-sort">Sortieren nach</label><select id="teve-sort" name="sort"><option value="channel">MagentaTV</option><option value="rating">IMDb-Wertung</option></select></fieldset>
         <fieldset><legend>Programm</legend>${Object.entries({ rounded:'Abgerundete Ecken', gradients:'Farbverläufe', shadows:'Schatten', compact:'Kompakte Darstellung', transitions:'Übergänge', smoothJump:'Sanfte Sprünge' }).map(([name,label]) => check(name,label)).join('')}</fieldset>` : ''}
+      </section>
+      <button type="button" class="teve-header-icon" aria-label="IMDb-Filter" title="IMDb-Filter" aria-expanded="false" aria-controls="teve-imdb-panel">
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 16 16"><use href="/icons.svg#star"/></svg>
+      </button>
+      <section id="teve-imdb-panel" class="teve-popover" role="region" aria-label="IMDb-Filter" hidden>
+        <label class="teve-choice"><input id="imdb-only" type="checkbox" name="imdbOnly"><span>Nur mit IMDb</span></label>
       </section>`;
     const accessPanel = this.querySelector('#teve-access-panel');
     const settingsPanel = this.querySelector('#teve-settings-panel');
     const triggers = [...this.querySelectorAll('.teve-header-icon')];
-    const panels = [accessPanel, settingsPanel];
+    const imdbPanel = this.querySelector('#teve-imdb-panel');
+    const imdb = imdbPanel.querySelector('input');
+    const imdbIcon = this.querySelector('[aria-controls="teve-imdb-panel"] use');
+    const panels = [accessPanel, settingsPanel, imdbPanel];
+
+    function syncImdb() {
+      imdb.checked = readPreferences().imdbOnly === true;
+      imdbIcon.setAttribute('href', imdb.checked ? '/icons.svg#star-fill' : '/icons.svg#star');
+    }
 
     function syncAccess() {
       for (const input of accessPanel.querySelectorAll('input, select')) {
@@ -104,7 +117,9 @@ class TeveSettings extends HTMLElement {
       const wasOpen = !panels[i].hidden;
       close();
       if (wasOpen) return;
-      if (i === 0) { options = loadOptions(); syncAccess(); } else syncSettings();
+      if (panels[i] === accessPanel) { options = loadOptions(); syncAccess(); }
+      else if (panels[i] === imdbPanel) syncImdb();
+      else syncSettings();
       panels[i].hidden = false;
       trigger.setAttribute('aria-expanded', 'true');
       positionPanel();
@@ -145,8 +160,15 @@ class TeveSettings extends HTMLElement {
       savePreferences({ [name]: next });
       document.dispatchEvent(new CustomEvent('teve-setting', { detail: { name, value: next } }));
     });
+    imdb.addEventListener('change', () => {
+      const value = imdb.checked;
+      savePreferences({ imdbOnly: value });
+      imdbIcon.setAttribute('href', value ? '/icons.svg#star-fill' : '/icons.svg#star');
+      document.dispatchEvent(new CustomEvent('teve-setting', { detail: { name: 'imdbOnly', value } }));
+    });
     syncSettings();
     syncAccess();
+    syncImdb();
     applyAccessibility(options);
     this.cleanup = () => {
       document.removeEventListener('pointerdown', outside);

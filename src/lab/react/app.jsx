@@ -69,7 +69,7 @@ function ProgrammeControlFields({ settings, slot, onChange, onSlot }) {
     </TextField>
     <Dropdown.Root modal={false}>
       <Dropdown.Trigger className="teve-control filter-trigger">
-        Filter: {filterLabels[settings.filter]}{settings.imdbOnly ? ' · IMDb' : ''} <span aria-hidden="true">⌄</span>
+        Filter: {filterLabels[settings.filter]} <span aria-hidden="true">⌄</span>
       </Dropdown.Trigger>
       <Dropdown.Portal>
         <Dropdown.Content className="teve-filter-menu" align="start" sideOffset={5} collisionPadding={8}>
@@ -79,10 +79,6 @@ function ProgrammeControlFields({ settings, slot, onChange, onSlot }) {
               <Dropdown.ItemIndicator className="filter-mark">✓</Dropdown.ItemIndicator>{filterLabels[value]}
             </Dropdown.RadioItem>)}
           </Dropdown.RadioGroup>
-          <Dropdown.Separator className="filter-separator" />
-          <Dropdown.CheckboxItem className="filter-item" checked={settings.imdbOnly} onCheckedChange={value => onChange('imdbOnly', value)} onSelect={event => event.preventDefault()}>
-            <Dropdown.ItemIndicator className="filter-mark">✓</Dropdown.ItemIndicator>Nur mit IMDb
-          </Dropdown.CheckboxItem>
         </Dropdown.Content>
       </Dropdown.Portal>
     </Dropdown.Root>
@@ -98,7 +94,7 @@ function SettingsMenu({ onChange, frontend }) {
     const listener = event => {
       const { name, value } = event.detail;
       if (name === 'mode') setMode(value);
-      else if (name === 'showPayTv' || name === 'accent') onChange(name, value);
+      else if (name === 'showPayTv' || name === 'accent' || name === 'imdbOnly') onChange(name, value);
     };
     document.addEventListener('teve-setting', listener);
     return () => document.removeEventListener('teve-setting', listener);

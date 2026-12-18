@@ -888,6 +888,7 @@ test('Bootstrap opens from a saved theme and accepts the first touch with a full
     await page.waitForFunction(() => window.firstProgrammeBatch > 0);
     assert.ok(await page.evaluate(() => window.firstProgrammeBatch) < 700, 'the first render leaves the bulk of the programme for later frames');
     assert.equal(await page.locator('.timeline-row').count(), channels.length);
+    await page.getByRole('button', { name: 'IMDb-Filter' }).tap();
     const imdb = page.locator('label').filter({ hasText: 'Nur mit IMDb' });
     await imdb.tap();
     await page.waitForSelector('#program[data-imdb-only]');
@@ -937,10 +938,8 @@ test('React filter menu applies choices and view switching retains the same cont
     await filter.click();
     await page.getByRole('menuitemradio', { name: 'Serien' }).click();
     assert.equal(await page.getByRole('menuitemradio', { name: 'Serien' }).getAttribute('aria-checked'), 'true');
-    await page.getByRole('menuitemcheckbox', { name: 'Nur mit IMDb' }).click();
-    assert.equal(await page.getByRole('menuitemcheckbox', { name: 'Nur mit IMDb' }).getAttribute('aria-checked'), 'true');
     await page.keyboard.press('Escape');
-    assert.equal(await page.getByRole('button', { name: 'Filter: Serien · IMDb' }).evaluate(el => el === document.activeElement), true);
+    assert.equal(await page.getByRole('button', { name: 'Filter: Serien' }).evaluate(el => el === document.activeElement), true);
     const view = page.getByRole('combobox', { name: 'Ansicht' });
     const handle = await view.elementHandle();
     await view.click();
@@ -1013,4 +1012,28 @@ test('React and shadcn keep the date and time inside the dial at 200 percent tex
   } finally {
     await page.close();
   }
+});
+
+test('all themes show a viewport-safe IMDb dropdown with keyboard focus restoration', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  try {
+    for (const path of ['bootstrap/', 'lab/react/', 'lab/react/?theme=ux-01', 'lab/react/?theme=shadcn']) {
+      await page.goto(base + path);
+      const trigger = page.getByRole('button', { name: 'IMDb-Filter', exact: true });
+      const panel = page.getByRole('region', { name: 'IMDb-Filter', exact: true });
+      await trigger.press('Enter');
+      await panel.waitFor();
+      const bounds = await panel.boundingBox();
+      assert.ok(bounds.x >= 0 && bounds.y >= 0 && bounds.x + bounds.width <= 390 && bounds.y + bounds.height <= 844);
+      const checkbox = panel.getByRole('checkbox', { name: 'Nur mit IMDb' });
+      await page.keyboard.press('Tab');
+      assert.ok(await checkbox.evaluate(input => input === document.activeElement));
+      const wasChecked = await checkbox.isChecked();
+      await page.keyboard.press('Space');
+      assert.equal(await checkbox.isChecked(), !wasChecked);
+      await page.keyboard.press('Escape');
+      assert.ok(await trigger.evaluate(button => button === document.activeElement));
+      assert.equal(await trigger.getAttribute('aria-expanded'), 'false');
+    }
+  } finally { await page.close(); }
 });

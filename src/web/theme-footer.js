@@ -46,7 +46,7 @@ class TeveSettings extends HTMLElement {
             ${frontendVariants.map(item => radio('frontend', item.id, item.id === 'bootstrap' ? 'Bootstrap' : item.label)).join('')}
           </fieldset>
         </div>
-        ${['shadcn', 'ux-01'].includes(variant) ? `<fieldset><legend>Akzentfarbe</legend>${radio('accent', 'orange', 'Orange')}${radio('accent', 'green', 'Neongrün')}${radio('accent', 'blue', 'Elektroblau')}${radio('accent', 'violet', 'Violett')}</fieldset>` : ''}
+        ${['shadcn', 'ux-01'].includes(variant) ? `<fieldset><legend>Akzentfarbe</legend>${variant === 'ux-01' ? radio('flowAccent', 'default', 'Default') : ''}${[['orange','Orange'],['green','Neongrün'],['blue','Elektroblau'],['violet','Violett']].map(([value,label]) => radio(variant === 'ux-01' ? 'flowAccent' : 'accent', value, label)).join('')}</fieldset>` : ''}
         <fieldset><legend>Sender</legend>${check('showPayTv', 'Pay-TV anzeigen')}</fieldset>
         ${bootstrap ? `<fieldset><legend>Sortierung</legend><label for="teve-sort">Sortieren nach</label><select id="teve-sort" name="sort"><option value="channel">MagentaTV</option><option value="rating">IMDb-Wertung</option></select></fieldset>
         <fieldset><legend>Programm</legend>${Object.entries({ rounded:'Abgerundete Ecken', gradients:'Farbverläufe', shadows:'Schatten', compact:'Kompakte Darstellung', transitions:'Übergänge', smoothJump:'Sanfte Sprünge' }).map(([name,label]) => check(name,label)).join('')}</fieldset>` : ''}
@@ -78,7 +78,7 @@ class TeveSettings extends HTMLElement {
       }
     }
     function syncSettings() {
-      const current = { ...appearance, mode: bootstrap ? 'system' : 'light', sort: 'channel', accent: 'orange', ...readPreferences(), frontend: variant };
+      const current = { ...appearance, mode: bootstrap ? 'system' : 'light', sort: 'channel', accent: 'orange', flowAccent: 'default', ...readPreferences(), frontend: variant };
       for (const input of settingsPanel.querySelectorAll('input, select')) {
         if (input.type === 'radio') input.checked = current[input.name] === input.value;
         else if (input.type === 'checkbox') input.checked = current[input.name] === true;

@@ -76,10 +76,15 @@
   inset-block: 0;
   width: 150px;
   display: grid;
-  align-content: center;
+  grid-template-rows: 1fr auto;
+  align-content: stretch;
+  line-height: 1.15;
+  padding-block: .125rem;
   padding-inline: .5rem;
   border-inline-start: 1px solid var(--epg-border, var(--mui-palette-divider, #aaa));
 }
+.timeline-tick-date { grid-row: 1; align-self: end; white-space: nowrap; }
+.timeline-tick-time { grid-row: 2; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .timeline-tick small { color: var(--epg-muted, var(--mui-palette-text-secondary, #555)); }
 .programme-slot {
   inset-block: 3px;

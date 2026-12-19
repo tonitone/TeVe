@@ -102,7 +102,10 @@ export function UxApp({ Timeline }) {
       showPayTv: saved.showPayTv === true,
     };
   });
-  const [accent, setAccent] = useState(() => readPreferences().accent || 'orange');
+  const [accent, setAccent] = useState(() => {
+    const saved = readPreferences().flowAccent;
+    return ['default', 'orange', 'green', 'blue', 'violet'].includes(saved) ? saved : 'default';
+  });
   useLayoutEffect(() => { document.documentElement.dataset.accent = accent; }, [accent]);
   const [draftTime, setDraftTime] = useState('20:15');
   const [timeError, setTimeError] = useState('');
@@ -142,7 +145,7 @@ export function UxApp({ Timeline }) {
     const listener = event => {
       const { name, value } = event.detail;
       if (name === 'mode') setMode(value);
-      else if (name === 'accent') setAccent(value);
+      else if (name === 'flowAccent') setAccent(value);
       else if (name === 'showPayTv' || name === 'imdbOnly') changeSetting(name, value);
     };
     document.addEventListener('teve-setting', listener);

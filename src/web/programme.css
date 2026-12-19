@@ -336,3 +336,40 @@ strong.timeline-slot-label { font-weight: 400; }
 
 .timeline-data-gap { position: absolute; inset-block: .2rem; inset-inline-start: var(--slot-offset); display: grid; align-content: center; padding: .25rem; overflow: hidden; white-space: normal; font-size: .75rem; color: var(--bs-fg-2, CanvasText); border: 1px dashed var(--bs-border-color, GrayText); }
 #timeline-end-notice { grid-column: 1 / -1; }
+
+/* Size sticky labels to the part of each programme still past the channel column. */
+.timeline-slot-content {
+  inline-size: max(0px, calc(100% - max(0px, var(--timeline-scroll-left, 0px) - var(--slot-offset))));
+}
+
+@media (max-width: 575.98px) and (orientation: portrait) {
+  .programme-navbar { gap: .125rem !important; }
+  .programme-navbar > div { gap: 0 !important; }
+  .programme-navbar .navbar-brand { gap: .375rem !important; margin-inline-end: 0; }
+  .programme-navbar .navbar-brand img { width: 28px; height: 28px; }
+  .programme-navbar #choose-channels { min-inline-size: 44px; min-block-size: 44px; padding-inline: .25rem; }
+  .programme-navbar #choose-channels span { display: none; }
+  main > section:has(.programme-scroll-timeline) { padding-block-start: .5rem !important; }
+  .programme-head > header, .programme-head > details { margin-block-end: .375rem !important; }
+  .programme-head #programme-results { font-size: 1.125rem; }
+  .programme-head #clock { font-size: .75rem; }
+  .programme-controls-toggle { padding-block: .375rem !important; }
+  .programme-status-row:has(.timeline-navigation:not([hidden])) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .programme-status-row #timeline-end-notice { flex-basis: 100%; }
+  .timeline-navigation > .btn { padding-inline: .25rem; }
+  .timeline-row .timeline-track { min-height: 3.75rem; }
+  [data-teve-compact] .timeline-row .timeline-track { min-height: 3.5rem; }
+  .timeline-slot-content { padding: .125rem .375rem; }
+  .programme-scroll-timeline { scroll-padding-block-start: calc(2.75rem + 1px); }
+  .timeline-slot-content { scroll-margin-block-start: calc(2.75rem + 1px); }
+  .timeline-scale { min-height: 2.75rem; }
+  body:has(.programme-scroll-timeline) main > footer {
+    gap: .125rem .75rem !important;
+    margin-block-start: .25rem;
+    padding-block: .25rem;
+  }
+}

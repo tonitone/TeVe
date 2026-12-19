@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -46,11 +45,6 @@ for (const [frontend, route] of [['react', '/lab/react/']]) {
     page = page.replace(`${route}app${extension}`, name);
   }
   assets[route] = [mimeTypes['.html'], page];
-}
-
-for (const name of ['/app.js', '/programme.css']) {
-  const version = createHash('sha256').update(assets[name][1]).digest('hex').slice(0, 12);
-  assets['/index.html'][1] = assets['/index.html'][1].replace(`"${name}"`, `"${name}?v=${version}"`);
 }
 
 async function loadImdbIndex() {

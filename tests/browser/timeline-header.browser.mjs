@@ -61,226 +61,8 @@ after(async () => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-async function openTimeline(viewport, colorScheme = 'light') {
-  const page = await browser.newPage({ viewport, colorScheme });
-  await page.goto(base + 'bootstrap/');
-  await page.waitForSelector('.timeline-row');
-  return page;
-}
-
 const settle = page => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 
-function geometry(page) {
-  return page.evaluate(() => {
-    const header = document.getElementById('timeline-header').getBoundingClientRect();
-    const program = document.getElementById('program').getBoundingClientRect();
-    const label = document.querySelector('.timeline-scale > *').getBoundingClientRect();
-    const track = document.querySelector('.timeline-row > .timeline-track, .timeline-row > :not(.timeline-channel)').getBoundingClientRect();
-    const channel = document.querySelector('.timeline-row > .timeline-channel').getBoundingClientRect();
-    const date = document.getElementById('timeline-date').getBoundingClientRect();
-    return {
-      headerTop: header.top, headerBottom: header.bottom, headerHeight: header.height,
-      programTop: program.top, programLeft: program.left, programBottom: program.bottom, programHeight: program.height,
-      viewportHeight: innerHeight,
-      belowHeight: document.documentElement.scrollHeight - (program.bottom + scrollY),
-      labelLeft: label.left, trackLeft: track.left, channelLeft: channel.left,
-      dateVisible: date.height > 0 && date.top >= 0 && date.bottom <= innerHeight,
-    };
-  });
-}
-
-async function assertPinned(page, label) {
-  // Walk the page from the top to its very end: whenever the timeline is visible, its ruler must be too.
-  const total = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
-  const start = await page.evaluate(() => document.getElementById('program').getBoundingClientRect().top + scrollY);
-  for (const y of [0, start - 20, start + 5, start + 300, start + 1500, total]) {
-    await page.evaluate(y => window.scrollTo(0, y), Math.max(0, Math.min(total, y)));
-    await settle(page);
-    const g = await geometry(page);
-    if (g.programBottom <= 0 || g.programTop >= g.viewportHeight) continue;
-    assert.ok(g.headerTop >= -1, `${label}: ruler stays visible at page y=${y} (top ${g.headerTop})`);
-    assert.ok(g.dateVisible, `${label}: date stays visible at page y=${y}`);
-  }
-  // At the end of the page the timeline fills the viewport from the top, so its ruler is pinned there.
-  const end = await geometry(page);
-  if (end.programHeight >= end.viewportHeight - end.belowHeight - 1) {
-    assert.ok(Math.abs(end.programTop) <= 1, `${label}: timeline starts at the top at the end of the page (${end.programTop})`);
-  }
-  // Scrolling inside the timeline keeps the ruler at the top of the timeline.
-  for (const dy of [600, 2000]) {
-    await page.evaluate(dy => document.getElementById('program').scrollBy(0, dy), dy);
-    await settle(page);
-    const g = await geometry(page);
-    assert.ok(Math.abs(g.headerTop - g.programTop) <= 1.5, `${label}: ruler sticks to the timeline top (${g.headerTop} vs ${g.programTop})`);
-    assert.ok(g.headerTop >= -1 && g.dateVisible, `${label}: ruler visible while scrolling the channels`);
-  }
-  await page.evaluate(() => document.getElementById('program').scrollTo({ top: 0 }));
-}
-
-async function assertAligned(page, label) {
-  const g = await geometry(page);
-  assert.ok(Math.abs(g.labelLeft - g.trackLeft) < 0.5, `${label}: ruler and programmes stay aligned (${g.labelLeft} vs ${g.trackLeft})`);
-  assert.ok(Math.abs(g.channelLeft - g.programLeft) < 0.5, `${label}: channel column stays on the left`);
-}
-
-for (const [name, viewport] of [['desktop', { width: 1280, height: 800 }], ['phone', { width: 375, height: 740 }],
-  ['iPad portrait', { width: 820, height: 1180 }], ['iPad landscape', { width: 1180, height: 820 }]]) {
-  test(`timeline header stays pinned and aligned on ${name}`, async () => {
-    const page = await openTimeline(viewport);
-    try {
-      await assertPinned(page, name);
-      // Horizontal and diagonal scrolling while the header is pinned.
-      await page.evaluate(() => document.getElementById('program').scrollBy(333, 0));
-      await settle(page);
-      await assertAligned(page, name + ' horizontal');
-      await page.evaluate(() => { document.getElementById('program').scrollBy(-121, 0); window.scrollBy(0, 157); });
-      await settle(page);
-      await assertAligned(page, name + ' diagonal');
-      await assertPinned(page, name + ' after horizontal scroll');
-    } finally {
-      await page.close();
-    }
-  });
-}
-
-test('ruler follows the programmes natively, without handling scroll events (#28)', async () => {
-  const page = await openTimeline({ width: 820, height: 1180 });
-  try {
-    // Swallow every scroll event before the app sees it, like a late event during momentum scrolling.
-    await page.evaluate(() => window.addEventListener('scroll', event => event.stopImmediatePropagation(), { capture: true }));
-    for (const [x, label] of [[400, 'forwards'], [-150, 'backwards'], [2000, 'far'], [-10000, 'start']]) {
-      await page.evaluate(x => document.getElementById('program').scrollBy(x, 0), x);
-      await settle(page);
-      await assertAligned(page, `without scroll events, ${label}`);
-    }
-  } finally {
-    await page.close();
-  }
-});
-
-test('timeline uses an app shell: the page does not scroll, navigation stays reachable (#32)', async () => {
-  for (const [viewport, openFilters] of [[{ width: 390, height: 844 }], [{ width: 820, height: 1180 }], [{ width: 1280, height: 800 }],
-    [{ width: 667, height: 375 }, true], [{ width: 390, height: 844 }, true], [{ width: 568, height: 320 }, true]]) {
-    const page = await openTimeline(viewport);
-    try {
-      if (openFilters) {
-        await page.evaluate(() => { document.getElementById('programme-controls').open = true; });
-        await settle(page);
-      }
-      const pageScroll = () => page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
-      assert.ok(await pageScroll() <= 1, `${viewport.width}x${viewport.height}${openFilters ? ' with open filters' : ''}: the page itself does not scroll`);
-      await page.evaluate(() => document.getElementById('program').scrollBy(0, 100000));
-      await settle(page);
-      const reachable = await page.evaluate(() => [document.querySelector('body > header'), document.getElementById('programme-controls-toggle').closest('details')]
-        .every(element => { const box = element.getBoundingClientRect(); return box.top >= 0 && box.bottom <= innerHeight; }));
-      assert.ok(reachable || openFilters, `${viewport.width}px: navigation and filters stay on screen at the end of the timeline`);
-      assert.ok(await pageScroll() <= 1, `${viewport.width}x${viewport.height}${openFilters ? ' with open filters' : ''}: the page still does not scroll`);
-      const timelineHeight = await page.evaluate(() => document.getElementById('program').getBoundingClientRect().height);
-      assert.ok(timelineHeight >= Math.min(150, viewport.height * 0.4), `${viewport.width}x${viewport.height}: timeline keeps room (${timelineHeight}px)`);
-    } finally {
-      await page.close();
-    }
-  }
-});
-
-test('channel names break only between words or at seams like tagesschau|24 (#30)', async () => {
-  for (const viewport of [{ width: 320, height: 640 }, { width: 390, height: 844 }]) {
-    const page = await openTimeline(viewport);
-    try {
-      const broken = await page.evaluate(() => {
-        const words = [];
-        for (const label of document.querySelectorAll('.timeline-channel .channel-name')) {
-          // Every text run between seams must stay on one line.
-          for (const node of label.childNodes) {
-            if (node.nodeType !== Node.TEXT_NODE) continue;
-            for (const match of node.textContent.matchAll(/\S+/g)) {
-              const range = document.createRange();
-              range.setStart(node, match.index);
-              range.setEnd(node, match.index + match[0].length);
-              const lines = new Set([...range.getClientRects()].map(rect => Math.round(rect.top)));
-              if (lines.size > 1) words.push(match[0]);
-            }
-          }
-        }
-        return words;
-      });
-      assert.deepEqual(broken, [], `${viewport.width}px: no channel name is split inside a word`);
-      const tagesschau = await page.evaluate(() => [...document.querySelectorAll('.timeline-channel .channel-name')]
-        .find(label => label.textContent === 'tagesschau24')?.innerHTML);
-      assert.equal(tagesschau, 'tagesschau<wbr>24');
-    } finally {
-      await page.close();
-    }
-  }
-});
-
-test('programme titles stay readable next to the channel column', async () => {
-  const page = await openTimeline({ width: 390, height: 844 });
-  try {
-    for (const dx of [37, 211, 523]) {
-      await page.evaluate(dx => document.getElementById('program').scrollBy(dx, 0), dx);
-      await settle(page);
-      const cut = await page.evaluate(() => {
-        const edge = document.querySelector('.timeline-row > .timeline-channel').getBoundingClientRect().right;
-        // Every programme that started behind the channel column but still has room for its title.
-        return [...document.querySelectorAll('.timeline-slot')].map(slot => {
-          const box = slot.getBoundingClientRect();
-          const title = slot.querySelector('.timeline-slot-content').getBoundingClientRect();
-          const fits = box.left < edge - 1 && box.right - edge >= title.width && box.top >= 0 && box.bottom <= innerHeight;
-          return fits ? title.left - edge : 0;
-        }).filter(offset => offset < -1);
-      });
-      assert.deepEqual(cut, [], `titles start at the channel column after scrolling ${dx}px`);
-    }
-    const slot = page.locator('.timeline-slot-content').first();
-    assert.equal(await slot.evaluate(element => element.tagName), 'BUTTON');
-    // The running programme is announced on the focusable button, the slot keeps the visual state.
-    const live = await page.evaluate(() => [...document.querySelectorAll('.timeline-slot-live')].map(slot => [
-      slot.getAttribute('aria-current'), slot.querySelector('.timeline-slot-content').getAttribute('aria-current')]));
-    assert.ok(live.length > 0 && live.every(([outer, inner]) => outer === null && inner === 'time'), JSON.stringify(live.slice(0, 3)));
-    // A click on the free slot area focuses the slot's button, so closing the dialog returns focus there.
-    const point = await page.evaluate(() => {
-      for (const slot of document.querySelectorAll('.timeline-slot')) {
-        const box = slot.getBoundingClientRect(), title = slot.querySelector('.timeline-slot-content').getBoundingClientRect();
-        if (box.right - title.right > 30 && title.right + 15 < innerWidth && box.top > 100 && box.bottom < innerHeight) {
-          slot.querySelector('.timeline-slot-content').dataset.testTarget = '';
-          return { x: title.right + 15, y: box.top + box.height / 2 };
-        }
-      }
-    });
-    await page.mouse.click(point.x, point.y);
-    await page.waitForSelector('#detail-dialog[open]');
-    await page.keyboard.press('Escape');
-    await page.waitForFunction(() => !document.querySelector('#detail-dialog[open]'));
-    assert.ok(await page.evaluate(() => document.activeElement?.hasAttribute('data-test-target')), 'focus returns to the slot button');
-  } finally {
-    await page.close();
-  }
-});
-
-test('timeline header stays pinned in dark mode, after filter changes and resizing', async () => {
-  const page = await openTimeline({ width: 1280, height: 800 }, 'dark');
-  try {
-    await page.click('[data-filter="sport"]');
-    await page.waitForFunction(() => document.querySelectorAll('.timeline-row').length <= 3);
-    await assertPinned(page, 'few channels');
-    await page.click('[data-filter="all"]');
-    await page.waitForFunction(() => document.querySelectorAll('.timeline-row').length > 3);
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await page.setViewportSize({ width: 600, height: 900 });
-    await settle(page);
-    await assertPinned(page, 'many channels after resize');
-    await page.evaluate(() => document.getElementById('program').scrollBy(250, 0));
-    await settle(page);
-    await assertAligned(page, 'after resize');
-  } finally {
-    await page.close();
-  }
-});
-
-const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
-
-// Every programme lists a shared missing image first; the second one loads only for odd slots ("Sendung 1", "Sendung 3", …).
 async function openLab(preferences, viewport = { width: 390, height: 844 }) {
   const page = await browser.newPage({ viewport });
   await page.route('https://img.teve.test/**', route => (/\/ok-[\d-]+\.png$/.test(route.request().url())
@@ -496,8 +278,8 @@ test('React lab cards restart the image search when the programme changes (#33)'
   }
 });
 
-test('retired evening, design and Raster pages redirect to the TV guide', async () => {
-  for (const path of ['abend', 'abend/', 'lab/designs', 'lab/designs/', 'raster', 'raster/', 'raster/?theme=nacht']) {
+test('retired evening, design, Raster and Bootstrap pages redirect to the TV guide', async () => {
+  for (const path of ['abend', 'abend/', 'lab/designs', 'lab/designs/', 'raster', 'raster/', 'raster/?theme=nacht', 'bootstrap', 'bootstrap/', 'index.html']) {
     const response = await fetch(base + path, { redirect: 'manual' });
     assert.equal(response.status, 302);
     assert.equal(response.headers.get('location'), base);
@@ -515,18 +297,18 @@ test('header dropdown starts in light React and switches themes immediately', as
     await settings.click();
     assert.equal(await panel.getByRole('radio', { name: 'Material UI', exact: true }).isChecked(), true);
     assert.deepEqual(await panel.locator('[name=frontend]').evaluateAll(options => options.map(option => option.value)),
-      ['bootstrap', 'ux-01', 'shadcn', 'react']);
+      ['ux-01', 'shadcn', 'react']);
     assert.equal(await page.locator('.theme-footer').count(), 0);
     assert.equal(await page.getByRole('button', { name: 'Anwenden' }).count(), 0);
-    await panel.getByRole('radio', { name: 'Bootstrap', exact: true }).click();
-    await page.waitForURL(base + 'bootstrap/');
+    await panel.getByRole('radio', { name: 'shadcn', exact: true }).click();
+    await page.waitForURL(base + 'lab/react/?theme=shadcn');
     await page.goto(base);
-    await page.waitForURL(base + 'bootstrap/');
+    await page.waitForURL(base + 'lab/react/?theme=shadcn');
     await settings.click();
-    assert.equal(await panel.getByRole('radio', { name: 'Bootstrap', exact: true }).isChecked(), true);
+    assert.equal(await panel.getByRole('radio', { name: 'shadcn', exact: true }).isChecked(), true);
     await page.keyboard.press('Escape');
     assert.equal(await panel.isVisible(), false);
-    await page.locator('.timeline-row').first().waitFor();
+    await page.locator('teve-epg .programme-slot-content').first().waitFor();
   } finally { await page.close(); }
 });
 
@@ -540,10 +322,10 @@ test('preference migration falls back to a valid legacy theme when mode is inval
     await page.reload();
     await page.waitForFunction(() => document.documentElement.hasAttribute('data-dark'));
     await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
-    await page.getByRole('radio', { name: 'Bootstrap', exact: true }).click();
-    await page.waitForURL(base + 'bootstrap/');
+    await page.getByRole('radio', { name: 'shadcn', exact: true }).click();
+    await page.waitForURL(base + 'lab/react/?theme=shadcn');
     assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('TeVe-preferences-v1'))),
-      { mode: 'dark', showPayTv: true, frontend: 'bootstrap', version: 1 });
+      { mode: 'dark', showPayTv: true, frontend: 'shadcn', version: 2 });
   } finally {
     await page.close();
   }
@@ -609,7 +391,7 @@ test('Kompakt keeps the selected time and filter when switching to the desktop t
 test('accessibility settings persist across themes and can be reset at 200 percent', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'no-preference' });
   try {
-    await page.goto(base + 'bootstrap/');
+    await page.goto(base + 'lab/react/?theme=shadcn');
     const trigger = page.getByRole('button', { name: 'Barrierefreiheit', exact: true });
     const dialog = page.getByRole('region', { name: 'Barrierefreiheit', exact: true });
     await trigger.click();
@@ -671,12 +453,12 @@ test('Kompakt rejects a Berlin time skipped by the spring clock change', async (
   }
 });
 
-test('Bootstrap and React show the actual sender number without the feed country prefix', async () => {
+test('React themes show the actual sender number without the feed country prefix', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   try {
     await page.addInitScript(() => localStorage.setItem('TeVe-preferences-v1', JSON.stringify({ view: 'table' })));
     for (const [path, selector] of [
-      ['bootstrap/', '.programme-channel .channel'],
+      ['lab/react/?theme=shadcn', 'th[scope="row"] .programme-channel-label'],
       ['lab/react/', 'th[scope="row"] .programme-channel-label'],
       ['lab/react/?theme=ux-01', '.ux-channel h2 .programme-channel-label'],
     ]) {
@@ -691,38 +473,9 @@ test('Bootstrap and React show the actual sender number without the feed country
   }
 });
 
-test('IMDb toggling retains the Bootstrap timeline and applies only the final choice', async () => {
-  const page = await browser.newPage({ viewport: { width: 1100, height: 800 } });
+test('React tables step across midnight using the same keyboard navigation as swiping', async () => {
   const now = Date.parse('2026-12-17T22:30:00Z');
-  await page.clock.setFixedTime(now);
-  await page.route('**/api/guide', route => route.fulfill({ json: { updated: now, channels: [{
-    id: 'test', name: 'Test', number: 1, entries: [
-      { title: 'Bewertet', start: now - 60_000, end: now + 60_000, rating: 7 },
-      { title: 'Ohne IMDb', start: now + 60_000, end: now + 180_000 },
-      { title: 'Übermorgen', start: now + 28 * 3600000, end: now + 29 * 3600000, rating: 8 },
-    ],
-  }] } }));
-  try {
-    await page.goto(base + 'bootstrap/');
-    await page.waitForSelector('.timeline-slot');
-    const before = await page.locator('.programme-timeline').elementHandle();
-    assert.equal(await page.locator('.timeline-slot[title*="Übermorgen"]').count(), 1);
-    await page.evaluate(() => {
-      const button = document.getElementById('imdb-only');
-      for (let i = 0; i < 7; i++) button.click();
-    });
-    await page.waitForSelector('#program[data-imdb-only]');
-    assert.equal(await page.locator('.timeline-slot[title*="Ohne IMDb"]').isVisible(), false);
-    assert.equal(await before.evaluate(node => node === document.querySelector('.programme-timeline')), true);
-    await page.evaluate(() => document.getElementById('imdb-only').click());
-    await page.waitForFunction(() => !document.getElementById('program').hasAttribute('data-imdb-only'));
-    assert.equal(await page.locator('.timeline-slot[title*="Ohne IMDb"]').isVisible(), true);
-  } finally { await page.close(); }
-});
-
-test('Bootstrap table and React table step across midnight using the same keyboard navigation as swiping', async () => {
-  const now = Date.parse('2026-12-17T22:30:00Z');
-  for (const path of ['bootstrap/', 'lab/react/', 'lab/react/?theme=ux-01', 'lab/react/?theme=shadcn']) {
+  for (const path of ['lab/react/', 'lab/react/?theme=ux-01', 'lab/react/?theme=shadcn']) {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     try {
       await page.clock.setFixedTime(now);
@@ -734,7 +487,7 @@ test('Bootstrap table and React table step across midnight using the same keyboa
         ],
       }] } }));
       await page.goto(base + path);
-      const region = path === 'bootstrap/' ? page.locator('#program') : path.includes('ux-01') ? page.locator('#ux-programme') : page.getByRole('region', { name: /Sendungen –/ });
+      const region = path.includes('ux-01') ? page.locator('#ux-programme') : page.getByRole('region', { name: /Sendungen –/ });
       await region.getByRole('button', { name: /Letzte Sendung/ }).waitFor();
       await region.focus();
       await page.keyboard.press('ArrowRight');
@@ -763,7 +516,7 @@ test('all three themes use a 90px half-hour in landscape, normal titles and comp
   } }));
   try {
     for (const [path, slotClass, buttonClass, endClass] of [
-      ['bootstrap/', '.timeline-slot', '.timeline-slot-content', '.timeline-slot-end'],
+      ['lab/react/?theme=shadcn', '.programme-slot', '.programme-slot-content', '.programme-slot-end'],
       ['lab/react/', '.programme-slot', '.programme-slot-content', '.programme-slot-end'],
       ['lab/react/?theme=ux-01', '.programme-slot', '.programme-slot-content', '.programme-slot-end'],
     ]) {
@@ -858,62 +611,34 @@ test('React keeps iPad controls compact and refreshes the guide in place', async
   }
 });
 
-test('Bootstrap opens from a saved theme and accepts the first touch with a full guide', async () => {
-  const page = await browser.newPage({ viewport: { width: 1366, height: 1024 }, hasTouch: true, isMobile: true });
-  const now = Date.parse('2026-12-17T22:30:00Z');
-  const channels = Array.from({ length: 83 }, (_, index) => ({
-    id: 'ipad-' + index, name: 'Testsender ' + (index + 1), number: index + 1,
-    entries: Array.from({ length: 70 }, (_, slot) => ({
-      title: 'Sendung ' + (slot + 1),
-      start: now + (slot - 11) * 1_800_000,
-      end: now + (slot - 10) * 1_800_000,
-      rating: slot % 2 ? 7 : null,
-    })),
-  }));
-  await page.clock.setFixedTime(now);
-  await page.addInitScript(() => {
-    localStorage.setItem('TeVe-preferences-v1', JSON.stringify({ frontend: 'bootstrap' }));
-    const firstRender = new MutationObserver(() => {
-      const slots = document.querySelectorAll('.timeline-slot').length;
-      if (!slots) return;
-      window.firstProgrammeBatch = slots;
-      firstRender.disconnect();
-    });
-    firstRender.observe(document, { childList: true, subtree: true });
-  });
-  await page.route('**/api/guide', route => route.fulfill({ json: { updated: now, channels } }));
+test('a saved Bootstrap theme migrates to Material UI and retains other preferences', async () => {
+  const page = await browser.newPage();
   try {
-    await page.goto(base);
-    await page.waitForURL('**/bootstrap/');
-    await page.waitForFunction(() => window.firstProgrammeBatch > 0);
-    assert.ok(await page.evaluate(() => window.firstProgrammeBatch) < 700, 'the first render leaves the bulk of the programme for later frames');
-    assert.equal(await page.locator('.timeline-row').count(), channels.length);
-    const imdb = page.getByRole('button', { name: 'IMDb-Filter' });
-    await imdb.tap();
-    await page.waitForSelector('#program[data-imdb-only]');
-    assert.equal(await imdb.getAttribute('aria-pressed'), 'true');
-    assert.equal(await imdb.locator('use').getAttribute('href'), '/icons.svg#star-fill');
-    await page.locator('.timeline-row').last().locator('.timeline-slot[data-rated="true"]').first().waitFor({ state: 'attached' });
-    await imdb.tap();
-    await page.waitForFunction(() => !document.getElementById('program').hasAttribute('data-imdb-only'));
-    assert.equal(await imdb.getAttribute('aria-pressed'), 'false');
-    assert.equal(await imdb.locator('use').getAttribute('href'), '/icons.svg#star');
-  } finally {
-    await page.close();
-  }
+    await page.goto(base + 'lab/react/');
+    await page.evaluate(() => localStorage.setItem('TeVe-preferences-v1',
+      JSON.stringify({ frontend: 'bootstrap', mode: 'dark', showPayTv: true, version: 1 })));
+    await page.goto(base + 'bootstrap/');
+    await page.waitForURL(base + 'lab/react/');
+    await page.waitForFunction(() => document.documentElement.hasAttribute('data-dark'));
+    assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('TeVe-preferences-v1'))),
+      { frontend: 'react', mode: 'dark', showPayTv: true, version: 2 });
+    assert.equal((await fetch(base + 'bootstrap.min.css')).status, 404);
+    assert.equal((await fetch(base + 'app.js')).status, 404);
+    assert.equal((await fetch(base + 'programme.css')).status, 404);
+  } finally { await page.close(); }
 });
 
 test('TeVe home links reference the current frontend', async () => {
   const page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
   try {
-    for (const path of ['bootstrap/', 'lab/react/', 'lab/react/?theme=ux-01', 'lab/react/?theme=shadcn']) {
+    for (const path of ['lab/react/', 'lab/react/?theme=ux-01', 'lab/react/?theme=shadcn']) {
       await page.goto(base + path);
       const link = page.getByRole('link', { name: 'TeVe Startseite' });
       await link.waitFor();
       assert.equal(await link.getAttribute('href'), '/' + path);
       assert.equal(await link.locator('img').getAttribute('src'), '/teve.svg');
       if (path === 'lab/react/') assert.equal(await page.locator('.programme-toolbar > div:first-child').innerText(), 'TeVe');
-      assert.equal(await page.locator('header h1').count(), path === 'bootstrap/' ? 1 : 0);
+      assert.equal(await page.locator('header h1').count(), 0);
       assert.equal(await page.locator('main h1').count(), 1);
       await link.click();
       await page.waitForURL(base + path);
@@ -1018,7 +743,7 @@ test('React and shadcn keep the date and time inside the dial at 200 percent tex
 test('all themes provide a direct, accessible IMDb toggle in the header', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   try {
-    for (const path of ['bootstrap/', 'lab/react/', 'lab/react/?theme=ux-01', 'lab/react/?theme=shadcn']) {
+    for (const path of ['lab/react/', 'lab/react/?theme=ux-01', 'lab/react/?theme=shadcn']) {
       await page.goto(base + path);
       const trigger = page.getByRole('button', { name: 'IMDb-Filter', exact: true });
       await trigger.waitFor();

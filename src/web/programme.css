@@ -65,7 +65,7 @@
 }
 .programme-time-controls { justify-self: start; max-inline-size: 100%; }
 .programme-time-controls > .btn { min-block-size: 2.75rem; }
-.table-wrap th:last-child, .table-wrap td:last-child { text-align: center; }
+.table-wrap .programme-table-brand, .table-wrap .programme-rating { text-align: center; }
 .schedule-details, .title-text { min-width: 0; overflow-wrap: anywhere; }
 .channel { min-width: 0; }
 /* Channel names break at spaces or the seams marked with <wbr>; only a single word wider than the
@@ -314,6 +314,7 @@ strong.timeline-slot-label { font-weight: 400; }
 }
 
 .programme-scroll-table { touch-action: pan-y; }
+.programme-scroll-timeline:not([data-imdb-only]) .timeline-slot-rating { display: none; }
 .programme-scroll-timeline[data-imdb-only] .timeline-row[data-has-imdb="false"] { display: none; }
 /* Absolute slots keep their geometry when filtered, avoiding a second layout of the timeline. */
 .programme-scroll-timeline[data-imdb-only] .timeline-slot[data-rated="false"],

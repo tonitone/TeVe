@@ -117,7 +117,7 @@ const theme = createTheme({
 });
 const cache = createCache({ key: 'mui', nonce: document.querySelector('meta[name="csp-nonce"]').content });
 
-function Timeline({ rows, bounds, now, onOpen, anchor, showGaps = false }) {
+function Timeline({ rows, bounds, now, onOpen, anchor, showGaps = false, showRatings = false }) {
   const scroller = useRef(null);
   const [atEnd, setAtEnd] = useState(false);
   useLayoutEffect(() => {
@@ -132,8 +132,8 @@ function Timeline({ rows, bounds, now, onOpen, anchor, showGaps = false }) {
     };
   }, [onOpen]);
   useLayoutEffect(() => {
-    scroller.current.configure({ rows, bounds, now, anchor, showGaps });
-  }, [rows, bounds, now, anchor, showGaps]);
+    scroller.current.configure({ rows, bounds, now, anchor, showGaps, showRatings });
+  }, [rows, bounds, now, anchor, showGaps, showRatings]);
   return <>
     <teve-epg ref={scroller} class="timeline-scroll" />
     {atEnd && <Typography variant="caption" role="status">Ende der verfügbaren Programmdaten</Typography>}
@@ -213,15 +213,15 @@ function App({ frontend }) {
       {guide?.stale && <Alert severity="warning">Der zuletzt verfügbare Programmstand wird angezeigt.</Alert>}
       {step.offset !== 0 && <Typography component="div" variant="caption" role="status">{step.offset > 0 ? 'Spätere' : 'Frühere'} Sendungen ({step.offset > 0 ? '+' : ''}{step.offset})</Typography>}
       {rows.length > 0 && (timeline
-        ? <Timeline rows={rows} bounds={bounds} now={now} anchor={target} onOpen={setSelection} showGaps={settings.filter === 'all' && !settings.imdbOnly} />
-        : <ProgrammeList view={settings.view} rows={rows} at={at} onOpen={setSelection} onStep={stepProgramme} />)}
+        ? <Timeline rows={rows} bounds={bounds} now={now} anchor={target} onOpen={setSelection} showRatings={settings.imdbOnly} showGaps={settings.filter === 'all' && !settings.imdbOnly} />
+        : <ProgrammeList view={settings.view} rows={rows} at={at} onOpen={setSelection} onStep={stepProgramme} showRatings={settings.imdbOnly} />)}
       {guide && !rows.length && <Alert severity="info">{timeline ? 'Keine passenden Sendungen im verfügbaren Programm.' : 'Keine passenden Sendungen zu dieser Zeit.'}</Alert>}
       <Dialog open={Boolean(selection)} onClose={() => setSelection(null)} aria-labelledby="programme-title" fullWidth maxWidth="sm">
         <DialogTitle id="programme-title">{selection?.programme.title}</DialogTitle>
         {selection && <DialogContent>
           <ProgrammeImage programme={selection.programme} eager sx={{ borderRadius: 1, mb: 2 }} />
           <Typography gutterBottom>{selection.channel.name} · {date.format(selection.programme.start)} · {clock.format(selection.programme.start)}–{clock.format(selection.programme.end)} Uhr</Typography>
-          {Number.isFinite(selection.programme.rating) && <Typography gutterBottom>IMDb {selection.programme.rating.toFixed(1).replace('.', ',')}</Typography>}
+          {settings.imdbOnly && Number.isFinite(selection.programme.rating) && <Typography gutterBottom>IMDb {selection.programme.rating.toFixed(1).replace('.', ',')}</Typography>}
           {selection.programme.description && <Typography>{selection.programme.description}</Typography>}
         </DialogContent>}
         <DialogActions><Button onClick={() => setSelection(null)}>Schließen</Button></DialogActions>

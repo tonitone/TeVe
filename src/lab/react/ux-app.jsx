@@ -20,18 +20,19 @@ const score = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximum
 const filters = { all: 'Alle', movies: 'Filme', series: 'Serien', sport: 'Sport' };
 const timeRange = programme => `${clock.format(programme.start)}–${clock.format(programme.end)}`;
 
-function ShowButton({ channel, programme, onOpen, next = false, channelLabel = false, reference = programme.start, live = false }) {
+function ShowButton({ channel, programme, onOpen, next = false, channelLabel = false, reference = programme.start, live = false, showRatings = false }) {
   return (
     <button className={next ? 'ux-next' : 'ux-show'} type="button" aria-current={live ? "time" : undefined} onClick={() => onOpen({ channel, programme })}>
       <span className="ux-show-time">{next && 'Danach '}{calendarDay.format(reference) !== calendarDay.format(programme.start) && shortDate.format(programme.start) + ' · '}{next ? clock.format(programme.start) : timeRange(programme)}</span>
       <strong>{programme.title}</strong>
       {channelLabel && <span className="ux-show-time"><ChannelLabel channel={channel} /></span>}
+      {showRatings && Number.isFinite(programme.rating) && <span className="ux-show-time">IMDb {score.format(programme.rating)}</span>}
       <span className="ux-chevron" aria-hidden="true">›</span>
     </button>
   );
 }
 
-function ChannelList({ rows, at, now, live, onOpen }) {
+function ChannelList({ rows, at, now, live, onOpen, showRatings }) {
   return (
     <ul className="ux-list" aria-label="Programm nach Sender">
       {rows.map(({ channel, entries, program }) => {
@@ -41,10 +42,10 @@ function ChannelList({ rows, at, now, live, onOpen }) {
           <li className="ux-channel" key={channel.id}>
             <h2><ChannelLabel channel={channel} /></h2>
             {program
-              ? <ShowButton channel={channel} programme={program} reference={at} onOpen={onOpen} live={program.start <= now && now < program.end} />
+              ? <ShowButton showRatings={showRatings} channel={channel} programme={program} reference={at} onOpen={onOpen} live={program.start <= now && now < program.end} />
               : <p className="ux-show-time">Zu dieser Zeit ist keine Sendung eingetragen.</p>}
             {live && program && <progress aria-label={`Fortschritt von ${program.title}`} value={elapsed} max={100} />}
-            {next && <ShowButton channel={channel} programme={next} reference={program?.start ?? at} onOpen={onOpen} next />}
+            {next && <ShowButton showRatings={showRatings} channel={channel} programme={next} reference={program?.start ?? at} onOpen={onOpen} next />}
           </li>
         );
       })}
@@ -52,19 +53,19 @@ function ChannelList({ rows, at, now, live, onOpen }) {
   );
 }
 
-function ShowList({ shows, onOpen, now }) {
+function ShowList({ shows, onOpen, now, showRatings }) {
   return (
     <ol className="ux-list" aria-label="Passende Sendungen nach Startzeit">
       {shows.map(({ channel, programme }) => (
         <li className="ux-channel" key={`${channel.id}-${programme.start}-${programme.title}`}>
-          <ShowButton channel={channel} programme={programme} onOpen={onOpen} channelLabel live={programme.start <= now && now < programme.end} />
+          <ShowButton showRatings={showRatings} channel={channel} programme={programme} onOpen={onOpen} channelLabel live={programme.start <= now && now < programme.end} />
         </li>
       ))}
     </ol>
   );
 }
 
-function Details({ selection, onClose }) {
+function Details({ selection, onClose, showRatings }) {
   const ref = useRef(null);
   useLayoutEffect(() => {
     if (selection && !ref.current.open) ref.current.showModal();
@@ -79,7 +80,7 @@ function Details({ selection, onClose }) {
             <button autoFocus>Schließen</button>
           </form>
           <p>{selection.channel.name} · {shortDate.format(selection.programme.start)} · {timeRange(selection.programme)}</p>
-          {Number.isFinite(selection.programme.rating) && <p>IMDb {score.format(selection.programme.rating)}</p>}
+          {showRatings && Number.isFinite(selection.programme.rating) && <p>IMDb {score.format(selection.programme.rating)}</p>}
           <ProgrammeImage programme={selection.programme} eager />
           {selection.programme.description && <p>{selection.programme.description}</p>}
         </>
@@ -222,13 +223,13 @@ export function UxApp({ Timeline }) {
         {guide && empty && <p role="status">Für diese Zeit sind keine passenden Sendungen verfügbar.</p>}
         {!!step.offset && !wide && <p role="status">{step.offset > 0 ? 'Spätere' : 'Frühere'} Sendungen ({step.offset > 0 ? '+' : ''}{step.offset})</p>}
         {guide && !empty && (wide
-          ? <Timeline rows={timelineRows} bounds={bounds} now={now} onOpen={setSelection} anchor={anchor} showGaps={settings.filter === 'all' && !settings.imdbOnly} />
+          ? <Timeline rows={timelineRows} bounds={bounds} now={now} onOpen={setSelection} anchor={anchor} showRatings={settings.imdbOnly} showGaps={settings.filter === 'all' && !settings.imdbOnly} />
           : settings.filter === 'all' || step.offset
-            ? <ChannelList rows={channelRows} at={at} now={now} live={target.live && !step.offset} onOpen={setSelection} />
-            : <ShowList shows={shows} onOpen={setSelection} now={now} />)}
+            ? <ChannelList showRatings={settings.imdbOnly} rows={channelRows} at={at} now={now} live={target.live && !step.offset} onOpen={setSelection} />
+            : <ShowList showRatings={settings.imdbOnly} shows={shows} onOpen={setSelection} now={now} />)}
       </main>
 
-      <Details selection={selection} onClose={() => setSelection(null)} />
+      <Details showRatings={settings.imdbOnly} selection={selection} onClose={() => setSelection(null)} />
       <dialog className="ux-dialog" ref={timePicker} aria-labelledby="ux-time-title">
         <form method="dialog" onSubmit={event => { event.preventDefault(); if (selectTime(draftTime)) timePicker.current.close(); }}>
           <h2 id="ux-time-title">Zeit wählen</h2>

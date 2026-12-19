@@ -127,7 +127,7 @@ function titleBlock(program) {
 }
 
 function rating(program, showSource = false) {
-  if (!Number.isFinite(program.rating)) return null;
+  if (!settings.imdbOnly || !Number.isFinite(program.rating)) return null;
   const score = scoreFormat.format(program.rating);
   const hasLink = /^tt\d+$/.test(program.imdbId);
   const badge = element(hasLink ? 'a' : 'span', 'rating d-inline-flex flex-column align-items-center text-decoration-none');
@@ -173,13 +173,14 @@ function showTable(rows, now, live = true) {
   table.setAttribute('role', 'table');
   table.setAttribute('aria-label', 'TV-Programm');
   const columns = element('colgroup');
-  columns.append(element('col', 'programme-col-sender'), element('col'), element('col', 'programme-col-rating'));
+  columns.append(element('col', 'programme-col-sender'), element('col'));
+  if (settings.imdbOnly) columns.append(element('col', 'programme-col-rating'));
   table.append(columns);
   const headers = table.createTHead();
   headers.setAttribute('role', 'rowgroup');
   const head = headers.insertRow();
   head.setAttribute('role', 'row');
-  for (const label of ['Sender', 'Programm', 'IMDb']) {
+  for (const label of settings.imdbOnly ? ['Sender', 'Programm', 'IMDb'] : ['Sender', 'Programm']) {
     const th = element('th', '', label);
     th.scope = 'col';
     th.setAttribute('role', 'columnheader');
@@ -203,9 +204,11 @@ function showTable(rows, now, live = true) {
     const programCell = row.insertCell();
     programCell.className = 'programme-current';
     programCell.setAttribute('role', 'cell');
-    const ratingCell = row.insertCell();
-    ratingCell.className = 'programme-rating';
-    ratingCell.setAttribute('role', 'cell');
+    const ratingCell = settings.imdbOnly ? row.insertCell() : null;
+    if (ratingCell) {
+      ratingCell.className = 'programme-rating';
+      ratingCell.setAttribute('role', 'cell');
+    }
     if (!program) {
       programCell.append(element('span', 'small', 'Keine Sendung zu dieser Zeit im Feed'));
     } else {
@@ -364,7 +367,8 @@ function showTimeline(rows, updated) {
       const timeLabel = element('span', 'timeline-slot-label', time.format(program.start));
       timeLabel.append(element('span', 'timeline-slot-end', '–' + time.format(program.end)));
       const rating = Number.isFinite(program.rating) ? 'IMDb ' + scoreFormat.format(program.rating) : '';
-      content.setAttribute('aria-label', [channel.name, hours, program.title, rating].filter(Boolean).join(', '));
+      content.setAttribute('aria-label', [channel.name, hours, program.title, (board.isConnected ? $('program').hasAttribute('data-imdb-only') : settings.imdbOnly) ? rating : ''].filter(Boolean).join(', '));
+      if (rating) content.dataset.baseLabel = [channel.name, hours, program.title].join(', ');
       content.append(timeLabel, element('strong', 'timeline-slot-label', program.title));
       if (rating) {
         content.append(element('span', 'timeline-slot-label timeline-slot-rating', rating));
@@ -598,7 +602,8 @@ function render(now = Date.now()) {
     }
   }
   const container = $('program');
-  container.toggleAttribute('data-imdb-only', timeline && settings.imdbOnly);
+  if (timeline) syncTimelineRatings(container);
+  else container.removeAttribute('data-imdb-only');
   $('show-more').hidden = timeline || rows.length <= limit;
   tick(now);
 }
@@ -648,12 +653,20 @@ function selectSort(value) {
 }
 const programmeScroller = $('program');
 let filterFrame = 0;
+function syncTimelineRatings(container) {
+  if (container.hasAttribute('data-imdb-only') === settings.imdbOnly) return;
+  container.toggleAttribute('data-imdb-only', settings.imdbOnly);
+  for (const button of container.querySelectorAll('.timeline-slot-content[data-base-label]')) {
+    const rating = button.querySelector('.timeline-slot-rating').textContent;
+    button.setAttribute('aria-label', settings.imdbOnly ? button.dataset.baseLabel + ', ' + rating : button.dataset.baseLabel);
+  }
+}
 function scheduleFilterRender() {
   if (filterFrame) cancelAnimationFrame(filterFrame);
   filterFrame = requestAnimationFrame(() => {
     filterFrame = 0;
     if (settings.view === 'timeline') {
-      programmeScroller.toggleAttribute('data-imdb-only', settings.imdbOnly);
+      syncTimelineRatings(programmeScroller);
       syncResults(Date.now(), true, settings.imdbOnly ? timelineCounts.rated : timelineCounts.all);
     } else {
       render();

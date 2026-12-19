@@ -297,7 +297,7 @@ async function openLab(preferences, viewport = { width: 390, height: 844 }) {
   return page;
 }
 
-test('React timeline keeps the programme title, time range and IMDb visible next to the fixed column', async () => {
+test('React timeline keeps the programme title and time range visible next to the fixed column without IMDb', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await page.addInitScript(() => localStorage.setItem('TeVe-preferences-v1', JSON.stringify({ mode: 'system' })));
   const now = Date.parse('2026-12-14T08:55:00Z');
@@ -315,9 +315,10 @@ test('React timeline keeps the programme title, time range and IMDb visible next
   try {
     await page.goto(base + 'lab/react/');
     const slot = page.locator('.programme-slot[data-live]');
-    const button = slot.getByRole('button', { name: /Volle Kanne, IMDb 4,2/ });
+    const button = slot.getByRole('button', { name: /Volle Kanne/ });
     await button.waitFor();
-    assert.match(await button.innerText(), /09:05–10:30[\s\S]*Volle Kanne[\s\S]*IMDb 4,2/);
+    assert.match(await button.innerText(), /09:05–10:30[\s\S]*Volle Kanne/);
+    assert.doesNotMatch(await button.innerText(), /IMDb/);
     const geometry = () => button.evaluate(element => {
       const row = element.closest('.channel-row');
       const channel = row.querySelector('.channel-name').getBoundingClientRect();
@@ -787,7 +788,7 @@ test('all three themes use a 90px half-hour in landscape, normal titles and comp
       const mini = page.locator(slotClass).filter({ hasText: 'Nachrichten' }).first();
       assert.equal(await mini.locator(endClass).isVisible(), false, path);
       assert.equal(await long.locator(endClass).isVisible(), true, path);
-      assert.match(await short.locator(buttonClass).getAttribute('aria-label'), /Tagesschau.*IMDb 7,3/, path);
+      assert.doesNotMatch(await short.locator(buttonClass).getAttribute('aria-label'), /IMDb/, path);
       if (path.includes('ux-01')) {
         const { header, timeline, filters, time, button } = await page.evaluate(() => {
           const box = selector => document.querySelector(selector).getBoundingClientRect().toJSON();
@@ -959,6 +960,7 @@ test('React filter menu applies choices and view switching retains the same cont
 
 test('EPG preserves focused programme on refresh and opens the updated record', async () => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  await page.addInitScript(() => localStorage.setItem('TeVe-preferences-v1', JSON.stringify({ imdbOnly: true })));
   const now = Date.now();
   let rating = 5, description = 'Alt';
   await page.route('**/api/guide', route => route.fulfill({ json: { updated: now, channels: [{
@@ -1086,4 +1088,44 @@ test('Flow uses rounded live programme surfaces, compact navigation and persiste
     assert.ok(await slot.evaluate(el => parseFloat(getComputedStyle(el).borderRadius) >= 12));
     assert.equal(await slot.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(183, 245, 75)');
   } finally { await page.close(); }
+});
+
+test('IMDb ratings occupy no space until the filter is active across themes and views', async () => {
+  const now = Date.now();
+  for (const [path, view, width, height, selector] of [
+    ['bootstrap/', 'timeline', 1100, 800, '.timeline-slot-content'],
+    ['bootstrap/', 'table', 1100, 800, '.programme-current'],
+    ['bootstrap/', 'cards', 1100, 800, '.programme-cards article'],
+    ['lab/react/', 'timeline', 1100, 800, '.programme-slot-content'],
+    ['lab/react/', 'table', 1100, 800, 'tbody tr'],
+    ['lab/react/', 'cards', 1100, 800, 'article'],
+    ['lab/react/?theme=shadcn', 'timeline', 1100, 800, '.programme-slot-content'],
+    ['lab/react/?theme=ux-01', 'timeline', 1100, 800, '.programme-slot-content'],
+    ['lab/react/?theme=ux-01', 'timeline', 390, 844, '.ux-show'],
+  ]) {
+    const page = await browser.newPage({ viewport: { width, height } });
+    await page.addInitScript(view => localStorage.setItem('TeVe-preferences-v1', JSON.stringify({ view, imdbOnly: false })), view);
+    await page.route('**/api/guide', route => route.fulfill({ json: { updated: now, channels: [{
+      id: 'test', name: 'Test', number: 1, entries: [
+        { title: 'Bewertete Sendung', start: now - 60 * 60_000, end: now + 120 * 60_000, rating: 7.3 },
+      ],
+    }] } }));
+    try {
+      await page.goto(base + path);
+      const item = page.locator(selector).filter({ hasText: 'Bewertete Sendung' }).first();
+      await item.waitFor();
+      const trigger = page.getByRole('button', { name: 'IMDb-Filter', exact: true });
+      const main = page.locator(path === 'bootstrap/' ? '#program' : 'main');
+      assert.doesNotMatch(await main.innerText(), /IMDb|7,3/, path + view);
+      if (view === 'table') assert.equal(await page.locator('thead th').count(), 2);
+      if (view === 'timeline') assert.doesNotMatch(await item.getAttribute('aria-label') || '', /IMDb/);
+      await trigger.click();
+      await main.getByText('7,3', { exact: false }).first().waitFor();
+      if (view === 'table') assert.equal(await page.locator('thead th').count(), 3);
+      await trigger.click();
+      await main.getByText('7,3', { exact: false }).first().waitFor({ state: 'hidden' });
+      if (view === 'table') assert.equal(await page.locator('thead th').count(), 2);
+      if (view === 'timeline') assert.doesNotMatch(await item.getAttribute('aria-label') || '', /IMDb/);
+    } finally { await page.close(); }
+  }
 });

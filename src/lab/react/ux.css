@@ -171,3 +171,98 @@ html[data-teve-contrast] .ux-page .timeline-scroll { --now-color: var(--teve-con
   .ux-page:has(.timeline-scroll) { height: 100dvh; }
   .ux-page:has(.timeline-scroll) .ux-content { min-height: 0; }
 }
+
+/* Flow: low-density decoration, high-density programme information. */
+.ux-page {
+  --ux-paper: #fff;
+  --ux-background: #fff;
+  --ux-ink: #171717;
+  --ux-muted: #484848;
+  --ux-line: #b7b7b7;
+  --ux-cell: #ededed;
+  --ux-active: var(--accent);
+  --ux-active-ink: var(--accent-ink);
+}
+[data-dark] .ux-page {
+  --ux-paper: #171717;
+  --ux-background: #171717;
+  --ux-ink: #fafafa;
+  --ux-muted: #d4d4d4;
+  --ux-line: #666;
+  --ux-cell: #292929;
+  --ux-active: var(--accent);
+}
+.ux-header { border: 0; }
+.ux-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .125rem .375rem; padding-block: .25rem; }
+.ux-nav-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0; margin-inline-start: auto; }
+.ux-page .ux-nav-actions > button { border: 0; border-radius: 999px; background: transparent; padding: 0 .4rem; display: grid; place-items: center; }
+.ux-page .ux-nav-actions .ux-time-trigger { font-variant-numeric: tabular-nums; background: var(--ux-cell); padding: 0 .55rem; }
+.ux-page .ux-nav-actions .ux-filter-trigger[data-active="true"] { color: var(--ux-active-ink); background: var(--ux-active); }
+.ux-page .ux-nav-actions teve-settings { gap: 0; }
+.ux-page .ux-nav-actions teve-settings .teve-header-icon { border-radius: 999px; }
+.ux-page button[aria-pressed="true"] { color: var(--ux-active-ink); }
+.ux-page .ux-content { padding-block-start: .25rem; }
+.ux-page .ux-channel { padding: .25rem 0; border: 0; }
+.ux-page .ux-channel h2 { margin: 0 0 .25rem .25rem; line-height: 1.15; }
+.ux-page .ux-channel :is(.ux-show, .ux-next) { background: var(--ux-cell); padding: .375rem .75rem; border-radius: .875rem; min-height: 44px; margin-block-end: .25rem; }
+.ux-page .ux-channel .ux-show[aria-current="time"] { background: var(--ux-active); color: var(--ux-active-ink); }
+.ux-page .ux-show[aria-current="time"] .ux-show-time { color: inherit; }
+.ux-page .ux-channel progress { height: .2rem; margin: .125rem .25rem .25rem; width: calc(100% - .5rem); }
+.ux-page .ux-dialog { border-radius: 1rem; }
+.ux-page .ux-dialog .time-wheel { margin: .75rem 0; flex-wrap: wrap; }
+.ux-page .ux-dialog .wheel-dial { flex: 1; min-width: 6rem; }
+.ux-page .ux-dialog .ux-times { margin-block: .5rem; }
+.ux-page .timeline-scroll {
+  --channel-width: 7rem;
+  --timeline-row-height: 3.5rem;
+  --timeline-ruler-height: 2.5rem;
+  --epg-radius: .875rem;
+  --epg-surface: var(--ux-paper);
+  --epg-ink: var(--ux-ink);
+  --epg-muted: var(--ux-muted);
+  --epg-border: transparent;
+  --slot-background: var(--ux-cell);
+  --live-background: var(--ux-active);
+  --live-color: var(--ux-active-ink);
+  --live-border: transparent;
+  --now-color: var(--ux-active);
+  border: 0;
+}
+.ux-page :is(.channel-row, .channel-name, .channel-heading, .timeline-ruler, .timeline-tick) { border: 0; }
+.ux-page .programme-slot { inset-block: 2px; border: 0; border-inline-end: 4px solid transparent; background-clip: padding-box; }
+.ux-page .programme-slot-content { padding-inline: .5rem; border-radius: .8rem; }
+.ux-page .channel-name { padding: .25rem; line-height: 1.1; }
+.ux-page .timeline-now { width: 2px; }
+.ux-page .timeline-tick { padding-inline: .4rem; }
+.ux-page .ux-content { scroll-margin-block-start: 4rem; }
+@media (max-width: 390px) {
+  .ux-page .ux-brand-name { font-size: 1.2rem; gap: .25rem; }
+  .ux-page .ux-brand-name img { width: 24px; height: 24px; }
+  .ux-toolbar { padding-inline: .25rem; }
+}
+@media (min-width: 54rem), (orientation: landscape) and (min-width: 600px) {
+  .ux-page:has(.timeline-scroll) { height: 100dvh; display: flex; flex-direction: column; }
+  .ux-page .ux-content { min-height: 0; flex: 1; display: flex; flex-direction: column; }
+  .ux-page .timeline-scroll { flex: 1; min-height: 0; height: auto; }
+}
+html[data-teve-contrast] .ux-page {
+  --ux-paper: var(--teve-contrast-bg); --ux-background: var(--teve-contrast-bg);
+  --ux-ink: var(--teve-contrast-ink); --ux-muted: var(--teve-contrast-ink);
+  --ux-cell: var(--teve-contrast-bg); --ux-active: var(--teve-contrast-selected); --ux-active-ink: #fff;
+}
+html[data-teve-contrast] .ux-page :is(.ux-show, .ux-next, .programme-slot, .ux-time-trigger) { outline: 1px solid var(--ux-ink); outline-offset: -2px; }
+html[data-teve-contrast] .ux-page .timeline-now { background: var(--teve-contrast-ink); }
+html[data-teve-large-targets] .ux-page .timeline-scroll { --timeline-row-height: 4rem; }
+/* The shared EPG's dark defaults are loaded after this sheet. Scope the override
+   to Flow so its palette is retained in both colour schemes. */
+[data-dark] .ux-page .timeline-scroll {
+  --slot-background: var(--ux-cell);
+  --live-background: var(--ux-active);
+  --live-color: var(--ux-active-ink);
+  --live-border: transparent;
+  --now-color: var(--ux-active);
+}
+@media (orientation: landscape) {
+  .ux-page .programme-slot-content { padding-inline: .25rem; }
+}
+html[data-teve-contrast] .ux-page :is(.ux-show, .ux-next, .ux-time-trigger):focus-visible { outline: 3px solid currentColor; outline-offset: -3px; }

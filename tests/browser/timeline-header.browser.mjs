@@ -571,7 +571,7 @@ test('a saved Raster theme falls back to React without losing the saved brightne
   }
 });
 
-test('Kompakt keeps the selected time and filter when switching to the desktop timeline', async () => {
+test('Flow keeps the selected time and filter when switching to the desktop timeline', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   try {
     const now = Date.now();
@@ -587,8 +587,9 @@ test('Kompakt keeps the selected time and filter when switching to the desktop t
     } }));
     await page.goto(base + 'lab/react/?theme=ux-01');
     await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
-    assert.equal(await page.getByRole('radio', { name: 'Kompakt', exact: true }).isChecked(), true);
+    assert.equal(await page.getByRole('radio', { name: 'Flow', exact: true }).isChecked(), true);
     await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: /^Zeit wählen:/ }).click();
     await page.getByRole('button', { name: '20:15', exact: true }).click();
     const film = page.getByRole('button', { name: /20:00–21:00 Abendfilm/ });
     await film.click();
@@ -597,16 +598,17 @@ test('Kompakt keeps the selected time and filter when switching to the desktop t
     await film.evaluate(button => {
       if (document.activeElement !== button) throw new Error('Film should regain focus');
     });
-    await page.getByRole('button', { name: 'Filme', exact: true }).click();
+    await page.getByRole('button', { name: 'Filter: Alle' }).click();
+    await page.getByRole('menuitemradio', { name: 'Filme' }).click();
     assert.match(await page.getByRole('list', { name: 'Passende Sendungen nach Startzeit' }).innerText(), /Abendfilm[\s\S]*Spätfilm/);
     await page.setViewportSize({ width: 1280, height: 880 });
     await page.getByRole('region', { name: 'TV-Zeitleiste' }).waitFor();
-    assert.equal(await page.getByRole('button', { name: '20:15', exact: true }).getAttribute('aria-pressed'), 'true');
-    assert.equal(await page.getByRole('button', { name: 'Filme', exact: true }).getAttribute('aria-pressed'), 'true');
-    await page.getByRole('button', { name: 'Zeit wählen' }).click();
+    await page.getByRole('button', { name: 'Zeit wählen: 20:15' }).waitFor();
+    await page.getByRole('button', { name: 'Filter: Filme' }).waitFor();
+    await page.getByRole('button', { name: /^Zeit wählen:/ }).click();
     await page.getByLabel('Uhrzeit').fill('21:30');
     await page.getByRole('button', { name: 'Übernehmen' }).click();
-    await page.getByRole('button', { name: '21:30', exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Zeit wählen: 21:30', exact: true }).waitFor();
   } finally {
     await page.close();
   }
@@ -627,7 +629,7 @@ test('accessibility settings persist across themes and can be reset at 200 perce
     assert.equal(await trigger.evaluate(button => button === document.activeElement), true);
 
     await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
-    await page.getByRole('radio', { name: 'Kompakt', exact: true }).click();
+    await page.getByRole('radio', { name: 'Flow', exact: true }).click();
     await page.waitForURL('**/lab/react/?theme=ux-01');
     for (const path of ['lab/react/?theme=ux-01', 'lab/react/']) {
       await page.goto(base + path);
@@ -651,7 +653,7 @@ test('accessibility settings persist across themes and can be reset at 200 perce
   }
 });
 
-test('Kompakt rejects a Berlin time skipped by the spring clock change', async () => {
+test('Flow rejects a Berlin time skipped by the spring clock change', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   try {
     const now = Date.parse('2027-03-28T10:00:00Z');
@@ -665,13 +667,13 @@ test('Kompakt rejects a Berlin time skipped by the spring clock change', async (
       }],
     } }));
     await page.goto(base + 'lab/react/?theme=ux-01');
-    await page.getByRole('button', { name: 'Zeit wählen' }).click();
+    await page.getByRole('button', { name: /^Zeit wählen:/ }).click();
     await page.getByLabel('Uhrzeit').fill('02:30');
     await page.getByRole('button', { name: 'Übernehmen' }).click();
     await page.getByRole('alert').getByText(/Zeitumstellung/).waitFor();
     await page.getByLabel('Uhrzeit').fill('03:30');
     await page.getByRole('button', { name: 'Übernehmen' }).click();
-    await page.getByRole('button', { name: '03:30', exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Zeit wählen: 03:30', exact: true }).waitFor();
   } finally {
     await page.close();
   }
@@ -787,13 +789,13 @@ test('all three themes use a 90px half-hour in landscape, normal titles and comp
       assert.equal(await long.locator(endClass).isVisible(), true, path);
       assert.match(await short.locator(buttonClass).getAttribute('aria-label'), /Tagesschau.*IMDb 7,3/, path);
       if (path.includes('ux-01')) {
-        const { header, timeline, day, filters, time, button } = await page.evaluate(() => {
+        const { header, timeline, filters, time, button } = await page.evaluate(() => {
           const box = selector => document.querySelector(selector).getBoundingClientRect().toJSON();
-          return { header: box('.ux-header'), timeline: box('.timeline-scroll'), day: box('.ux-day'),
-            filters: box('.ux-filters'), time: box('.ux-times'), button: box('.ux-day button') };
+          return { header: box('.ux-header'), timeline: box('.timeline-scroll'),
+            filters: box('.ux-filter-trigger'), time: box('.ux-time-trigger'), button: box('.ux-refresh') };
         });
-        assert.ok(header.height <= 110, 'Kompakt keeps the header to two rows');
-        assert.ok(Math.abs(day.top - filters.top) <= 2 && Math.abs(time.top - filters.top) <= 2, 'date, time and filters are on one row');
+        assert.ok(header.height <= 56, 'Flow fits the header in one row on landscape');
+        assert.ok(Math.abs(time.top - filters.top) <= 2, 'time and filters are on one row');
         assert.ok(timeline.height >= 270 && timeline.bottom <= 403, `timeline occupies the remaining viewport: ${JSON.stringify({header, timeline})}`);
         assert.ok(button.height >= 44, 'touch targets stay large enough');
       }
@@ -927,7 +929,7 @@ test('TeVe home links reference the current frontend', async () => {
   } finally { await page.close(); }
 });
 
-test('React and Kompakt use the native EPG component', async () => {
+test('React and Flow use the native EPG component', async () => {
   const page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
   try {
     for (const path of ['lab/react/', 'lab/react/?theme=ux-01', 'lab/react/?theme=shadcn']) {
@@ -1051,5 +1053,37 @@ test('all themes provide a direct, accessible IMDb toggle in the header', async 
       assert.equal(await trigger.getAttribute('aria-pressed'), String(!wasPressed));
       assert.ok(await trigger.evaluate(button => button === document.activeElement));
     }
+  } finally { await page.close(); }
+});
+
+test('Flow uses rounded live programme surfaces, compact navigation and persistent accents', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const now = Date.parse('2026-12-19T19:00:00Z');
+  await page.clock.setFixedTime(now);
+  await page.route('**/api/guide', route => route.fulfill({ json: { updated: now, channels: [{
+    id: 'test', name: 'Testsender', number: 1, entries: [{ title: 'Sendung', start: now - 60 * 60_000, end: now + 60 * 60_000 }, { title: 'Danach', start: now + 60 * 60_000, end: now + 120 * 60_000 }]
+  }] } }));
+  try {
+    await page.goto(base + 'lab/react/?theme=ux-01');
+    const live = page.locator('.ux-show[aria-current="time"]');
+    await live.waitFor();
+    assert.ok(await live.evaluate(el => parseFloat(getComputedStyle(el).borderRadius) >= 12));
+    assert.ok((await page.locator('.ux-header').boundingBox()).height <= 56);
+    await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
+    await page.getByRole('radio', { name: 'Neongrün' }).click();
+    await page.waitForFunction(() => document.documentElement.dataset.accent === 'green');
+    assert.equal(await live.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(40, 84, 0)');
+    await page.getByRole('radio', { name: 'Dunkel', exact: true }).click();
+    await page.waitForFunction(() => document.documentElement.hasAttribute('data-dark'));
+    assert.equal(await live.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(183, 245, 75)');
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: /^Zeit wählen:/ }).click();
+    await page.getByRole('slider', { name: 'Programmzeit' }).press('ArrowRight');
+    await page.getByRole('button', { name: 'Zeit wählen: 20:15' }).waitFor();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const slot = page.locator('.programme-slot[data-live]').first();
+    await slot.waitFor();
+    assert.ok(await slot.evaluate(el => parseFloat(getComputedStyle(el).borderRadius) >= 12));
+    assert.equal(await slot.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(183, 245, 75)');
   } finally { await page.close(); }
 });

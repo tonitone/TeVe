@@ -242,12 +242,18 @@ test('programme titles stay readable next to the channel column', async () => {
     const point = await page.evaluate(() => {
       for (const slot of document.querySelectorAll('.timeline-slot')) {
         const box = slot.getBoundingClientRect(), title = slot.querySelector('.timeline-slot-content').getBoundingClientRect();
-        if (box.right - title.right > 30 && title.right + 15 < innerWidth && box.top > 100 && box.bottom < innerHeight) {
-          slot.querySelector('.timeline-slot-content').dataset.testTarget = '';
-          return { x: title.right + 15, y: box.top + box.height / 2 };
-        }
+        const viewport = document.getElementById('program').getBoundingClientRect();
+        const left = Math.max(title.right, viewport.left);
+        const right = Math.min(box.right, viewport.right, innerWidth);
+        if (right - left < 4) continue;
+        const x = (left + right) / 2;
+        const y = box.top + box.height / 2;
+        if (document.elementFromPoint(x, y) !== slot) continue;
+        slot.querySelector('.timeline-slot-content').dataset.testTarget = '';
+        return { x, y };
       }
     });
+    assert.ok(point, 'a visible part of a programme tile remains outside its label');
     await page.mouse.click(point.x, point.y);
     await page.waitForSelector('#detail-dialog[open]');
     await page.keyboard.press('Escape');

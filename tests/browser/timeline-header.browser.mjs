@@ -1120,10 +1120,10 @@ test('IMDb ratings occupy no space until the filter is active across themes and 
       if (view === 'table') assert.equal(await page.locator('thead th').count(), 2);
       if (view === 'timeline') assert.doesNotMatch(await item.getAttribute('aria-label') || '', /IMDb/);
       await trigger.click();
-      await main.getByText('7,3', { exact: false }).first().waitFor();
+      await main.getByText('7,3', { exact: false }).filter({ visible: true }).first().waitFor();
       if (view === 'table') assert.equal(await page.locator('thead th').count(), 3);
       await trigger.click();
-      await main.getByText('7,3', { exact: false }).first().waitFor({ state: 'hidden' });
+      await main.getByText('7,3', { exact: false }).filter({ visible: true }).first().waitFor({ state: 'hidden' });
       if (view === 'table') assert.equal(await page.locator('thead th').count(), 2);
       if (view === 'timeline') assert.doesNotMatch(await item.getAttribute('aria-label') || '', /IMDb/);
     } finally { await page.close(); }

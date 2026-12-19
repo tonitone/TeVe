@@ -1087,3 +1087,67 @@ test('Flow uses rounded live programme surfaces, compact navigation and persiste
     assert.equal(await slot.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(183, 245, 75)');
   } finally { await page.close(); }
 });
+
+test('Flow Default is neutral in both modes and its accent is independent of shadcn', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  try {
+    await page.addInitScript(() => {
+      if (!localStorage.getItem('TeVe-preferences-v1')) localStorage.setItem('TeVe-preferences-v1', JSON.stringify({ accent: 'violet', mode: 'light' }));
+    });
+    await page.goto(base + 'lab/react/?theme=ux-01');
+    const slot = page.locator('.programme-slot[data-live]').first();
+    await slot.waitFor();
+    const color = () => slot.evaluate(el => getComputedStyle(el).backgroundColor);
+    assert.equal(await color(), 'rgb(38, 38, 38)');
+    await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
+    const group = page.getByRole('group', { name: 'Akzentfarbe' });
+    assert.equal(await group.getByRole('radio').count(), 5);
+    assert.equal(await group.getByRole('radio', { name: 'Default', exact: true }).isChecked(), true);
+    await page.getByRole('radio', { name: 'Dunkel', exact: true }).click();
+    await page.waitForFunction(() => document.documentElement.hasAttribute('data-dark'));
+    assert.equal(await color(), 'rgb(229, 229, 229)');
+    await group.getByRole('radio', { name: 'Neongrün' }).click();
+    await page.waitForFunction(() => document.documentElement.dataset.accent === 'green');
+    assert.equal(await color(), 'rgb(183, 245, 75)');
+    await page.reload();
+    await page.waitForFunction(() => document.documentElement.dataset.accent === 'green');
+    await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
+    await group.getByRole('radio', { name: 'Default', exact: true }).click();
+    await page.waitForFunction(() => document.documentElement.dataset.accent === 'default');
+    assert.equal(await color(), 'rgb(229, 229, 229)');
+    await page.goto(base + 'lab/react/?theme=shadcn');
+    await page.waitForFunction(() => document.documentElement.dataset.accent === 'violet');
+  } finally { await page.close(); }
+});
+
+test('EPG midnight date does not shift the time baseline across React themes', async () => {
+  const now = Date.parse('2026-12-19T22:28:00Z');
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
+  await page.clock.setFixedTime(now);
+  await page.route('**/api/guide', route => route.fulfill({ json: { updated: now, channels: [{
+    id: 'test', name: 'Testsender', entries: [{ title: 'Sendung', start: now - 4 * 3600_000, end: now + 5 * 3600_000 }]
+  }] } }));
+  try {
+    for (const path of ['lab/react/?theme=ux-01', 'lab/react/?theme=shadcn', 'lab/react/']) {
+      await page.goto(base + path);
+      const midnight = page.locator('.timeline-tick-time').filter({ hasText: /^00:00$/ });
+      await midnight.waitFor();
+      const geometry = () => page.evaluate(() => {
+        const labels = [...document.querySelectorAll('.timeline-tick-time')];
+        const positions = ['23:30', '00:00', '00:30'].map(time => labels.find(el => el.textContent === time).getBoundingClientRect().toJSON());
+        const date = labels.find(el => el.textContent === '00:00').previousElementSibling.getBoundingClientRect().toJSON();
+        return { positions, date };
+      });
+      for (const size of ['100', '200']) {
+        await page.getByRole('button', { name: 'Barrierefreiheit', exact: true }).click();
+        await page.getByRole('region', { name: 'Barrierefreiheit', exact: true }).getByLabel('Schriftgröße').selectOption(size);
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(size => getComputedStyle(document.documentElement).fontSize === (16 * Number(size) / 100) + 'px', size);
+        await settle(page);
+        const { positions, date } = await geometry();
+        assert.ok(positions.every(box => Math.abs(box.top - positions[0].top) < 1), path + ' at ' + size + '%');
+        assert.ok(date.bottom <= positions[1].top + 1, 'date fits above midnight');
+      }
+    }
+  } finally { await page.close(); }
+});

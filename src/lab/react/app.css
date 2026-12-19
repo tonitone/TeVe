@@ -111,3 +111,7 @@ html[data-teve-large-targets] :is(.wheel-dial, .filter-item) { min-height: 52px;
 @media (max-width: 600px) {
   .programme-fields { gap: .25rem; }
 }
+
+/* Flow's Default palette is neutral, independent from shadcn's saved accent. */
+html[data-teve-theme="flow"][data-accent="default"] { --accent: #262626; --accent-ink: #fff; }
+html[data-teve-theme="flow"][data-accent="default"][data-dark] { --accent: #e5e5e5; --accent-ink: #171717; }

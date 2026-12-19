@@ -138,8 +138,8 @@ export class TeveEpg extends HTMLElement {
           label.dataset.key = key;
           label.replaceChildren();
           if (key) {
-            if (date.format(tick - halfHour) !== date.format(tick)) label.append(node('small', '', date.format(tick)));
-            label.append(key);
+            if (date.format(tick - halfHour) !== date.format(tick)) label.append(node('small', 'timeline-tick-date', date.format(tick)));
+            label.append(node('span', 'timeline-tick-time', key));
           }
         }
       }

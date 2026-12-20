@@ -63,6 +63,8 @@ after(async () => {
 
 const settle = page => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 
+const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
+
 async function openLab(preferences, viewport = { width: 390, height: 844 }) {
   const page = await browser.newPage({ viewport });
   await page.route('https://img.teve.test/**', route => (/\/ok-[\d-]+\.png$/.test(route.request().url())

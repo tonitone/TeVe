@@ -220,7 +220,7 @@ export function UxApp({ Timeline }) {
                 <Dropdown.Group>
                   <Dropdown.Label className="filter-label">Sendungskategorie</Dropdown.Label>
                   <Dropdown.RadioGroup aria-label="Sendungskategorie" value={settings.filter} onValueChange={value => changeSetting('filter', value)}>
-                    {programmeFilters.map(filter => <Dropdown.RadioItem className="filter-item" key={filter} value={filter}><Dropdown.ItemIndicator className="filter-mark">✓</Dropdown.ItemIndicator>{filters[filter]}</Dropdown.RadioItem>)}
+                    {programmeFilters.map(filter => <Dropdown.RadioItem className="filter-item" key={filter} value={filter}><Dropdown.ItemIndicator className="filter-mark" aria-hidden="true">✓</Dropdown.ItemIndicator>{filters[filter]}</Dropdown.RadioItem>)}
                   </Dropdown.RadioGroup>
                 </Dropdown.Group>
                 <Dropdown.Group>

@@ -46,22 +46,11 @@ class TeveSettings extends HTMLElement {
           </fieldset>` : ''}
         </div>
         <fieldset><legend>Sender</legend>${check('showPayTv', 'Pay-TV anzeigen')}</fieldset>
-      </section>
-      <button id="imdb-only" type="button" class="teve-header-icon" aria-label="IMDb-Filter" title="Nur mit IMDb" aria-pressed="false">
-        <svg aria-hidden="true" focusable="false" viewBox="0 0 16 16"><use href="/icons.svg#star"/></svg>
-      </button>`;
+      </section>`;
     const accessPanel = this.querySelector('#teve-access-panel');
     const settingsPanel = this.querySelector('#teve-settings-panel');
     const triggers = [...this.querySelectorAll('.teve-header-icon[aria-controls]')];
-    const imdb = this.querySelector('#imdb-only');
-    const imdbIcon = imdb.querySelector('use');
     const panels = [accessPanel, settingsPanel];
-    let imdbOnly = readPreferences().imdbOnly === true;
-
-    function syncImdb() {
-      imdb.setAttribute('aria-pressed', String(imdbOnly));
-      imdbIcon.setAttribute('href', imdbOnly ? '/icons.svg#star-fill' : '/icons.svg#star');
-    }
 
     function syncAccess() {
       for (const input of accessPanel.querySelectorAll('input, select')) {
@@ -152,16 +141,8 @@ class TeveSettings extends HTMLElement {
       savePreferences({ [name]: next });
       document.dispatchEvent(new CustomEvent('teve-setting', { detail: { name, value: next } }));
     });
-    imdb.addEventListener('click', () => {
-      close();
-      imdbOnly = !imdbOnly;
-      syncImdb();
-      savePreferences({ imdbOnly });
-      document.dispatchEvent(new CustomEvent('teve-setting', { detail: { name: 'imdbOnly', value: imdbOnly } }));
-    });
     syncSettings();
     syncAccess();
-    syncImdb();
     applyAccessibility(options);
     this.cleanup = () => {
       document.removeEventListener('pointerdown', outside);

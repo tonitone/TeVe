@@ -200,6 +200,7 @@ export function UxApp({ Timeline }) {
   const draftSlot = draftTime ? slotOnDay(draftTime, draftDay) : null;
   const wheelTime = draftInstant ?? (target.live && draftDay === day && draftTime === time ? null : draftSlot);
   const today = calendarDay.format(draftDay) === calendarDay.format(now);
+  const filterLabel = `Filter: ${filters[settings.filter]}${settings.imdbOnly ? ', IMDb aktiv' : ''}`;
   const listEmpty = settings.filter === 'all' || step.offset ? channelRows.length === 0 : shows.length === 0;
   const empty = timeline ? timelineRows.length === 0 || at >= bounds?.end || dayEnd <= bounds?.start : listEmpty;
 
@@ -212,14 +213,23 @@ export function UxApp({ Timeline }) {
           <div className="ux-nav-actions">
             <button type="button" className="ux-refresh" aria-label="Aktualisieren" title="Aktualisieren" disabled={loading} onClick={refresh}><svg width="22" height="22" aria-hidden="true"><use href="/icons.svg#arrow-clockwise" /></svg></button>
             <Dropdown.Root modal={false}>
-              <Dropdown.Trigger className="ux-filter-trigger" aria-label={`Filter: ${filters[settings.filter]}`} title={`Filter: ${filters[settings.filter]}`} data-active={settings.filter !== 'all'}>
+              <Dropdown.Trigger className="ux-filter-trigger" aria-label={filterLabel} title={filterLabel} data-active={settings.filter !== 'all' || settings.imdbOnly}>
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
               </Dropdown.Trigger>
               <Dropdown.Portal><Dropdown.Content className="teve-filter-menu ux-filter-menu" align="end" sideOffset={5} collisionPadding={8}>
-                <Dropdown.Label className="filter-label">Sendungskategorie</Dropdown.Label>
-                <Dropdown.RadioGroup value={settings.filter} onValueChange={value => changeSetting('filter', value)}>
-                  {programmeFilters.map(filter => <Dropdown.RadioItem className="filter-item" key={filter} value={filter}><Dropdown.ItemIndicator className="filter-mark">✓</Dropdown.ItemIndicator>{filters[filter]}</Dropdown.RadioItem>)}
-                </Dropdown.RadioGroup>
+                <Dropdown.Group>
+                  <Dropdown.Label className="filter-label">Sendungskategorie</Dropdown.Label>
+                  <Dropdown.RadioGroup aria-label="Sendungskategorie" value={settings.filter} onValueChange={value => changeSetting('filter', value)}>
+                    {programmeFilters.map(filter => <Dropdown.RadioItem className="filter-item" key={filter} value={filter}><Dropdown.ItemIndicator className="filter-mark">✓</Dropdown.ItemIndicator>{filters[filter]}</Dropdown.RadioItem>)}
+                  </Dropdown.RadioGroup>
+                </Dropdown.Group>
+                <Dropdown.Group>
+                  <Dropdown.Label className="filter-label">IMDb</Dropdown.Label>
+                  <Dropdown.CheckboxItem className="filter-item ux-imdb-filter" checked={settings.imdbOnly} onCheckedChange={value => changeSetting('imdbOnly', value)}>
+                    <svg className="filter-mark" width="18" height="18" aria-hidden="true"><use href={settings.imdbOnly ? '/icons.svg#star-fill' : '/icons.svg#star'} /></svg>
+                    Nur mit IMDb
+                  </Dropdown.CheckboxItem>
+                </Dropdown.Group>
               </Dropdown.Content></Dropdown.Portal>
             </Dropdown.Root>
             <button type="button" className="ux-time-trigger" aria-label={`Zeit wählen: ${time}`} aria-haspopup="dialog" title="Zeit wählen" onClick={() => { setTimeError(''); setDraftTime(time); setDraftDay(day); setDraftInstant(target.live ? null : anchor.time); timePicker.current.showModal(); }}>

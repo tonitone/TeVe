@@ -1078,8 +1078,16 @@ test('Flow uses rounded live programme surfaces, compact navigation and persiste
     assert.equal(await live.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(183, 245, 75)');
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: /^Zeit wählen:/ }).click();
-    await page.getByRole('slider', { name: 'Programmzeit' }).press('ArrowRight');
-    await page.getByRole('button', { name: 'Zeit wählen: 20:15' }).waitFor();
+    const dialog = page.getByRole('dialog', { name: 'Zeit wählen' });
+    const slider = dialog.getByRole('slider', { name: 'Programmzeit' });
+    await slider.press('ArrowRight');
+    assert.ok(await slider.evaluate(el => el === document.activeElement));
+    await page.keyboard.press('ArrowRight');
+    assert.ok(await dialog.isVisible());
+    assert.ok(await slider.evaluate(el => el === document.activeElement));
+    assert.equal(await dialog.getByLabel('Uhrzeit').inputValue(), '20:30');
+    await dialog.getByRole('button', { name: 'Übernehmen' }).click();
+    await page.getByRole('button', { name: 'Zeit wählen: 20:30' }).waitFor();
     await page.setViewportSize({ width: 1280, height: 800 });
     const slot = page.locator('.programme-slot[data-live]').first();
     await slot.waitFor();

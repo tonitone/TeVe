@@ -277,3 +277,31 @@ html[data-teve-contrast] .ux-page :is(.ux-show, .ux-next, .ux-time-trigger):focu
 @media (orientation: portrait) and (min-width: 48rem) and (max-width: 75rem) {
   .ux-page .ux-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Channel numbers use an opaque, inverted badge, independent of muted text. */
+.ux-page .programme-channel-label small {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 2em;
+  padding: .08em .35em;
+  border-radius: .25em;
+  background: #000;
+  color: #fff;
+  font-size: .9em;
+  font-weight: 700;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+[data-dark] .ux-page .programme-channel-label small {
+  background: #fff;
+  color: #000;
+}
+.ux-page .ux-show[aria-current="time"] .programme-channel-label small {
+  background: var(--ux-active-ink);
+  color: var(--ux-active);
+}
+html[data-teve-contrast] .ux-page .ux-show[aria-current="time"] .programme-channel-label small {
+  background: #fff;
+  color: #000;
+}

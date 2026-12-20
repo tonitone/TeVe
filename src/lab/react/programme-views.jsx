@@ -17,7 +17,7 @@ const clock = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', hour
 const day = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', weekday: 'short', day: '2-digit', month: '2-digit' });
 const rating = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
-// Same image behaviour as the Bootstrap frontend: try every URL, no referrer, hide when none loads.
+// Try every image URL, no referrer, hide when none loads.
 // The key restarts the search whenever the URL list changes, e.g. when a card shows the next programme.
 export function ProgrammeImage(props) {
   const urls = props.programme?.images ?? [];

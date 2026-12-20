@@ -9,7 +9,7 @@ In der Ansicht „Zeitleiste“ bleibt die Senderliste beim horizontalen Scrolle
 | Pfad | Inhalt |
 | --- | --- |
 | `src/web/` | Browseroberfläche, Styles, PWA-Manifest und Icons |
-| `src/lab/react/` | React-Oberfläche mit Material UI und Flow |
+| `src/lab/react/` | React-Oberfläche mit Material UI, Flow und shadcn |
 | `src/web/teve-epg.js`, `teve-epg.css`, `epg-model.js` | Native, virtualisierte EPG-Web-Component mit gemeinsamem Modell |
 | `src/server/` | Worker, XMLTV-Import und IMDb-Zuordnung |
 | `data/` | Lokal erzeugter IMDb-Index |
@@ -34,7 +34,7 @@ npm run dev
 
 Der Entwicklungsserver ist unter http://localhost:3000 erreichbar. Mit `PORT` lässt sich der Port ändern.
 
-Der Theme-Wähler bleibt unten sichtbar und merkt sich die Oberfläche nach einem Klick auf **Anwenden**. Ohne Auswahl startet TeVe in React mit heller Darstellung. Bootstrap und React beziehen ihre Programmdaten von `/api/guide`.
+Der Theme-Wähler in den Einstellungen merkt sich die Oberfläche sofort. Ohne Auswahl startet TeVe in Material UI mit heller Darstellung. Alle Themes beziehen ihre Programmdaten von `/api/guide`. Alte Bootstrap-Lesezeichen werden zur Startseite weitergeleitet.
 
 Für Änderungen an gespeicherten Einstellungen ergänzt `src/web/preferences.js` eine Migration pro Version. Eine Migration kann einzelne Felder entfernen, etwa mit `delete preferences.filter`, damit beim nächsten Start deren neuer Standardwert gilt. Die übrigen Einstellungen werden übernommen.
 
@@ -58,4 +58,4 @@ Information courtesy of [IMDb](https://www.imdb.com). Used with permission.
 
 ### EPG-Web-Component
 
-MUI und Flow verwenden `<teve-epg>`. Die Komponente verarbeitet Daten über `configure({ rows, bounds, now, anchor, selectedJump, showGaps })` und meldet das Öffnen einer Sendung über `epg-programme-open` (Detail: `{ channel, programme }`). Light DOM hält die vorhandene Darstellung und Accessibility-Regeln kompatibel. Theme-Einstellungen stehen über CSS-Variablen wie `--epg-surface`, `--epg-ink`, `--epg-border`, `--epg-slot-background` und `--epg-radius` bereit. Bootstrap nutzt vorläufig seinen bisherigen Renderer; die Migration und ein shadcn-Frontend sind separate Folgeschritte.
+Material UI, Flow und shadcn verwenden `<teve-epg>`. Die Komponente verarbeitet Daten über `configure({ rows, bounds, now, anchor, selectedJump, showGaps })` und meldet das Öffnen einer Sendung über `epg-programme-open` (Detail: `{ channel, programme }`). Light DOM hält die vorhandene Darstellung und Accessibility-Regeln kompatibel. Theme-Einstellungen stehen über CSS-Variablen wie `--epg-surface`, `--epg-ink`, `--epg-border`, `--epg-slot-background` und `--epg-radius` bereit.

@@ -103,9 +103,14 @@ export function UxApp({ Timeline }) {
       showPayTv: saved.showPayTv === true,
     };
   });
-  const [accent, setAccent] = useState(() => readPreferences().accent || 'orange');
+  const [accent, setAccent] = useState(() => {
+    const saved = readPreferences().flowAccent;
+    return ['default', 'orange', 'green', 'blue', 'violet'].includes(saved) ? saved : 'default';
+  });
   useLayoutEffect(() => { document.documentElement.dataset.accent = accent; }, [accent]);
   const [draftTime, setDraftTime] = useState('20:15');
+  const [draftDay, setDraftDay] = useState(Date.now);
+  const [draftInstant, setDraftInstant] = useState(null);
   const [timeError, setTimeError] = useState('');
   const [target, setTarget] = useState({ live: true });
   const [step, setStep] = useState({ offset: 0, at: null });
@@ -143,7 +148,7 @@ export function UxApp({ Timeline }) {
     const listener = event => {
       const { name, value } = event.detail;
       if (name === 'mode') setMode(value);
-      else if (name === 'accent') setAccent(value);
+      else if (name === 'flowAccent') setAccent(value);
       else if (name === 'showPayTv' || name === 'imdbOnly') changeSetting(name, value);
     };
     document.addEventListener('teve-setting', listener);
@@ -160,27 +165,31 @@ export function UxApp({ Timeline }) {
       });
     });
   }, [wide, rows, anchor]);
-  function selectTime(slot, selectedDay = day) {
+  function selectTime(slot, selectedDay, instant = null) {
     if (!slot || clock.format(slotOnDay(slot, selectedDay)) !== slot) {
       setTimeError('Diese Uhrzeit gibt es an diesem Tag wegen der Zeitumstellung nicht.');
       return false;
     }
     setTimeError('');
     setStep({ offset: 0, at: null });
-    setTarget({ live: false, day: selectedDay, slot });
+    setTarget({ live: false, day: selectedDay, slot, instant });
     return true;
   }
 
   function moveDay(offset) {
-    selectTime(time, slotOnDay('12:00', day, offset));
+    setDraftDay(slotOnDay('12:00', draftDay, offset));
+    setDraftInstant(null);
+    setTimeError('');
   }
 
   function hasDay(offset) {
-    return bounds && slotOnDay('00:00', day, offset) < bounds.end &&
-      slotOnDay('00:00', day, offset + 1) > bounds.start;
+    return bounds && slotOnDay('00:00', draftDay, offset) < bounds.end &&
+      slotOnDay('00:00', draftDay, offset + 1) > bounds.start;
   }
 
-  const today = calendarDay.format(day) === calendarDay.format(now);
+  const draftSlot = draftTime ? slotOnDay(draftTime, draftDay) : null;
+  const wheelTime = draftInstant ?? (target.live && draftDay === day && draftTime === time ? null : draftSlot);
+  const today = calendarDay.format(draftDay) === calendarDay.format(now);
   const listEmpty = settings.filter === 'all' || step.offset ? channelRows.length === 0 : shows.length === 0;
   const empty = wide ? timelineRows.length === 0 || at >= bounds?.end || dayEnd <= bounds?.start : listEmpty;
 
@@ -203,7 +212,7 @@ export function UxApp({ Timeline }) {
                 </Dropdown.RadioGroup>
               </Dropdown.Content></Dropdown.Portal>
             </Dropdown.Root>
-            <button type="button" className="ux-time-trigger" aria-label={`Zeit wählen: ${time}`} aria-haspopup="dialog" title="Zeit wählen" onClick={() => { setTimeError(''); setDraftTime(time); timePicker.current.showModal(); }}>
+            <button type="button" className="ux-time-trigger" aria-label={`Zeit wählen: ${time}`} aria-haspopup="dialog" title="Zeit wählen" onClick={() => { setTimeError(''); setDraftTime(time); setDraftDay(day); setDraftInstant(target.live ? null : anchor.time); timePicker.current.showModal(); }}>
               <span>{time}</span>
             </button>
             <teve-settings frontend="ux-01" />
@@ -231,19 +240,24 @@ export function UxApp({ Timeline }) {
 
       <Details showRatings={settings.imdbOnly} selection={selection} onClose={() => setSelection(null)} />
       <dialog className="ux-dialog" ref={timePicker} aria-labelledby="ux-time-title">
-        <form method="dialog" onSubmit={event => { event.preventDefault(); if (selectTime(draftTime)) timePicker.current.close(); }}>
+        <form method="dialog" onSubmit={event => { event.preventDefault(); if (selectTime(draftTime, draftDay, draftInstant)) timePicker.current.close(); }}>
           <h2 id="ux-time-title">Zeit wählen</h2>
           <div className="ux-day" role="group" aria-label="Programmtag">
             <button type="button" onClick={() => moveDay(-1)} disabled={!hasDay(-1)} aria-label="Vorheriger Tag">‹</button>
-            <span aria-live="polite">{today ? `Heute, ${shortDate.format(day).split(', ').at(-1)}` : shortDate.format(day)}</span>
+            <span aria-live="polite">{today ? `Heute, ${shortDate.format(draftDay).split(', ').at(-1)}` : shortDate.format(draftDay)}</span>
             <button type="button" onClick={() => moveDay(1)} disabled={!hasDay(1)} aria-label="Nächster Tag">›</button>
           </div>
-          {bounds && <TimeWheel bounds={bounds} now={now} value={target.live ? null : anchor.time}
-            onChange={instant => { setStep({ offset: 0, at: null }); setTarget({ live: false, day: instant, slot: clock.format(instant), instant }); timePicker.current.close(); }}
+          {bounds && <TimeWheel bounds={bounds} now={now} value={wheelTime}
+            onChange={instant => {
+              setDraftInstant(instant);
+              setDraftDay(instant);
+              setDraftTime(clock.format(instant));
+              setTimeError('');
+            }}
             onNow={() => { setStep({ offset: 0, at: null }); setTarget({ live: true }); timePicker.current.close(); }} />}
-          <div className="ux-times"><button type="button" aria-pressed={!target.live && time === '20:15'} onClick={() => { if (selectTime('20:15')) timePicker.current.close(); }}>20:15</button></div>
+          <div className="ux-times"><button type="button" aria-pressed={!target.live && time === '20:15'} onClick={() => { if (selectTime('20:15', draftDay)) timePicker.current.close(); }}>20:15</button></div>
           <label htmlFor="ux-time">Uhrzeit</label>{' '}
-          <input id="ux-time" type="time" value={draftTime} onChange={event => setDraftTime(event.target.value)} required />
+          <input id="ux-time" type="time" value={draftTime} onChange={event => { setDraftTime(event.target.value); setDraftInstant(null); setTimeError(''); }} required />
           {timeError && <p role="alert">{timeError}</p>}
           <div className="ux-dialog-actions">
             <button type="button" onClick={() => timePicker.current.close()}>Abbrechen</button>

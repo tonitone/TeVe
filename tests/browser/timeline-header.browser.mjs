@@ -194,6 +194,37 @@ test('Flow is the only theme and the theme selector is disabled', async () => {
   } finally { await page.close(); }
 });
 
+test('Flow settings use two columns on phones and reflow at large text sizes', async () => {
+  const page = await openLab({ mode: 'dark', flowAccent: 'default' });
+  try {
+    const trigger = page.getByRole('button', { name: 'Einstellungen', exact: true });
+    const panel = page.getByRole('region', { name: 'Einstellungen', exact: true });
+    const mode = panel.locator('fieldset').filter({ has: page.getByText('Darstellung', { exact: true }) });
+    const accent = panel.locator('fieldset').filter({ has: page.getByText('Akzentfarbe', { exact: true }) });
+    const sender = panel.locator('fieldset').filter({ has: page.getByText('Sender', { exact: true }) });
+    await trigger.click();
+    const [a, b, c, p] = await Promise.all([mode.boundingBox(), accent.boundingBox(), sender.boundingBox(), panel.boundingBox()]);
+    assert.ok(Math.abs(a.y - b.y) < 2, 'appearance and accent are aligned');
+    assert.ok(a.x + a.width <= b.x, 'settings columns do not overlap');
+    assert.ok(c.y >= b.y + b.height && c.width > a.width, 'sender settings span the full width below');
+    assert.ok(p.height < 400, 'settings fit in a compact popover at normal text size');
+    assert.ok(await panel.locator('.teve-choice').evaluateAll(rows => rows.every(row => row.getBoundingClientRect().height >= 44)));
+    await panel.getByRole('radio', { name: 'Violett' }).check();
+    await page.waitForFunction(() => document.documentElement.dataset.accent === 'violet');
+    await panel.getByRole('checkbox', { name: 'Pay-TV anzeigen' }).check();
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Barrierefreiheit', exact: true }).click();
+    await page.getByRole('region', { name: 'Barrierefreiheit' }).getByLabel('Schriftgröße').selectOption('200');
+    await page.keyboard.press('Escape');
+    await trigger.click();
+    const [largeMode, largeAccent] = await Promise.all([mode.boundingBox(), accent.boundingBox()]);
+    assert.ok(largeAccent.y >= largeMode.y + largeMode.height, 'large text reflows into a single column');
+    assert.ok(await panel.evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'no horizontal overflow at 200 percent');
+    assert.ok(await panel.getByRole('radio', { name: 'Violett' }).isChecked());
+    assert.ok(await panel.getByRole('checkbox', { name: 'Pay-TV anzeigen' }).isChecked());
+  } finally { await page.close(); }
+});
+
 test('Legacy brightness and Pay-TV preferences migrate to Flow', async () => {
   const page = await browser.newPage();
   try {

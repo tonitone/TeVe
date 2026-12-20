@@ -1,3 +1,4 @@
+import { classifySport } from '../web/programme-filters.js';
 import lineup from './channels.json' with { type: 'json' };
 export const FEED = 'https://kaimandura.github.io/epg-de/DE-MAGENTA.xml.gz';
 
@@ -103,7 +104,7 @@ function readProgram(header, xml, index) {
   const subtitle = select(xml, 'sub-title');
   const description = select(xml, 'desc');
   const program = matchRating({
-    title, subtitle, description, sport: isSport(title, subtitle, categories), mensFootball: isMensFootball(title, subtitle, description),
+    title, subtitle, description, ...classifySport({ title, subtitle, description, genre }, categories), mensFootball: isMensFootball(title, subtitle, description),
     start: epgTime(attribute(header, 'start')), end: epgTime(attribute(header, 'stop')),
     genre, year: Number(select(xml, 'date').slice(0, 4)) || null,
     episode: episodeKey ? `S${Number(episodeKey[1])}E${Number(episodeKey[2])}` : '',

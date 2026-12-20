@@ -585,36 +585,46 @@ test('Flow keeps the date and time inside the dial at 200 percent text size', as
   }
 });
 
-test('Flow provides a direct, accessible IMDb toggle in the header', async () => {
+test('Flow combines the accessible IMDb filter and categories in two columns', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   try {
-    for (const path of ['lab/react/?theme=ux-01']) {
-      await page.goto(base + path);
-      const trigger = page.getByRole('button', { name: 'IMDb-Filter', exact: true });
-      await trigger.waitFor();
-      assert.equal(await page.locator('header').getByRole('button', { name: 'IMDb-Filter' }).count(), 1);
-      const bounds = await trigger.boundingBox();
-      assert.ok(bounds.x >= 0 && bounds.y >= 0 && bounds.x + bounds.width <= 390 && bounds.y + bounds.height <= 844 && bounds.width >= 44 && bounds.height >= 44);
-      const wasPressed = await trigger.getAttribute('aria-pressed') === 'true';
-      await trigger.press('Enter');
-      assert.equal(await trigger.getAttribute('aria-pressed'), String(!wasPressed));
-      assert.equal(await trigger.locator('use').getAttribute('href'), wasPressed ? '/icons.svg#star' : '/icons.svg#star-fill');
-      assert.ok(await trigger.evaluate(button => button === document.activeElement));
-      assert.equal(await page.getByRole('region', { name: 'IMDb-Filter', exact: true }).count(), 0);
-      assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('TeVe-preferences-v1')).imdbOnly), !wasPressed);
-      await page.reload();
-      await trigger.waitFor();
-      assert.equal(await trigger.getAttribute('aria-pressed'), String(!wasPressed));
-      await page.evaluate(() => {
-        Storage.prototype.setItem = () => { throw new DOMException('Storage unavailable', 'QuotaExceededError'); };
-      });
-      await trigger.press('Space');
-      assert.equal(await trigger.getAttribute('aria-pressed'), String(wasPressed));
-      assert.equal(await trigger.locator('use').getAttribute('href'), wasPressed ? '/icons.svg#star-fill' : '/icons.svg#star');
-      await trigger.press('Enter');
-      assert.equal(await trigger.getAttribute('aria-pressed'), String(!wasPressed));
-      assert.ok(await trigger.evaluate(button => button === document.activeElement));
-    }
+    await page.goto(base + 'lab/react/?theme=ux-01');
+    const trigger = page.getByRole('button', { name: /^Filter: / });
+    const imdb = page.getByRole('menuitemcheckbox', { name: 'Nur mit IMDb', exact: true });
+    const all = page.getByRole('menuitemradio', { name: 'Alle', exact: true });
+    await trigger.waitFor();
+    assert.equal(await page.locator('header').getByRole('button', { name: 'IMDb-Filter' }).count(), 0);
+    assert.ok((await page.locator('.ux-header').boundingBox()).height <= 56);
+    await trigger.click();
+    await imdb.waitFor();
+    const [left, right, menu] = await Promise.all([all.boundingBox(), imdb.boundingBox(), page.getByRole('menu').boundingBox()]);
+    assert.ok(left.x < right.x && Math.abs(left.y - right.y) <= 2, 'two aligned columns');
+    assert.ok(menu.x >= 0 && menu.x + menu.width <= 390 && right.height >= 44);
+    assert.equal(await imdb.getAttribute('aria-checked'), 'false');
+    assert.equal(await imdb.locator('use').getAttribute('href'), '/icons.svg#star');
+    await imdb.press('Enter');
+    await page.getByRole('menu').waitFor({ state: 'hidden' });
+    assert.equal(await trigger.getAttribute('data-active'), 'true');
+    assert.match(await trigger.getAttribute('aria-label'), /IMDb aktiv/);
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('TeVe-preferences-v1')).imdbOnly), true);
+    await page.reload();
+    await trigger.click();
+    assert.equal(await imdb.getAttribute('aria-checked'), 'true');
+    assert.equal(await imdb.locator('use').getAttribute('href'), '/icons.svg#star-fill');
+    await page.evaluate(() => {
+      Storage.prototype.setItem = () => { throw new DOMException('Storage unavailable', 'QuotaExceededError'); };
+    });
+    await imdb.press('Space');
+    await page.getByRole('menu').waitFor({ state: 'hidden' });
+    assert.equal(await trigger.getAttribute('data-active'), 'false');
+    await trigger.click();
+    assert.equal(await imdb.getAttribute('aria-checked'), 'false');
+    await imdb.press('Enter');
+    await page.getByRole('menu').waitFor({ state: 'hidden' });
+    assert.equal(await trigger.getAttribute('data-active'), 'true');
+    await trigger.click();
+    await page.getByRole('menuitemradio', { name: 'Serien', exact: true }).click();
+    assert.equal(await trigger.getAttribute('aria-label'), 'Filter: Serien, IMDb aktiv');
   } finally { await page.close(); }
 });
 
@@ -676,13 +686,15 @@ test('IMDb ratings occupy no space until the filter is active across Flow layout
       await page.goto(base + path);
       const item = page.locator(selector).filter({ hasText: 'Bewertete Sendung' }).first();
       await item.waitFor();
-      const trigger = page.getByRole('button', { name: 'IMDb-Filter', exact: true });
+      const trigger = page.getByRole('button', { name: /^Filter: / });
+      const imdb = page.getByRole('menuitemcheckbox', { name: 'Nur mit IMDb', exact: true });
+      const toggleImdb = async () => { await trigger.click(); await imdb.click(); };
       const main = page.locator('main');
       assert.doesNotMatch(await main.innerText(), /IMDb|7,3/, path + view);
       if (view === 'timeline') assert.doesNotMatch(await item.getAttribute('aria-label') || '', /IMDb/);
-      await trigger.click();
+      await toggleImdb();
       await main.getByText('7,3', { exact: false }).filter({ visible: true }).first().waitFor();
-      await trigger.click();
+      await toggleImdb();
       await main.getByText('7,3', { exact: false }).filter({ visible: true }).first().waitFor({ state: 'hidden' });
       if (view === 'timeline') assert.doesNotMatch(await item.getAttribute('aria-label') || '', /IMDb/);
     } finally { await page.close(); }

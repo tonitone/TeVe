@@ -58,3 +58,21 @@ html[data-teve-theme="flow"][data-accent="default"] { --accent: #262626; --accen
 html[data-teve-theme="flow"][data-accent="default"][data-dark] { --accent: #e5e5e5; --accent-ink: #171717; }
 
 .programme-image { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: .65rem; }
+
+/* Programme filters: two groups side by side, stacking only when text needs room. */
+.ux-filter-menu {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5em), 1fr));
+  align-items: start;
+  gap: .25rem;
+  box-sizing: border-box;
+  width: min(22rem, calc(100vw - 16px), var(--radix-dropdown-menu-content-available-width, 100vw));
+  min-width: 0;
+  max-height: var(--radix-dropdown-menu-content-available-height);
+  overflow: auto;
+}
+.ux-filter-menu > [role="group"] { min-width: 0; overflow-wrap: anywhere; }
+.ux-filter-menu .filter-item { box-sizing: border-box; }
+.ux-filter-menu .ux-imdb-filter[data-state="checked"]:not([data-highlighted]) {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}

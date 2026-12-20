@@ -91,3 +91,4 @@ html[data-teve-contrast] .timeline-scroll {
 }
 
 html[data-teve-max-contrast] { --teve-contrast-selected: #000 !important; }
+.teve-settings-grid > fieldset:only-child { grid-column: 1 / -1; }

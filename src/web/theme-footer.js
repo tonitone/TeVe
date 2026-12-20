@@ -1,5 +1,5 @@
 import { applyAccessibility, defaults, loadOptions, saveAccessibility, sizes } from './accessibility.js';
-import { frontendVariants, getFrontend } from './frontend-variants.js';
+import { defaultFrontend, frontendVariants, getFrontend } from './frontend-variants.js';
 import { readPreferences, savePreferences } from './preferences.js';
 
 const gear = '<svg aria-hidden="true" focusable="false" viewBox="0 0 16 16"><use href="/icons.svg#gear"/></svg>';
@@ -10,7 +10,7 @@ const check = (name, label) => `<label class="teve-choice"><input type="checkbox
 class TeveSettings extends HTMLElement {
   connectedCallback() {
     if (this.cleanup) return;
-    const variant = this.getAttribute('frontend') || 'react';
+    const variant = this.getAttribute('frontend') || defaultFrontend.id;
     let options = loadOptions();
     this.innerHTML = `
       <button type="button" class="teve-header-icon" aria-label="Barrierefreiheit" title="Barrierefreiheit" aria-expanded="false" aria-controls="teve-access-panel">${access}</button>
@@ -40,11 +40,11 @@ class TeveSettings extends HTMLElement {
           <fieldset><legend>Darstellung</legend>
             ${radio('mode', 'system', 'System')}${radio('mode', 'light', 'Hell')}${radio('mode', 'dark', 'Dunkel')}
           </fieldset>
-          <fieldset><legend>Theme</legend>
+          ${frontendVariants.length > 1 ? `<fieldset><legend>Theme</legend>
             ${frontendVariants.map(item => radio('frontend', item.id, item.label)).join('')}
-          </fieldset>
+          </fieldset>` : ''}
         </div>
-        ${['shadcn', 'ux-01'].includes(variant) ? `<fieldset><legend>Akzentfarbe</legend>${variant === 'ux-01' ? radio('flowAccent', 'default', 'Default') : ''}${[['orange','Orange'],['green','Neongrün'],['blue','Elektroblau'],['violet','Violett']].map(([value,label]) => radio(variant === 'ux-01' ? 'flowAccent' : 'accent', value, label)).join('')}</fieldset>` : ''}
+        ${variant === 'ux-01' ? `<fieldset><legend>Akzentfarbe</legend>${radio('flowAccent', 'default', 'Default')}${[['orange','Orange'],['green','Neongrün'],['blue','Elektroblau'],['violet','Violett']].map(([value,label]) => radio('flowAccent', value, label)).join('')}</fieldset>` : ''}
         <fieldset><legend>Sender</legend>${check('showPayTv', 'Pay-TV anzeigen')}</fieldset>
       </section>
       <button id="imdb-only" type="button" class="teve-header-icon" aria-label="IMDb-Filter" title="Nur mit IMDb" aria-pressed="false">

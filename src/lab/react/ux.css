@@ -266,3 +266,14 @@ html[data-teve-large-targets] .ux-page .timeline-scroll { --timeline-row-height:
   .ux-page .programme-slot-content { padding-inline: .25rem; }
 }
 html[data-teve-contrast] .ux-page :is(.ux-show, .ux-next, .ux-time-trigger):focus-visible { outline: 3px solid currentColor; outline-offset: -3px; }
+
+/* Flow layout switch and responsive programme cards. */
+.ux-view-switch { display: flex; align-items: center; gap: .25rem; margin-block-end: .25rem; flex: none; }
+.ux-view-switch button { min-width: 5rem; border-radius: .75rem; font-size: .875rem; }
+.ux-page .ux-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: .75rem; max-width: none; width: 100%; }
+.ux-page .ux-cards .ux-channel { min-width: 0; padding: .5rem; border: 1px solid var(--ux-line); border-radius: 1rem; align-self: stretch; }
+.ux-cards .programme-image { grid-column: 1 / -1; margin-block-end: .25rem; }
+.ux-cards .ux-show strong { font-weight: 650; }
+@media (orientation: portrait) and (min-width: 48rem) and (max-width: 75rem) {
+  .ux-page .ux-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

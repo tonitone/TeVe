@@ -20,9 +20,10 @@ const score = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximum
 const filters = { all: 'Alle', movies: 'Filme', series: 'Serien', sport: 'Sport' };
 const timeRange = programme => `${clock.format(programme.start)}–${clock.format(programme.end)}`;
 
-function ShowButton({ channel, programme, onOpen, next = false, channelLabel = false, reference = programme.start, live = false, showRatings = false }) {
+function ShowButton({ channel, programme, onOpen, next = false, channelLabel = false, reference = programme.start, live = false, showRatings = false, card = false }) {
   return (
     <button className={next ? 'ux-next' : 'ux-show'} type="button" aria-current={live ? "time" : undefined} onClick={() => onOpen({ channel, programme })}>
+      {card && <ProgrammeImage programme={programme} />}
       <span className="ux-show-time">{next && 'Danach '}{calendarDay.format(reference) !== calendarDay.format(programme.start) && shortDate.format(programme.start) + ' · '}{next ? clock.format(programme.start) : timeRange(programme)}</span>
       <strong>{programme.title}</strong>
       {channelLabel && <span className="ux-show-time"><ChannelLabel channel={channel} /></span>}
@@ -32,9 +33,9 @@ function ShowButton({ channel, programme, onOpen, next = false, channelLabel = f
   );
 }
 
-function ChannelList({ rows, at, now, live, onOpen, showRatings }) {
+function ChannelList({ rows, at, now, live, onOpen, showRatings, cards }) {
   return (
-    <ul className="ux-list" aria-label="Programm nach Sender">
+    <ul className={cards ? "ux-list ux-cards" : "ux-list"} aria-label={cards ? "TV-Programm als Karten" : "Programm nach Sender"}>
       {rows.map(({ channel, entries, program }) => {
         const next = entries.find(entry => entry.start >= (program?.end ?? at));
         const elapsed = program && 100 * (now - program.start) / (program.end - program.start);
@@ -42,7 +43,7 @@ function ChannelList({ rows, at, now, live, onOpen, showRatings }) {
           <li className="ux-channel" key={channel.id}>
             <h2><ChannelLabel channel={channel} /></h2>
             {program
-              ? <ShowButton showRatings={showRatings} channel={channel} programme={program} reference={at} onOpen={onOpen} live={program.start <= now && now < program.end} />
+              ? <ShowButton card={cards} showRatings={showRatings} channel={channel} programme={program} reference={at} onOpen={onOpen} live={program.start <= now && now < program.end} />
               : <p className="ux-show-time">Zu dieser Zeit ist keine Sendung eingetragen.</p>}
             {live && program && <progress aria-label={`Fortschritt von ${program.title}`} value={elapsed} max={100} />}
             {next && <ShowButton showRatings={showRatings} channel={channel} programme={next} reference={program?.start ?? at} onOpen={onOpen} next />}
@@ -53,12 +54,12 @@ function ChannelList({ rows, at, now, live, onOpen, showRatings }) {
   );
 }
 
-function ShowList({ shows, onOpen, now, showRatings }) {
+function ShowList({ shows, onOpen, now, showRatings, cards }) {
   return (
-    <ol className="ux-list" aria-label="Passende Sendungen nach Startzeit">
+    <ol className={cards ? "ux-list ux-cards" : "ux-list"} aria-label={cards ? "TV-Programm als Karten" : "Passende Sendungen nach Startzeit"}>
       {shows.map(({ channel, programme }) => (
         <li className="ux-channel" key={`${channel.id}-${programme.start}-${programme.title}`}>
-          <ShowButton showRatings={showRatings} channel={channel} programme={programme} onOpen={onOpen} channelLabel live={programme.start <= now && now < programme.end} />
+          <ShowButton card={cards} showRatings={showRatings} channel={channel} programme={programme} onOpen={onOpen} channelLabel live={programme.start <= now && now < programme.end} />
         </li>
       ))}
     </ol>
@@ -93,6 +94,9 @@ export function UxApp({ Timeline }) {
   const { guide, error, loading, refresh } = useGuide();
   const wide = useMediaQuery('(min-width: 54rem), (orientation: landscape) and (min-width: 600px)');
   const { setMode } = useColorScheme();
+  const [view, setView] = useState(() => readPreferences().flowView === 'cards' ? 'cards' : 'current');
+  const cards = view === 'cards';
+  const timeline = wide && !cards;
   const [now, setNow] = useState(Date.now);
   const [selection, setSelection] = useState(null);
   const [settings, setSettings] = useState(() => {
@@ -122,16 +126,22 @@ export function UxApp({ Timeline }) {
   const dayEnd = slotOnDay('00:00', day, 1);
   const timePicker = useRef(null);
   const bounds = useMemo(() => guide && getTimelineBounds(guide.channels, guide.updated), [guide]);
+  useEffect(() => {
+    if (bounds && !target.live && (anchor.time < bounds.start || anchor.time >= bounds.end)) {
+      setTarget({ live: true });
+      setStep({ offset: 0, at: null });
+    }
+  }, [bounds, target, anchor]);
   const rows = useMemo(() => guide ? getProgrammeRows(guide.channels, settings, guide.updated, true) : [], [guide, settings]);
-  const timelineRows = useMemo(() => wide ? rows.map(row => ({ ...row, latestEnds: indexEntries(row.entries) })) : [], [wide, rows]);
+  const timelineRows = useMemo(() => timeline ? rows.map(row => ({ ...row, latestEnds: indexEntries(row.entries) })) : [], [timeline, rows]);
   const channelRows = useMemo(() => step.offset ? stepRows(rows, at, step.offset).filter(row => row.program) : rows.map(row => ({
     ...row,
     program: row.entries.findLast(entry => entry.start <= at && at < entry.end),
   })).filter(row => row.program || row.entries.some(entry => entry.start >= at && entry.start < dayEnd)), [rows, at, dayEnd, step.offset]);
-  const shows = useMemo(() => settings.filter === 'all' || wide ? [] : rows.flatMap(({ channel, entries }) =>
+  const shows = useMemo(() => settings.filter === 'all' || timeline ? [] : rows.flatMap(({ channel, entries }) =>
     entries.filter(programme => programme.end > at && programme.start < dayEnd)
       .map(programme => ({ channel, programme }))
-  ).sort((a, b) => a.programme.start - b.programme.start), [settings.filter, wide, rows, at, dayEnd]);
+  ).sort((a, b) => a.programme.start - b.programme.start), [settings.filter, timeline, rows, at, dayEnd]);
 
   useEffect(() => {
     const tick = setInterval(() => setNow(Date.now()), 15_000);
@@ -155,7 +165,7 @@ export function UxApp({ Timeline }) {
     return () => document.removeEventListener('teve-setting', listener);
   }, [setMode]);
   useEffect(() => {
-    if (wide) { setStep({ offset: 0, at: null }); return; }
+    if (timeline) { setStep({ offset: 0, at: null }); return; }
     return installProgrammeSwipe(content.current, direction => {
       setStep(previous => {
         const reference = previous.at ?? (anchor.live ? Date.now() : anchor.time);
@@ -164,7 +174,7 @@ export function UxApp({ Timeline }) {
         return { offset, at: offset ? reference : null };
       });
     });
-  }, [wide, rows, anchor]);
+  }, [timeline, rows, anchor]);
   function selectTime(slot, selectedDay, instant = null) {
     if (!slot || clock.format(slotOnDay(slot, selectedDay)) !== slot) {
       setTimeError('Diese Uhrzeit gibt es an diesem Tag wegen der Zeitumstellung nicht.');
@@ -191,7 +201,7 @@ export function UxApp({ Timeline }) {
   const wheelTime = draftInstant ?? (target.live && draftDay === day && draftTime === time ? null : draftSlot);
   const today = calendarDay.format(draftDay) === calendarDay.format(now);
   const listEmpty = settings.filter === 'all' || step.offset ? channelRows.length === 0 : shows.length === 0;
-  const empty = wide ? timelineRows.length === 0 || at >= bounds?.end || dayEnd <= bounds?.start : listEmpty;
+  const empty = timeline ? timelineRows.length === 0 || at >= bounds?.end || dayEnd <= bounds?.start : listEmpty;
 
   return (
     <div className="ux-page">
@@ -220,8 +230,12 @@ export function UxApp({ Timeline }) {
         </div>
       </header>
 
-      <main ref={content} className={wide ? "ux-content" : "ux-content ux-swipe"} id="ux-programme" tabIndex={-1} aria-label="TV-Programm" aria-busy={loading}>
+      <main ref={content} className={timeline ? "ux-content" : "ux-content ux-swipe"} id="ux-programme" tabIndex={-1} aria-label="TV-Programm" aria-busy={loading}>
         <h1 className="teve-visually-hidden">TV-Programm</h1>
+        <div className="ux-view-switch" role="group" aria-label="Ansicht">
+          {['current', 'cards'].map(value => <button key={value} type="button" aria-pressed={view === value}
+            onClick={() => { setView(value); savePreferences({ flowView: value }); }}>{value === 'current' ? 'Aktuell' : 'Karten'}</button>)}
+        </div>
         {timeError && !timePicker.current?.open && <p role="status">{timeError}</p>}
         {loading && <p role="status">Programm wird geladen …</p>}
         {(error || guide?.stale) && (
@@ -230,12 +244,12 @@ export function UxApp({ Timeline }) {
           </p>
         )}
         {guide && empty && <p role="status">Für diese Zeit sind keine passenden Sendungen verfügbar.</p>}
-        {!!step.offset && !wide && <p role="status">{step.offset > 0 ? 'Spätere' : 'Frühere'} Sendungen ({step.offset > 0 ? '+' : ''}{step.offset})</p>}
-        {guide && !empty && (wide
+        {!!step.offset && !timeline && <p role="status">{step.offset > 0 ? 'Spätere' : 'Frühere'} Sendungen ({step.offset > 0 ? '+' : ''}{step.offset})</p>}
+        {guide && !empty && (timeline
           ? <Timeline rows={timelineRows} bounds={bounds} now={now} onOpen={setSelection} anchor={anchor} showRatings={settings.imdbOnly} showGaps={settings.filter === 'all' && !settings.imdbOnly} />
           : settings.filter === 'all' || step.offset
-            ? <ChannelList showRatings={settings.imdbOnly} rows={channelRows} at={at} now={now} live={target.live && !step.offset} onOpen={setSelection} />
-            : <ShowList showRatings={settings.imdbOnly} shows={shows} onOpen={setSelection} now={now} />)}
+            ? <ChannelList cards={cards} showRatings={settings.imdbOnly} rows={channelRows} at={at} now={now} live={target.live && !step.offset} onOpen={setSelection} />
+            : <ShowList cards={cards} showRatings={settings.imdbOnly} shows={shows} onOpen={setSelection} now={now} />)}
       </main>
 
       <Details showRatings={settings.imdbOnly} selection={selection} onClose={() => setSelection(null)} />

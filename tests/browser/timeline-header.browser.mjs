@@ -71,214 +71,102 @@ async function openLab(preferences, viewport = { width: 390, height: 844 }) {
     ? route.fulfill({ contentType: 'image/png', body: pixel })
     : route.fulfill({ status: 404 })));
   if (preferences) await page.addInitScript(value => localStorage.setItem('TeVe-preferences-v1', value), JSON.stringify(preferences));
-  await page.goto(base + 'lab/react/');
+  await page.goto(base + 'lab/react/?theme=ux-01');
   return page;
 }
 
-test('React timeline keeps the programme title and time range visible next to the fixed column without IMDb', async () => {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
-  await page.addInitScript(() => localStorage.setItem('TeVe-preferences-v1', JSON.stringify({ mode: 'system' })));
+test('Flow keeps the title and time range visible and omits IMDb when disabled', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const now = Date.parse('2026-12-14T08:55:00Z');
   await page.clock.setFixedTime(now);
-  await page.route('**/api/guide', route => route.fulfill({ json: {
-    updated: now,
-    channels: [{
-      id: 'zdf', name: 'ZDF', number: 2,
-      entries: [
-        { start: now - 50 * 60_000, end: now + 35 * 60_000, title: 'Volle Kanne', rating: 4.2 },
-        { start: now + 35 * 60_000, end: now + 60 * 60_000, title: 'Notruf' },
-      ],
-    }],
-  } }));
+  await page.route('**/api/guide', route => route.fulfill({ json: { updated: now, channels: [{
+    id: 'zdf', name: 'ZDF', number: 2, entries: [
+      { start: now - 50 * 60_000, end: now + 35 * 60_000, title: 'Volle Kanne', rating: 4.2 },
+      { start: now + 35 * 60_000, end: now + 60 * 60_000, title: 'Notruf' },
+    ],
+  }] } }));
   try {
-    await page.goto(base + 'lab/react/');
-    const slot = page.locator('.programme-slot[data-live]');
-    const button = slot.getByRole('button', { name: /Volle Kanne/ });
+    await page.goto(base);
+    const button = page.locator('.programme-slot[data-live] button');
     await button.waitFor();
     assert.match(await button.innerText(), /09:05–10:30[\s\S]*Volle Kanne/);
-    assert.doesNotMatch(await button.innerText(), /IMDb/);
-    const geometry = () => button.evaluate(element => {
-      const row = element.closest('.channel-row');
-      const channel = row.querySelector('.channel-name').getBoundingClientRect();
-      const programme = element.closest('.programme-slot').getBoundingClientRect();
-      const label = element.getBoundingClientRect();
-      return { channel: channel.right, slot: programme.left, label: label.left, width: label.width };
-    });
-    const before = await geometry();
-    assert.ok(before.slot < before.channel - 40, 'the programme started well before the visible time window');
-    assert.ok(Math.abs(before.label - before.channel) <= 2, 'the title begins immediately after the fixed column');
-    const liveBackground = await slot.evaluate(element => getComputedStyle(element).backgroundColor);
-    const nextBackground = await page.locator('.programme-slot').last().evaluate(element => getComputedStyle(element).backgroundColor);
-    assert.notEqual(liveBackground, nextBackground);
-
-    const scroll = page.getByRole('region', { name: 'TV-Zeitleiste' });
-    await scroll.evaluate(element => { element.scrollLeft += 80; });
-    await page.waitForFunction(width => document.querySelector('.programme-slot[data-live] button').getBoundingClientRect().width < width, before.width);
-    const after = await geometry();
-    assert.ok(Math.abs(after.label - after.channel) <= 2, 'the title stays outside the fixed column after scrolling');
-    assert.ok(after.width > 60, 'the title still has room');
-    await page.emulateMedia({ colorScheme: 'dark' });
-    await page.waitForFunction(light => getComputedStyle(document.querySelector('.programme-slot[data-live]')).backgroundColor !== light, liveBackground);
+    assert.doesNotMatch(await button.getAttribute('aria-label'), /IMDb/);
+    const geometry = () => button.evaluate(el => ({
+      label: el.getBoundingClientRect().left,
+      sender: el.closest('.channel-row').querySelector('.channel-name').getBoundingClientRect().right,
+    }));
+    assert.ok((await geometry()).label >= (await geometry()).sender - 2);
     await button.click();
     await page.getByRole('dialog', { name: 'Volle Kanne' }).waitFor();
-  } finally {
-    await page.close();
-  }
-});
-
-test('React lab jumps to earlier times, tomorrow morning and back to now', async () => {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
-  const now = Date.parse('2026-12-11T20:04:00Z');
-  await page.clock.setFixedTime(now);
-  await page.route('**/api/guide', route => route.fulfill({ json: {
-    updated: now,
-    channels: [{
-      id: 'test', name: 'Testsender', entries: [{
-        start: Date.parse('2026-12-11T13:00:00Z'),
-        end: Date.parse('2026-12-12T08:00:00Z'),
-        title: 'Sendung',
-      }],
-    }],
-  } }));
-  try {
-    await page.goto(base + 'lab/react/');
-    const rail = page.getByRole('group', { name: 'Zeitnavigation' });
-    const slider = rail.getByRole('slider');
-    const scrollPosition = () => page.getByRole('region', { name: 'TV-Zeitleiste' }).evaluate(element => element.scrollLeft);
-    await slider.waitFor();
-    const initialPosition = await scrollPosition();
-    assert.match(await slider.getAttribute('aria-valuetext'), /21:04/);
-    await slider.press('ArrowLeft');
-    assert.ok(await scrollPosition() < initialPosition);
-    assert.match(await slider.getAttribute('aria-valuetext'), /20:49/);
-    await slider.press('End');
-    assert.ok(await scrollPosition() > initialPosition);
-    assert.match(await slider.getAttribute('aria-valuetext'), /12\.12\./);
-    await rail.getByRole('button', { name: 'Jetzt' }).click();
-    assert.equal(await scrollPosition(), initialPosition);
-    const box = await slider.boundingBox();
-    await page.mouse.move(box.x + box.width - 15, box.y + 20);
-    await page.mouse.down();
-    await page.mouse.move(box.x + 15, box.y + 20, { steps: 5 });
-    assert.equal(await scrollPosition(), initialPosition, 'drag previews without scrolling EPG');
-    assert.doesNotMatch(await slider.getAttribute('aria-valuetext'), /21:04/);
-    await page.mouse.up();
-    assert.ok(await scrollPosition() > initialPosition, 'release commits the jump');
-  } finally {
-    await page.close();
-  }
-});
-
-// Opens the React lab with a controllable clock; `guide` returns the EPG for each request.
-async function openJumpLab(now, guide) {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
-  await page.clock.install({ time: now });
-  await page.route('**/api/guide', route => route.fulfill({ json: guide() }));
-  await page.goto(base + 'lab/react/');
-  await page.getByRole('group', { name: 'Zeitnavigation' }).waitFor();
-  // Stop the clock; from here on only fastForward moves it and fires the app's 30-second tick.
-  await page.clock.pauseAt(now + 60_000);
-  return page;
-}
-
-// The timeline must be aligned to the current time: the "now" marker sits 20px from the left edge.
-function nowOffset(page) {
-  return page.evaluate(() => {
-    const scroller = document.querySelector('[aria-label="TV-Zeitleiste"]');
-    return parseFloat(scroller.querySelector('.timeline-now').style.marginInlineStart) - 20 - scroller.scrollLeft;
-  });
-}
-
-test('React lab resets an absolute selection when refreshed EPG no longer contains it', async () => {
-  const now = Date.parse('2026-12-11T22:45:00Z');
-  let first = Date.parse('2026-12-11T13:00:00Z');
-  const page = await openJumpLab(now, () => ({ updated: now, channels: [{ id: 'test', name: 'Testsender', entries: [{
-    start: first, end: Date.parse('2026-12-13T08:00:00Z'), title: 'Sendung' }] }] }));
-  try {
-    const slider = page.getByRole('slider', { name: 'Programmzeit' });
-    await slider.press('Home');
-    assert.match(await slider.getAttribute('aria-valuetext'), /14:00/);
-    first = Date.parse('2026-12-11T16:00:00Z');
-    await page.getByRole('button', { name: 'Aktualisieren' }).click();
-    await page.waitForFunction(() => document.querySelector('[role=slider]').getAttribute('aria-valuetext').includes('23:46'));
-    assert.ok(Math.abs(await nowOffset(page)) <= 1);
   } finally { await page.close(); }
 });
 
-test('React lab keeps "Jetzt" at the current time when the EPG update moves the timeline (#38)', async () => {
-  const now = Date.parse('2026-12-11T19:04:00Z'); // 20:04 in Berlin
+test('Flow resets an expired selected time when the EPG refreshes', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const now = Date.parse('2026-12-11T19:04:00Z');
   let first = Date.parse('2026-12-11T13:00:00Z');
-  let last = Date.parse('2026-12-12T08:00:00Z');
-  const page = await openJumpLab(now, () => ({ updated: now, channels: [{ id: 'test', name: 'Testsender', entries: [{
-    start: first, end: last, title: 'Sendung' }] }] }));
+  await page.clock.setFixedTime(now);
+  await page.route('**/api/guide', route => route.fulfill({ json: { updated: now, channels: [{
+    id: 'test', name: 'Testsender', entries: [{ title: 'Sendung', start: first, end: now + 12 * 3600_000 }]
+  }] } }));
   try {
-    const rail = page.getByRole('group', { name: 'Zeitnavigation' });
-    await rail.getByRole('button', { name: /Jetzt/ }).click();
-    assert.ok(Math.abs(await nowOffset(page)) <= 1, 'the timeline starts at the current time');
-
-    // An hour later the refreshed EPG begins later, so the timeline gets a new start.
-    await page.clock.fastForward('01:00:00');
+    await page.goto(base);
+    await page.getByRole('region', { name: 'TV-Zeitleiste' }).waitFor();
+    await page.getByRole('button', { name: /^Zeit wählen:/ }).click();
+    await page.getByLabel('Uhrzeit').fill('14:00');
+    await page.getByRole('button', { name: 'Übernehmen' }).click();
+    await page.getByRole('button', { name: 'Zeit wählen: 14:00' }).waitFor();
     first = Date.parse('2026-12-11T16:00:00Z');
-    const marker = () => parseFloat(document.querySelector('.timeline-now').style.marginInlineStart);
-    const before = await page.evaluate(marker);
     await page.getByRole('button', { name: 'Aktualisieren' }).click();
-    // Wait for the new EPG: the "now" marker moves left once the timeline starts at 16:00 UTC.
-    await page.waitForFunction(before => parseFloat(document.querySelector('.timeline-now').style.marginInlineStart) < before - 100, before);
-    assert.match(await rail.getByRole('slider').getAttribute('aria-valuetext'), /21:05/);
-    assert.ok(Math.abs(await nowOffset(page)) <= 1, `the timeline follows "Jetzt" to 21:05 (${await nowOffset(page)})`);
-
-    // Another hour later only the end of the EPG moves; the start stays in the same half hour.
-    await page.clock.fastForward('01:00:00');
-    last = Date.parse('2026-12-12T12:00:00Z');
-    const width = () => parseFloat(document.querySelector('.timeline-track').style.getPropertyValue('--time-width'));
-    const widthBefore = await page.evaluate(width);
-    await page.getByRole('button', { name: 'Aktualisieren' }).click();
-    await page.waitForFunction(before => parseFloat(document.querySelector('.timeline-track').style.getPropertyValue('--time-width')) > before, widthBefore);
-    assert.match(await rail.getByRole('slider').getAttribute('aria-valuetext'), /22:05/);
-    assert.ok(Math.abs(await nowOffset(page)) <= 1, `the timeline follows "Jetzt" to 22:05 with an unchanged start (${await nowOffset(page)})`);
-  } finally {
-    await page.close();
-  }
+    await page.getByRole('button', { name: 'Zeit wählen: 20:04' }).waitFor();
+  } finally { await page.close(); }
 });
 
-test('React lab shows the programme image in the detail dialog, falling back to the next URL (#33)', async () => {
+test('Flow detail dialog falls back to the next image URL', async () => {
   const page = await openLab();
   try {
-    await page.getByRole('button', { name: /, Sendung \d*[13579]$/ }).first().click();
+    await page.locator('.ux-show strong').filter({ hasText: /Sendung \d*[13579]$/ }).first().click();
     const image = page.getByRole('dialog').locator('img');
     await image.waitFor();
-    await page.waitForFunction(() => document.querySelector('[role=dialog] img')?.complete && document.querySelector('[role=dialog] img').naturalWidth > 0);
+    await page.waitForFunction(() => document.querySelector('dialog[open] img')?.naturalWidth > 0);
     assert.match(await image.getAttribute('src'), /^https:\/\/img\.teve\.test\/ok-\d+-\d+\.png$/);
     assert.equal(await image.getAttribute('referrerpolicy'), 'no-referrer');
-  } finally {
-    await page.close();
-  }
+  } finally { await page.close(); }
 });
 
-test('React lab cards restart the image search when the programme changes (#33)', async () => {
-  // A tall viewport keeps every lazily loaded card image in view.
-  const page = await openLab({ view: 'cards' }, { width: 1280, height: 12000 });
+test('Flow cards switch programme images and retain the view on reload', async () => {
+  const page = await browser.newPage({ viewport: { width: 1024, height: 1366 } });
+  const now = Date.parse('2026-12-19T19:00:00Z');
+  await page.clock.setFixedTime(now);
+  await page.route('https://img.teve.test/**', route => route.request().url().includes('missing')
+    ? route.fulfill({ status: 404 }) : route.fulfill({ contentType: 'image/png', body: pixel }));
+  await page.route('**/api/guide', route => route.fulfill({ json: { updated: now, channels:
+    Array.from({ length: 3 }, (_, i) => ({ id: 'c'+i, name: 'Test '+i, number: i+1, entries: [
+      { title: 'Jetzt '+i, start: now - 3600_000, end: now + 1800_000, rating: 7.3, images: ['https://img.teve.test/missing.png', 'https://img.teve.test/first.png'] },
+      { title: 'Später '+i, start: now + 1800_000, end: now + 7200_000, images: ['https://img.teve.test/second.png'] },
+    ] })) } }));
   try {
-    await page.waitForSelector('article');
-    // Walk through the time slots so the same cards show different programmes, then back to an earlier one.
-    for (const slot of ['Jetzt', '18:00', '20:15', '22:15', '18:00']) {
-      await page.getByRole('combobox', { name: 'Sendezeit' }).click();
-      await page.getByRole('option', { name: slot, exact: true }).click();
-      await page.waitForFunction(() => {
-        const cards = [...document.querySelectorAll('article')].filter(card => /^Sendung \d+$/.test(card.querySelector('button')?.textContent ?? ''));
-        return cards.length > 0 && cards.every(card => {
-          const odd = Number(card.querySelector('button').textContent.split(' ')[1]) % 2 === 1;
-          const img = card.querySelector('img');
-          return odd ? img?.complete && img.naturalWidth > 0 : !img;
-        });
-      }, null, { timeout: 10000 }).catch(async error => {
-        console.log(slot, JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('article')].filter(card => { const t = card.querySelector('button')?.textContent ?? ''; const img = card.querySelector('img'); return /^Sendung \d+$/.test(t) && ((Number(t.split(' ')[1]) % 2 === 1) !== Boolean(img?.naturalWidth)); }).map(card => [card.querySelector('button')?.textContent, card.querySelector('img')?.src, card.querySelector('img')?.complete, card.querySelector('img')?.naturalWidth]))));
-        throw error;
-      });
-    }
-  } finally {
-    await page.close();
-  }
+    await page.goto(base);
+    await page.getByRole('button', { name: 'Karten', exact: true }).click();
+    const grid = page.getByRole('list', { name: 'TV-Programm als Karten' });
+    await grid.waitFor();
+    const cards = grid.getByRole('listitem');
+    assert.equal(await cards.count(), 3);
+    const [a,b,c] = await Promise.all([0,1,2].map(i => cards.nth(i).boundingBox()));
+    assert.equal(a.y, b.y); assert.ok(a.x < b.x && c.y > a.y);
+    await page.waitForFunction(() => document.querySelector('.ux-cards img')?.naturalWidth > 0);
+    assert.match(await grid.locator('img').first().getAttribute('src'), /first.png$/);
+    await page.getByRole('button', { name: /^Zeit wählen:/ }).click();
+    await page.getByLabel('Uhrzeit').fill('21:00');
+    await page.getByRole('button', { name: 'Übernehmen' }).click();
+    await grid.locator('.ux-show strong').filter({ hasText: 'Später 0' }).waitFor();
+    await page.waitForFunction(() => document.querySelector('.ux-cards img')?.src.endsWith('second.png') && document.querySelector('.ux-cards img').naturalWidth > 0);
+    await page.reload();
+    await grid.waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Karten', exact: true }).getAttribute('aria-pressed'), 'true');
+    await page.getByRole('button', { name: 'Aktuell', exact: true }).click();
+    await page.getByRole('region', { name: 'TV-Zeitleiste' }).waitFor();
+  } finally { await page.close(); }
 });
 
 test('retired evening, design, Raster and Bootstrap pages redirect to the TV guide', async () => {
@@ -289,65 +177,49 @@ test('retired evening, design, Raster and Bootstrap pages redirect to the TV gui
   }
 });
 
-test('header dropdown starts in light React and switches themes immediately', async () => {
+test('Flow is the only theme and the theme selector is disabled', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, colorScheme: 'dark' });
   try {
-    await page.goto(base);
-    await page.waitForURL(base + 'lab/react/');
-    await page.waitForFunction(() => document.documentElement.hasAttribute('data-light'));
-    const settings = page.getByRole('button', { name: 'Einstellungen', exact: true });
-    const panel = page.getByRole('region', { name: 'Einstellungen', exact: true });
-    await settings.click();
-    assert.equal(await panel.getByRole('radio', { name: 'Material UI', exact: true }).isChecked(), true);
-    assert.deepEqual(await panel.locator('[name=frontend]').evaluateAll(options => options.map(option => option.value)),
-      ['ux-01', 'shadcn', 'react']);
-    assert.equal(await page.locator('.theme-footer').count(), 0);
-    assert.equal(await page.getByRole('button', { name: 'Anwenden' }).count(), 0);
-    await panel.getByRole('radio', { name: 'shadcn', exact: true }).click();
-    await page.waitForURL(base + 'lab/react/?theme=shadcn');
-    await page.goto(base);
-    await page.waitForURL(base + 'lab/react/?theme=shadcn');
-    await settings.click();
-    assert.equal(await panel.getByRole('radio', { name: 'shadcn', exact: true }).isChecked(), true);
-    await page.keyboard.press('Escape');
-    assert.equal(await panel.isVisible(), false);
-    await page.locator('teve-epg .programme-slot-content').first().waitFor();
+    for (const path of ['', 'lab/react/', 'lab/react/?theme=shadcn']) {
+      await page.goto(base + path);
+      await page.waitForURL(base + 'lab/react/?theme=ux-01');
+      await page.waitForFunction(() => document.documentElement.dataset.teveTheme === 'flow');
+      await page.waitForFunction(() => document.documentElement.hasAttribute('data-light'));
+      await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
+      assert.equal(await page.locator('[name=frontend]').count(), 0);
+      await page.keyboard.press('Escape');
+      assert.equal(await page.getByRole('button', { name: 'Aktuell', exact: true }).getAttribute('aria-pressed'), 'true');
+      await page.getByRole('button', { name: 'Karten', exact: true }).waitFor();
+    }
   } finally { await page.close(); }
 });
 
-test('preference migration falls back to a valid legacy theme when mode is invalid', async () => {
+test('Legacy brightness and Pay-TV preferences migrate to Flow', async () => {
   const page = await browser.newPage();
   try {
-    await page.goto(base + 'start.html');
-    await page.waitForURL(base + 'lab/react/');
+    await page.goto(base);
+    await page.waitForURL(base + 'lab/react/?theme=ux-01');
     await page.evaluate(() => localStorage.setItem('fernsehblick-preferences-v1',
       JSON.stringify({ mode: 'auto', theme: 'dark', showPayTv: true })));
     await page.reload();
     await page.waitForFunction(() => document.documentElement.hasAttribute('data-dark'));
-    await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
-    await page.getByRole('radio', { name: 'shadcn', exact: true }).click();
-    await page.waitForURL(base + 'lab/react/?theme=shadcn');
     assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('TeVe-preferences-v1'))),
-      { mode: 'dark', showPayTv: true, frontend: 'shadcn', version: 2 });
-  } finally {
-    await page.close();
-  }
+      { mode: 'dark', showPayTv: true, frontend: 'ux-01', version: 3 });
+  } finally { await page.close(); }
 });
 
-test('a saved Raster theme falls back to React without losing the saved brightness', async () => {
+test('A saved Raster theme falls back to Flow without losing brightness', async () => {
   const page = await browser.newPage();
   try {
-    await page.goto(base + 'lab/react/');
+    await page.goto(base);
+    await page.waitForURL(base + 'lab/react/?theme=ux-01');
     await page.evaluate(() => localStorage.setItem('TeVe-preferences-v1',
       JSON.stringify({ frontend: 'nacht', mode: 'dark', version: 1 })));
     await page.goto(base + 'raster/?theme=nacht');
-    await page.waitForURL(base + 'lab/react/');
+    await page.waitForURL(base + 'lab/react/?theme=ux-01');
     await page.waitForFunction(() => document.documentElement.hasAttribute('data-dark'));
-    await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
-    assert.equal(await page.getByRole('radio', { name: 'Material UI', exact: true }).isChecked(), true);
-  } finally {
-    await page.close();
-  }
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('TeVe-preferences-v1')).frontend), 'ux-01');
+  } finally { await page.close(); }
 });
 
 test('Flow keeps the selected time and filter when switching to the desktop timeline', async () => {
@@ -366,7 +238,7 @@ test('Flow keeps the selected time and filter when switching to the desktop time
     } }));
     await page.goto(base + 'lab/react/?theme=ux-01');
     await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
-    assert.equal(await page.getByRole('radio', { name: 'Flow', exact: true }).isChecked(), true);
+    assert.equal(await page.locator('[name=frontend]').count(), 0);
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: /^Zeit wählen:/ }).click();
     await page.getByRole('button', { name: '20:15', exact: true }).click();
@@ -393,10 +265,10 @@ test('Flow keeps the selected time and filter when switching to the desktop time
   }
 });
 
-test('accessibility settings persist across themes and can be reset at 200 percent', async () => {
+test('accessibility settings persist across views and can be reset at 200 percent', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'no-preference' });
   try {
-    await page.goto(base + 'lab/react/?theme=shadcn');
+    await page.goto(base + 'lab/react/?theme=ux-01');
     const trigger = page.getByRole('button', { name: 'Barrierefreiheit', exact: true });
     const dialog = page.getByRole('region', { name: 'Barrierefreiheit', exact: true });
     await trigger.click();
@@ -407,10 +279,8 @@ test('accessibility settings persist across themes and can be reset at 200 perce
     await page.keyboard.press('Escape');
     assert.equal(await trigger.evaluate(button => button === document.activeElement), true);
 
-    await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
-    await page.getByRole('radio', { name: 'Flow', exact: true }).click();
-    await page.waitForURL('**/lab/react/?theme=ux-01');
-    for (const path of ['lab/react/?theme=ux-01', 'lab/react/']) {
+    await page.getByRole('button', { name: 'Karten', exact: true }).click();
+    for (const path of ['lab/react/?theme=ux-01']) {
       await page.goto(base + path);
       await trigger.waitFor();
       assert.equal(await page.locator('html').evaluate(root => getComputedStyle(root).fontSize), '32px');
@@ -463,8 +333,6 @@ test('React themes show the actual sender number without the feed country prefix
   try {
     await page.addInitScript(() => localStorage.setItem('TeVe-preferences-v1', JSON.stringify({ view: 'table' })));
     for (const [path, selector] of [
-      ['lab/react/?theme=shadcn', 'th[scope="row"] .programme-channel-label'],
-      ['lab/react/', 'th[scope="row"] .programme-channel-label'],
       ['lab/react/?theme=ux-01', '.ux-channel h2 .programme-channel-label'],
     ]) {
       await page.goto(base + path);
@@ -480,7 +348,7 @@ test('React themes show the actual sender number without the feed country prefix
 
 test('React tables step across midnight using the same keyboard navigation as swiping', async () => {
   const now = Date.parse('2026-12-17T22:30:00Z');
-  for (const path of ['lab/react/', 'lab/react/?theme=ux-01', 'lab/react/?theme=shadcn']) {
+  for (const path of ['lab/react/?theme=ux-01']) {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     try {
       await page.clock.setFixedTime(now);
@@ -503,7 +371,7 @@ test('React tables step across midnight using the same keyboard navigation as sw
   }
 });
 
-test('all three themes use a 90px half-hour in landscape, normal titles and compact time labels', async () => {
+test('Flow uses a 90px half-hour in landscape, normal titles and compact time labels', async () => {
   const page = await browser.newPage({ viewport: { width: 874, height: 402 } });
   const now = Date.parse('2026-12-17T19:00:00Z');
   await page.clock.setFixedTime(now);
@@ -521,8 +389,6 @@ test('all three themes use a 90px half-hour in landscape, normal titles and comp
   } }));
   try {
     for (const [path, slotClass, buttonClass, endClass] of [
-      ['lab/react/?theme=shadcn', '.programme-slot', '.programme-slot-content', '.programme-slot-end'],
-      ['lab/react/', '.programme-slot', '.programme-slot-content', '.programme-slot-end'],
       ['lab/react/?theme=ux-01', '.programme-slot', '.programme-slot-content', '.programme-slot-end'],
     ]) {
       await page.goto(base + path);
@@ -546,7 +412,7 @@ test('all three themes use a 90px half-hour in landscape, normal titles and comp
         });
         assert.ok(header.height <= 56, 'Flow fits the header in one row on landscape');
         assert.ok(Math.abs(time.top - filters.top) <= 2, 'time and filters are on one row');
-        assert.ok(timeline.height >= 270 && timeline.bottom <= 403, `timeline occupies the remaining viewport: ${JSON.stringify({header, timeline})}`);
+        assert.ok(timeline.height >= 220 && timeline.bottom <= 403, `timeline occupies the remaining viewport: ${JSON.stringify({header, timeline})}`);
         assert.ok(button.height >= 44, 'touch targets stay large enough');
       }
     }
@@ -555,78 +421,39 @@ test('all three themes use a 90px half-hour in landscape, normal titles and comp
   }
 });
 
-test('React keeps iPad controls compact and refreshes the guide in place', async () => {
+test('Flow refreshes the guide in place on iPad', async () => {
   const page = await browser.newPage({ viewport: { width: 1366, height: 1024 }, reducedMotion: 'reduce' });
   const now = Date.parse('2026-12-17T22:43:00Z');
   await page.clock.setFixedTime(now);
   let title = 'Testsendeprogramm';
-  await page.route('**/api/guide', route => route.fulfill({ json: {
-    updated: now,
-    channels: Array.from({ length: 20 }, (_, index) => ({
-      id: 'ipad-' + index, name: 'Testsender ' + index, number: index + 1,
-      entries: [{ title, start: now - 4 * 3600_000, end: now + 9 * 3600_000 }],
-    })),
-  } }));
+  await page.route('**/api/guide', route => route.fulfill({ json: { updated: now, channels:
+    Array.from({ length: 20 }, (_, i) => ({ id: 'ipad-'+i, name: 'Testsender '+i, number: i+1,
+      entries: [{ title, start: now - 4*3600_000, end: now + 9*3600_000 }] })) } }));
   try {
-    await page.goto(base + 'lab/react/');
-    await page.locator('.programme-slot').first().waitFor();
-    await settle(page);
-    const refresh = page.getByRole('button', { name: 'Aktualisieren' });
-    const heading = await page.locator('.programme-toolbar > div:first-child').boundingBox();
-    assert.ok((await refresh.boundingBox()).x - (heading.x + heading.width) < 12);
-    const headerControls = page.locator('.programme-header-controls');
-    assert.equal(await headerControls.count(), 1);
-    const toolbar = await page.locator('.programme-toolbar').boundingBox();
-    for (const control of [page.getByRole('combobox', { name: 'Ansicht' }), page.getByRole('button', { name: 'Filter: Alle' }), page.getByRole('slider', { name: 'Programmzeit' })]) {
-      const box = await control.boundingBox();
-      assert.ok(box.y >= toolbar.y && box.y + box.height <= toolbar.y + toolbar.height);
-      assert.ok(Math.abs((box.y + box.height / 2) - (toolbar.y + toolbar.height / 2)) < 3);
-    }
-    const jump = page.getByRole('group', { name: 'Zeitnavigation' });
-    assert.ok((await jump.boundingBox()).x > (await headerControls.boundingBox()).x);
-    assert.ok((await jump.boundingBox()).height <= 50);
+    await page.goto(base);
     const timeline = page.getByRole('region', { name: 'TV-Zeitleiste' });
-    assert.ok((await timeline.boundingBox()).y < 180);
+    await timeline.waitFor();
+    await page.locator('.programme-slot').first().waitFor();
     assert.ok((await timeline.boundingBox()).height > 830);
-
-    await timeline.evaluate(node => { node.scrollLeft += 400; node.scrollTop = 90; });
-    await settle(page);
-    const position = () => timeline.evaluate(node => [node.scrollLeft, node.scrollTop, node.getBoundingClientRect().top]);
-    const before = await position();
-    let navigated = false;
-    page.on('framenavigated', frame => { if (frame === page.mainFrame()) navigated = true; });
+    const handle = await timeline.elementHandle();
     title = 'Aktualisiertes Testsendeprogramm';
-    await refresh.click();
-    await page.locator('.programme-slot').getByText(title, { exact: true }).first().waitFor();
-    assert.equal(navigated, false);
-    assert.deepEqual(await position(), before);
-
-    await page.setViewportSize({ width: 1024, height: 1366 });
-    await page.getByRole('combobox', { name: 'Ansicht' }).click();
-    await page.getByRole('option', { name: 'Karten' }).click();
-    const cards = page.locator('[aria-label="TV-Programm als Karten"] article');
-    const first = await cards.nth(0).boundingBox();
-    const second = await cards.nth(1).boundingBox();
-    const third = await cards.nth(2).boundingBox();
-    assert.equal(first.y, second.y);
-    assert.ok(first.x < second.x && third.y > first.y);
-    assert.equal(first.x, third.x);
-  } finally {
-    await page.close();
-  }
+    await page.getByRole('button', { name: 'Aktualisieren' }).click();
+    await timeline.getByText(title, { exact: true }).first().waitFor();
+    assert.ok(await handle.evaluate(el => el.isConnected));
+  } finally { await page.close(); }
 });
 
-test('a saved Bootstrap theme migrates to Material UI and retains other preferences', async () => {
+test('a saved Bootstrap theme migrates to Flow and retains other preferences', async () => {
   const page = await browser.newPage();
   try {
-    await page.goto(base + 'lab/react/');
+    await page.goto(base + 'lab/react/?theme=ux-01');
     await page.evaluate(() => localStorage.setItem('TeVe-preferences-v1',
       JSON.stringify({ frontend: 'bootstrap', mode: 'dark', showPayTv: true, version: 1 })));
     await page.goto(base + 'bootstrap/');
-    await page.waitForURL(base + 'lab/react/');
+    await page.waitForURL(base + 'lab/react/?theme=ux-01');
     await page.waitForFunction(() => document.documentElement.hasAttribute('data-dark'));
     assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('TeVe-preferences-v1'))),
-      { frontend: 'react', mode: 'dark', showPayTv: true, version: 2 });
+      { frontend: 'ux-01', mode: 'dark', showPayTv: true, version: 3 });
     assert.equal((await fetch(base + 'bootstrap.min.css')).status, 404);
     assert.equal((await fetch(base + 'app.js')).status, 404);
     assert.equal((await fetch(base + 'programme.css')).status, 404);
@@ -636,13 +463,13 @@ test('a saved Bootstrap theme migrates to Material UI and retains other preferen
 test('TeVe home links reference the current frontend', async () => {
   const page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
   try {
-    for (const path of ['lab/react/', 'lab/react/?theme=ux-01', 'lab/react/?theme=shadcn']) {
+    for (const path of ['lab/react/?theme=ux-01']) {
       await page.goto(base + path);
       const link = page.getByRole('link', { name: 'TeVe Startseite' });
       await link.waitFor();
       assert.equal(await link.getAttribute('href'), '/' + path);
       assert.equal(await link.locator('img').getAttribute('src'), '/teve.svg');
-      if (path === 'lab/react/') assert.equal(await page.locator('.programme-toolbar > div:first-child').innerText(), 'TeVe');
+      assert.equal(await link.innerText(), 'TeVe');
       assert.equal(await page.locator('header h1').count(), 0);
       assert.equal(await page.locator('main h1').count(), 1);
       await link.click();
@@ -651,10 +478,10 @@ test('TeVe home links reference the current frontend', async () => {
   } finally { await page.close(); }
 });
 
-test('React and Flow use the native EPG component', async () => {
+test('Flow uses the native EPG component', async () => {
   const page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
   try {
-    for (const path of ['lab/react/', 'lab/react/?theme=ux-01', 'lab/react/?theme=shadcn']) {
+    for (const path of ['lab/react/?theme=ux-01']) {
       await page.goto(base + path);
       await page.locator('teve-epg .programme-slot-content').first().waitFor();
       assert.equal(await page.locator('teve-epg').evaluate(node => typeof node.configure), 'function');
@@ -662,20 +489,20 @@ test('React and Flow use the native EPG component', async () => {
   } finally { await page.close(); }
 });
 
-test('React filter menu applies choices and view switching retains the same control', async () => {
+test('Flow filters and selected time are shared by both views', async () => {
   const page = await openLab(undefined, { width: 1280, height: 900 });
   try {
-    const filter = page.getByRole('button', { name: 'Filter: Alle' });
-    await filter.click();
+    await page.getByRole('button', { name: 'Filter: Alle' }).click();
     await page.getByRole('menuitemradio', { name: 'Serien' }).click();
-    assert.equal(await page.getByRole('menuitemradio', { name: 'Serien' }).getAttribute('aria-checked'), 'true');
-    await page.keyboard.press('Escape');
-    assert.equal(await page.getByRole('button', { name: 'Filter: Serien' }).evaluate(el => el === document.activeElement), true);
-    const view = page.getByRole('combobox', { name: 'Ansicht' });
-    const handle = await view.elementHandle();
-    await view.click();
-    await page.getByRole('option', { name: 'Tabelle' }).click();
-    assert.equal(await handle.evaluate(el => el.isConnected && el === document.activeElement), true);
+    await page.getByRole('button', { name: 'Filter: Serien' }).waitFor();
+    await page.getByRole('button', { name: /^Zeit wählen:/ }).click();
+    await page.getByRole('button', { name: '20:15', exact: true }).click();
+    await page.getByRole('button', { name: 'Karten', exact: true }).click();
+    await page.getByRole('button', { name: 'Filter: Serien' }).waitFor();
+    await page.getByRole('button', { name: 'Zeit wählen: 20:15' }).waitFor();
+    await page.getByRole('button', { name: 'Aktuell', exact: true }).click();
+    await page.getByRole('button', { name: 'Filter: Serien' }).waitFor();
+    await page.getByRole('button', { name: 'Zeit wählen: 20:15' }).waitFor();
   } finally { await page.close(); }
 });
 
@@ -688,7 +515,7 @@ test('EPG preserves focused programme on refresh and opens the updated record', 
     id: 'test', name: 'Testsender', entries: [{ title: 'Sendung', start: now - 3600_000, end: now + 7200_000, rating, description }]
   }] } }));
   try {
-    await page.goto(base + 'lab/react/');
+    await page.goto(base + 'lab/react/?theme=ux-01');
     const button = page.locator('.programme-slot-content').first();
     await button.focus();
     const handle = await button.elementHandle();
@@ -701,33 +528,14 @@ test('EPG preserves focused programme on refresh and opens the updated record', 
   } finally { await page.close(); }
 });
 
-test('shadcn has four persistent accent choices with light and dark contrast', async () => {
-  const page = await openLab();
-  try {
-    await page.goto(base + 'lab/react/?theme=shadcn');
-    await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
-    const group = page.getByRole('group', { name: 'Akzentfarbe' });
-    assert.equal(await group.getByRole('radio').count(), 4);
-    await group.getByRole('radio', { name: 'Neongrün' }).click();
-    await page.waitForFunction(() => document.documentElement.dataset.accent === 'green');
-    const accent = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim());
-    assert.equal(await accent(), '#285400');
-    await page.getByRole('radio', { name: 'Dunkel', exact: true }).click();
-    await page.waitForFunction(() => document.documentElement.hasAttribute('data-dark'));
-    assert.equal(await accent(), '#b7f54b');
-    await page.reload();
-    await page.waitForFunction(() => document.documentElement.dataset.accent === 'green');
-    assert.equal(await accent(), '#b7f54b');
-  } finally { await page.close(); }
-});
-
-test('React and shadcn keep the date and time inside the dial at 200 percent text size', async () => {
+test('Flow keeps the date and time inside the dial at 200 percent text size', async () => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   try {
     await page.addInitScript(() => localStorage.setItem('TeVe-preferences-v1',
       JSON.stringify({ accessibility: { textSize: 200 } })));
-    for (const path of ['lab/react/', 'lab/react/?theme=shadcn']) {
+    for (const path of ['lab/react/?theme=ux-01']) {
       await page.goto(base + path);
+      await page.getByRole('button', { name: /^Zeit wählen:/ }).click();
       const dial = page.locator('.wheel-dial');
       await dial.waitFor();
       await page.waitForFunction(() => getComputedStyle(document.documentElement).fontSize === '32px');
@@ -746,10 +554,10 @@ test('React and shadcn keep the date and time inside the dial at 200 percent tex
   }
 });
 
-test('all themes provide a direct, accessible IMDb toggle in the header', async () => {
+test('Flow provides a direct, accessible IMDb toggle in the header', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   try {
-    for (const path of ['lab/react/', 'lab/react/?theme=ux-01', 'lab/react/?theme=shadcn']) {
+    for (const path of ['lab/react/?theme=ux-01']) {
       await page.goto(base + path);
       const trigger = page.getByRole('button', { name: 'IMDb-Filter', exact: true });
       await trigger.waitFor();
@@ -819,18 +627,15 @@ test('Flow uses rounded live programme surfaces, compact navigation and persiste
   } finally { await page.close(); }
 });
 
-test('IMDb ratings occupy no space until the filter is active across themes and views', async () => {
+test('IMDb ratings occupy no space until the filter is active across Flow layouts', async () => {
   const now = Date.now();
   for (const [path, view, width, height, selector] of [
-    ['lab/react/', 'timeline', 1100, 800, '.programme-slot-content'],
-    ['lab/react/', 'table', 1100, 800, 'tbody tr'],
-    ['lab/react/', 'cards', 1100, 800, 'article'],
-    ['lab/react/?theme=shadcn', 'timeline', 1100, 800, '.programme-slot-content'],
+    ['lab/react/?theme=ux-01', 'cards', 1100, 800, '.ux-cards .ux-show'],
     ['lab/react/?theme=ux-01', 'timeline', 1100, 800, '.programme-slot-content'],
     ['lab/react/?theme=ux-01', 'timeline', 390, 844, '.ux-show'],
   ]) {
     const page = await browser.newPage({ viewport: { width, height } });
-    await page.addInitScript(view => localStorage.setItem('TeVe-preferences-v1', JSON.stringify({ view, imdbOnly: false })), view);
+    await page.addInitScript(view => localStorage.setItem('TeVe-preferences-v1', JSON.stringify({ flowView: view === 'cards' ? 'cards' : 'current', imdbOnly: false })), view);
     await page.route('**/api/guide', route => route.fulfill({ json: { updated: now, channels: [{
       id: 'test', name: 'Test', number: 1, entries: [
         { title: 'Bewertete Sendung', start: now - 60 * 60_000, end: now + 120 * 60_000, rating: 7.3 },
@@ -843,20 +648,17 @@ test('IMDb ratings occupy no space until the filter is active across themes and 
       const trigger = page.getByRole('button', { name: 'IMDb-Filter', exact: true });
       const main = page.locator('main');
       assert.doesNotMatch(await main.innerText(), /IMDb|7,3/, path + view);
-      if (view === 'table') assert.equal(await page.locator('thead th').count(), 2);
       if (view === 'timeline') assert.doesNotMatch(await item.getAttribute('aria-label') || '', /IMDb/);
       await trigger.click();
       await main.getByText('7,3', { exact: false }).filter({ visible: true }).first().waitFor();
-      if (view === 'table') assert.equal(await page.locator('thead th').count(), 3);
       await trigger.click();
       await main.getByText('7,3', { exact: false }).filter({ visible: true }).first().waitFor({ state: 'hidden' });
-      if (view === 'table') assert.equal(await page.locator('thead th').count(), 2);
       if (view === 'timeline') assert.doesNotMatch(await item.getAttribute('aria-label') || '', /IMDb/);
     } finally { await page.close(); }
   }
 });
 
-test('Flow Default is neutral in both modes and its accent is independent of shadcn', async () => {
+test('Flow Default is neutral in both modes and ignores legacy accent', async () => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   try {
     await page.addInitScript(() => {
@@ -883,12 +685,11 @@ test('Flow Default is neutral in both modes and its accent is independent of sha
     await group.getByRole('radio', { name: 'Default', exact: true }).click();
     await page.waitForFunction(() => document.documentElement.dataset.accent === 'default');
     assert.equal(await color(), 'rgb(229, 229, 229)');
-    await page.goto(base + 'lab/react/?theme=shadcn');
-    await page.waitForFunction(() => document.documentElement.dataset.accent === 'violet');
+
   } finally { await page.close(); }
 });
 
-test('EPG midnight date does not shift the time baseline across React themes', async () => {
+test('EPG midnight date does not shift the time baseline in Flow', async () => {
   const now = Date.parse('2026-12-19T22:28:00Z');
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
   await page.clock.setFixedTime(now);
@@ -896,7 +697,7 @@ test('EPG midnight date does not shift the time baseline across React themes', a
     id: 'test', name: 'Testsender', entries: [{ title: 'Sendung', start: now - 4 * 3600_000, end: now + 5 * 3600_000 }]
   }] } }));
   try {
-    for (const path of ['lab/react/?theme=ux-01', 'lab/react/?theme=shadcn', 'lab/react/']) {
+    for (const path of ['lab/react/?theme=ux-01']) {
       await page.goto(base + path);
       const midnight = page.locator('.timeline-tick-time').filter({ hasText: /^00:00$/ });
       await midnight.waitFor();

@@ -13,6 +13,10 @@ const migrations = [
   (preferences) => {
     if (preferences.frontend === 'bootstrap') preferences.frontend = 'react';
   },
+  (preferences) => {
+    if (preferences.frontend !== 'ux-01') preferences.frontend = 'ux-01';
+    if (preferences.view === 'cards' && !preferences.flowView) preferences.flowView = 'cards';
+  },
 ];
 
 export function readPreferences() {

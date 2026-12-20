@@ -1,6 +1,6 @@
 # TeVe
 
-Privater TV-Programmführer fürs iPad mit Tabelle und Karten, Sendungsbildern, IMDb-Sortierung und lokal gespeicherten Favoriten. Der Guide nutzt den XMLTV-Feed DE-MAGENTA des Projekts epg-de. Die Senderreihenfolge folgt den zugeordneten Programmplätzen von MagentaTV 2.0 (Stand 20.11.2026). Angezeigt werden nur zugeordnete Standard-Senderplätze unter 200; Premium-Sender ab Platz 200 und nicht zugeordnete Feed-Sender sind ausgeblendet. Die Startliste zeigt die belegten Plätze 1 bis 17 und weitere ausgewählte Sender. Unter „Alle“ erscheinen alle zugeordneten Standard-Sender nach Programmplatz. Die Programmuhr verwendet Europe/Berlin.
+Privater TV-Programmführer fürs iPad mit aktueller Ansicht und Karten, Sendungsbildern, IMDb-Sortierung und lokal gespeicherten Favoriten. Der Guide nutzt den XMLTV-Feed DE-MAGENTA des Projekts epg-de. Die Senderreihenfolge folgt den zugeordneten Programmplätzen von MagentaTV 2.0 (Stand 20.11.2026). Angezeigt werden nur zugeordnete Standard-Senderplätze unter 200; Premium-Sender ab Platz 200 und nicht zugeordnete Feed-Sender sind ausgeblendet. Die Startliste zeigt die belegten Plätze 1 bis 17 und weitere ausgewählte Sender. Unter „Alle“ erscheinen alle zugeordneten Standard-Sender nach Programmplatz. Die Programmuhr verwendet Europe/Berlin.
 
 In der Ansicht „Zeitleiste“ bleibt die Senderliste beim horizontalen Scrollen sichtbar. Die Blöcke zeigen Startzeit und Dauer, laufende Sendungen sind farbig hervorgehoben. Die Beschriftung bleibt im sichtbaren Teil eines längeren Blocks. Das Datum steht an der Achse und wechselt beim Scrollen. „Jetzt“ springt zur aktuellen Uhrzeit. Der sichtbare Zeitraum hängt vom Feed ab. TeVe übernimmt daraus auch Sendungen, die innerhalb der letzten sechs Stunden geendet haben.
 
@@ -9,7 +9,7 @@ In der Ansicht „Zeitleiste“ bleibt die Senderliste beim horizontalen Scrolle
 | Pfad | Inhalt |
 | --- | --- |
 | `src/web/` | Browseroberfläche, Styles, PWA-Manifest und Icons |
-| `src/lab/react/` | React-Oberfläche mit Material UI, Flow und shadcn |
+| `src/lab/react/` | React-Oberfläche mit Flow |
 | `src/web/teve-epg.js`, `teve-epg.css`, `epg-model.js` | Native, virtualisierte EPG-Web-Component mit gemeinsamem Modell |
 | `src/server/` | Worker, XMLTV-Import und IMDb-Zuordnung |
 | `data/` | Lokal erzeugter IMDb-Index |
@@ -34,7 +34,7 @@ npm run dev
 
 Der Entwicklungsserver ist unter http://localhost:3000 erreichbar. Mit `PORT` lässt sich der Port ändern.
 
-Der Theme-Wähler in den Einstellungen merkt sich die Oberfläche sofort. Ohne Auswahl startet TeVe in Material UI mit heller Darstellung. Alle Themes beziehen ihre Programmdaten von `/api/guide`. Alte Bootstrap-Lesezeichen werden zur Startseite weitergeleitet.
+Flow ist das einzige installierte Theme. Auf der Startseite kann zwischen „Aktuell“ (auf breiten Displays Zeitleiste, auf schmalen Displays Liste) und „Karten“ gewechselt werden. Der Theme-Wähler erscheint erst wieder, wenn mehrere Themes in `src/web/frontend-variants.js` registriert sind. Neue React-Themes erhalten außerdem einen Eintrag in `themeComponents` in `src/lab/react/app.jsx`. Alle Ansichten beziehen ihre Programmdaten von `/api/guide`. Alte Theme-URLs führen zu Flow.
 
 Für Änderungen an gespeicherten Einstellungen ergänzt `src/web/preferences.js` eine Migration pro Version. Eine Migration kann einzelne Felder entfernen, etwa mit `delete preferences.filter`, damit beim nächsten Start deren neuer Standardwert gilt. Die übrigen Einstellungen werden übernommen.
 
@@ -58,4 +58,4 @@ Information courtesy of [IMDb](https://www.imdb.com). Used with permission.
 
 ### EPG-Web-Component
 
-Material UI, Flow und shadcn verwenden `<teve-epg>`. Die Komponente verarbeitet Daten über `configure({ rows, bounds, now, anchor, selectedJump, showGaps })` und meldet das Öffnen einer Sendung über `epg-programme-open` (Detail: `{ channel, programme }`). Light DOM hält die vorhandene Darstellung und Accessibility-Regeln kompatibel. Theme-Einstellungen stehen über CSS-Variablen wie `--epg-surface`, `--epg-ink`, `--epg-border`, `--epg-slot-background` und `--epg-radius` bereit.
+Flow verwendet `<teve-epg>`. Die Komponente verarbeitet Daten über `configure({ rows, bounds, now, anchor, selectedJump, showGaps })` und meldet das Öffnen einer Sendung über `epg-programme-open` (Detail: `{ channel, programme }`). Light DOM hält die vorhandene Darstellung und Accessibility-Regeln kompatibel. Theme-Einstellungen stehen über CSS-Variablen wie `--epg-surface`, `--epg-ink`, `--epg-border`, `--epg-slot-background` und `--epg-radius` bereit.

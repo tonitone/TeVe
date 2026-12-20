@@ -17,6 +17,9 @@ const migrations = [
     if (preferences.frontend !== 'ux-01') preferences.frontend = 'ux-01';
     if (preferences.view === 'cards' && !preferences.flowView) preferences.flowView = 'cards';
   },
+  (preferences) => {
+    if (preferences.filter === 'sport') preferences.filter = 'mensSport';
+  },
 ];
 
 export function readPreferences() {

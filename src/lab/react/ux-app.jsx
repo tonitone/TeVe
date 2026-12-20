@@ -17,7 +17,7 @@ const clock = new Intl.DateTimeFormat('de-DE', { ...berlin, hour: '2-digit', min
 const shortDate = new Intl.DateTimeFormat('de-DE', { ...berlin, weekday: 'short', day: 'numeric', month: 'short' });
 const calendarDay = new Intl.DateTimeFormat('de-DE', { ...berlin, dateStyle: 'short' });
 const score = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const filters = { all: 'Alle', movies: 'Filme', series: 'Serien', sport: 'Sport' };
+const filters = { all: 'Alle', movies: 'Filme', series: 'Serien', sport: 'Sport', mensSport: 'Männersport' };
 const timeRange = programme => `${clock.format(programme.start)}–${clock.format(programme.end)}`;
 
 function ShowButton({ channel, programme, onOpen, next = false, channelLabel = false, reference = programme.start, live = false, showRatings = false, card = false }) {

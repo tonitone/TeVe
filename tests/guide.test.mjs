@@ -181,3 +181,13 @@ test('the guide removes provider country prefixes and retains the mapped channel
   assert.equal(channel.number, 15);
   assert.equal(channel.id, 'phoenix.de@HD');
 });
+
+test('general Sport recognizes women, other sports and incomplete metadata', async () => {
+  const { isSport } = await import('../src/server/guide.mjs');
+  assert.equal(isSport('Fußball der Frauen'), true);
+  assert.equal(isSport('Frauenfußball'), true);
+  assert.equal(isSport('Sportschau'), true);
+  assert.equal(isSport('Weltcup', '', ['Sport']), true);
+  assert.equal(isSport('Finale', '', ['Handball']), true);
+  assert.equal(isSport('Tatort', '', ['Krimi']), false);
+});

@@ -109,7 +109,7 @@ export function UxApp({ Timeline }) {
   });
   const [accent, setAccent] = useState(() => {
     const saved = readPreferences().flowAccent;
-    return ['default', 'orange', 'green', 'blue', 'violet'].includes(saved) ? saved : 'default';
+    return ['default', 'orange', 'green', 'blue', 'violet', 'rose', 'teal'].includes(saved) ? saved : 'default';
   });
   useLayoutEffect(() => { document.documentElement.dataset.accent = accent; }, [accent]);
   const [draftTime, setDraftTime] = useState('20:15');
@@ -159,6 +159,7 @@ export function UxApp({ Timeline }) {
       const { name, value } = event.detail;
       if (name === 'mode') setMode(value);
       else if (name === 'flowAccent') setAccent(value);
+      else if (name === 'flowView') setView(value === 'cards' ? 'cards' : 'current');
       else if (name === 'showPayTv' || name === 'imdbOnly') changeSetting(name, value);
     };
     document.addEventListener('teve-setting', listener);
@@ -242,10 +243,6 @@ export function UxApp({ Timeline }) {
 
       <main ref={content} className={timeline ? "ux-content" : "ux-content ux-swipe"} id="ux-programme" tabIndex={-1} aria-label="TV-Programm" aria-busy={loading}>
         <h1 className="teve-visually-hidden">TV-Programm</h1>
-        <div className="ux-view-switch" role="group" aria-label="Ansicht">
-          {['current', 'cards'].map(value => <button key={value} type="button" aria-pressed={view === value}
-            onClick={() => { setView(value); savePreferences({ flowView: value }); }}>{value === 'current' ? 'Aktuell' : 'Karten'}</button>)}
-        </div>
         {timeError && !timePicker.current?.open && <p role="status">{timeError}</p>}
         {loading && <p role="status">Programm wird geladen …</p>}
         {(error || guide?.stale) && (

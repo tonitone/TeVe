@@ -305,3 +305,11 @@ html[data-teve-contrast] .ux-page .ux-show[aria-current="time"] .programme-chann
   background: #fff;
   color: #000;
 }
+
+/* Compact portrait cards. Rem-based minimum keeps text zoom readable. */
+@media (orientation: portrait) and (max-width: 47.99rem) {
+  .ux-page .ux-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: .375rem; }
+  .ux-page .ux-cards .ux-channel { padding: .25rem; overflow-wrap: anywhere; }
+  .ux-page .ux-cards .ux-channel :is(.ux-show, .ux-next) { grid-template-columns: minmax(0, 1fr); padding: .375rem; }
+  .ux-page .ux-cards .ux-chevron { display: none; }
+}

@@ -120,3 +120,20 @@ teve-settings #teve-settings-panel .teve-choice:has(input[value="orange"]) { --s
 teve-settings #teve-settings-panel .teve-choice:has(input[value="green"]) { --swatch: #b7f54b; }
 teve-settings #teve-settings-panel .teve-choice:has(input[value="blue"]) { --swatch: #91c2ff; }
 teve-settings #teve-settings-panel .teve-choice:has(input[value="violet"]) { --swatch: #d7afff; }
+
+/* Flow Visual: ordered groups and visible layout previews. */
+teve-settings #teve-settings-panel { border-radius: 1rem; }
+teve-settings #teve-settings-panel > fieldset:first-child { border: 0; padding: 0; margin: 0; }
+teve-settings #teve-settings-panel .teve-choice-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.1em), 1fr)); gap: .25rem; }
+teve-settings #teve-settings-panel .teve-mode-options .teve-choice-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 5em), 1fr)); }
+teve-settings #teve-settings-panel .teve-accent-options .teve-choice-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8em), 1fr)); }
+teve-settings #teve-settings-panel .teve-view-options .teve-choice-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5em), 1fr)); }
+teve-settings #teve-settings-panel .teve-choice { border: 1px solid var(--mui-palette-divider, GrayText); padding: .3em .45em; }
+teve-settings #teve-settings-panel .teve-choice:has(input:checked) { border-color: currentColor; box-shadow: inset 0 0 0 1px currentColor; }
+teve-settings #teve-settings-panel .teve-choice:has(input[value="rose"]) { --swatch: #ffb1d2; }
+teve-settings #teve-settings-panel .teve-choice:has(input[value="teal"]) { --swatch: #8be1d6; }
+teve-settings #teve-settings-panel .teve-view-card { display: grid; grid-template-columns: auto 1fr; gap: .25em .5em; }
+.teve-view-card .teve-layout-preview { grid-column: 2; grid-row: 1; display: grid; height: 2.5em; padding: .3em; border: 1px solid currentColor; border-radius: .35em; gap: .18em; }
+.teve-view-card .teve-layout-preview.cards { grid-template-columns: repeat(2, 1fr); }
+.teve-view-card .teve-layout-preview i { border-radius: .13em; background: currentColor; opacity: .48; }
+.teve-view-card > span:last-child { grid-column: 2; }

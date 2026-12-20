@@ -9,7 +9,7 @@ In der Ansicht „Zeitleiste“ bleibt die Senderliste beim horizontalen Scrolle
 | Pfad | Inhalt |
 | --- | --- |
 | `src/web/` | Browseroberfläche, Styles, PWA-Manifest und Icons |
-| `src/lab/react/` | React-Oberfläche mit Material UI, Kompakt und shadcn |
+| `src/lab/react/` | React-Oberfläche mit Material UI, Flow und shadcn |
 | `src/web/teve-epg.js`, `teve-epg.css`, `epg-model.js` | Native, virtualisierte EPG-Web-Component mit gemeinsamem Modell |
 | `src/server/` | Worker, XMLTV-Import und IMDb-Zuordnung |
 | `data/` | Lokal erzeugter IMDb-Index |
@@ -58,4 +58,4 @@ Information courtesy of [IMDb](https://www.imdb.com). Used with permission.
 
 ### EPG-Web-Component
 
-Material UI, Kompakt und shadcn verwenden `<teve-epg>`. Die Komponente verarbeitet Daten über `configure({ rows, bounds, now, anchor, selectedJump, showGaps })` und meldet das Öffnen einer Sendung über `epg-programme-open` (Detail: `{ channel, programme }`). Light DOM hält die vorhandene Darstellung und Accessibility-Regeln kompatibel. Theme-Einstellungen stehen über CSS-Variablen wie `--epg-surface`, `--epg-ink`, `--epg-border`, `--epg-slot-background` und `--epg-radius` bereit.
+Material UI, Flow und shadcn verwenden `<teve-epg>`. Die Komponente verarbeitet Daten über `configure({ rows, bounds, now, anchor, selectedJump, showGaps })` und meldet das Öffnen einer Sendung über `epg-programme-open` (Detail: `{ channel, programme }`). Light DOM hält die vorhandene Darstellung und Accessibility-Regeln kompatibel. Theme-Einstellungen stehen über CSS-Variablen wie `--epg-surface`, `--epg-ink`, `--epg-border`, `--epg-slot-background` und `--epg-radius` bereit.

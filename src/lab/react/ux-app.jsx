@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import * as Dropdown from '@radix-ui/react-dropdown-menu';
+import { TimeWheel } from './time-wheel.jsx';
 import { useColorScheme } from '@mui/material/styles';
 import { canStep, stepRows, installProgrammeSwipe } from '../../web/programme-step.js';
 import useMediaQuery from '@mui/material/useMediaQuery';
@@ -18,9 +20,9 @@ const score = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximum
 const filters = { all: 'Alle', movies: 'Filme', series: 'Serien', sport: 'Sport' };
 const timeRange = programme => `${clock.format(programme.start)}–${clock.format(programme.end)}`;
 
-function ShowButton({ channel, programme, onOpen, next = false, channelLabel = false, reference = programme.start }) {
+function ShowButton({ channel, programme, onOpen, next = false, channelLabel = false, reference = programme.start, live = false }) {
   return (
-    <button className={next ? 'ux-next' : 'ux-show'} type="button" onClick={() => onOpen({ channel, programme })}>
+    <button className={next ? 'ux-next' : 'ux-show'} type="button" aria-current={live ? "time" : undefined} onClick={() => onOpen({ channel, programme })}>
       <span className="ux-show-time">{next && 'Danach '}{calendarDay.format(reference) !== calendarDay.format(programme.start) && shortDate.format(programme.start) + ' · '}{next ? clock.format(programme.start) : timeRange(programme)}</span>
       <strong>{programme.title}</strong>
       {channelLabel && <span className="ux-show-time"><ChannelLabel channel={channel} /></span>}
@@ -39,7 +41,7 @@ function ChannelList({ rows, at, now, live, onOpen }) {
           <li className="ux-channel" key={channel.id}>
             <h2><ChannelLabel channel={channel} /></h2>
             {program
-              ? <ShowButton channel={channel} programme={program} reference={at} onOpen={onOpen} />
+              ? <ShowButton channel={channel} programme={program} reference={at} onOpen={onOpen} live={program.start <= now && now < program.end} />
               : <p className="ux-show-time">Zu dieser Zeit ist keine Sendung eingetragen.</p>}
             {live && program && <progress aria-label={`Fortschritt von ${program.title}`} value={elapsed} max={100} />}
             {next && <ShowButton channel={channel} programme={next} reference={program?.start ?? at} onOpen={onOpen} next />}
@@ -50,12 +52,12 @@ function ChannelList({ rows, at, now, live, onOpen }) {
   );
 }
 
-function ShowList({ shows, onOpen }) {
+function ShowList({ shows, onOpen, now }) {
   return (
     <ol className="ux-list" aria-label="Passende Sendungen nach Startzeit">
       {shows.map(({ channel, programme }) => (
         <li className="ux-channel" key={`${channel.id}-${programme.start}-${programme.title}`}>
-          <ShowButton channel={channel} programme={programme} onOpen={onOpen} channelLabel />
+          <ShowButton channel={channel} programme={programme} onOpen={onOpen} channelLabel live={programme.start <= now && now < programme.end} />
         </li>
       ))}
     </ol>
@@ -100,14 +102,21 @@ export function UxApp({ Timeline }) {
       showPayTv: saved.showPayTv === true,
     };
   });
+  const [accent, setAccent] = useState(() => {
+    const saved = readPreferences().flowAccent;
+    return ['default', 'orange', 'green', 'blue', 'violet'].includes(saved) ? saved : 'default';
+  });
+  useLayoutEffect(() => { document.documentElement.dataset.accent = accent; }, [accent]);
   const [draftTime, setDraftTime] = useState('20:15');
+  const [draftDay, setDraftDay] = useState(Date.now);
+  const [draftInstant, setDraftInstant] = useState(null);
   const [timeError, setTimeError] = useState('');
   const [target, setTarget] = useState({ live: true });
   const [step, setStep] = useState({ offset: 0, at: null });
   const content = useRef(null);
   const day = target.live ? now : target.day;
   const time = target.live ? clock.format(now) : target.slot;
-  const anchor = useMemo(() => target.live ? target : { time: slotOnDay(target.slot, target.day) }, [target]);
+  const anchor = useMemo(() => target.live ? target : { time: target.instant ?? slotOnDay(target.slot, target.day) }, [target]);
   const at = step.at ?? (anchor.live ? now : anchor.time);
   const dayEnd = slotOnDay('00:00', day, 1);
   const timePicker = useRef(null);
@@ -138,6 +147,7 @@ export function UxApp({ Timeline }) {
     const listener = event => {
       const { name, value } = event.detail;
       if (name === 'mode') setMode(value);
+      else if (name === 'flowAccent') setAccent(value);
       else if (name === 'showPayTv' || name === 'imdbOnly') changeSetting(name, value);
     };
     document.addEventListener('teve-setting', listener);
@@ -154,27 +164,31 @@ export function UxApp({ Timeline }) {
       });
     });
   }, [wide, rows, anchor]);
-  function selectTime(slot, selectedDay = day) {
+  function selectTime(slot, selectedDay, instant = null) {
     if (!slot || clock.format(slotOnDay(slot, selectedDay)) !== slot) {
       setTimeError('Diese Uhrzeit gibt es an diesem Tag wegen der Zeitumstellung nicht.');
       return false;
     }
     setTimeError('');
     setStep({ offset: 0, at: null });
-    setTarget({ live: false, day: selectedDay, slot });
+    setTarget({ live: false, day: selectedDay, slot, instant });
     return true;
   }
 
   function moveDay(offset) {
-    selectTime(time, slotOnDay('12:00', day, offset));
+    setDraftDay(slotOnDay('12:00', draftDay, offset));
+    setDraftInstant(null);
+    setTimeError('');
   }
 
   function hasDay(offset) {
-    return bounds && slotOnDay('00:00', day, offset) < bounds.end &&
-      slotOnDay('00:00', day, offset + 1) > bounds.start;
+    return bounds && slotOnDay('00:00', draftDay, offset) < bounds.end &&
+      slotOnDay('00:00', draftDay, offset + 1) > bounds.start;
   }
 
-  const today = calendarDay.format(day) === calendarDay.format(now);
+  const draftSlot = draftTime ? slotOnDay(draftTime, draftDay) : null;
+  const wheelTime = draftInstant ?? (target.live && draftDay === day && draftTime === time ? null : draftSlot);
+  const today = calendarDay.format(draftDay) === calendarDay.format(now);
   const listEmpty = settings.filter === 'all' || step.offset ? channelRows.length === 0 : shows.length === 0;
   const empty = wide ? timelineRows.length === 0 || at >= bounds?.end || dayEnd <= bounds?.start : listEmpty;
 
@@ -183,27 +197,24 @@ export function UxApp({ Timeline }) {
       <a className="ux-skip" href="#ux-programme">Zum TV-Programm</a>
       <header className="ux-header">
         <div className="ux-toolbar">
-          <div className="ux-brand">
-            <a className="teve-home-link ux-brand-name" href="/lab/react/?theme=ux-01" aria-label="TeVe Startseite"><img src="/teve.svg" alt="" width="28" height="28" />TeVe</a>
-            <div className="ux-header-actions"><button className="ux-refresh" aria-label="Aktualisieren" title="Aktualisieren" disabled={loading} onClick={refresh}><svg width="22" height="22" aria-hidden="true"><use href="/icons.svg#arrow-clockwise" /></svg></button><teve-settings frontend="ux-01" /></div>
-          </div>
-          <div className="ux-day" role="group" aria-label="Programmtag">
-            <button type="button" onClick={() => moveDay(-1)} disabled={!hasDay(-1)} aria-label="Vorheriger Tag">‹</button>
-            <span aria-live="polite">{today ? `Heute, ${shortDate.format(day).split(', ').at(-1)}` : shortDate.format(day)}</span>
-            <button type="button" onClick={() => moveDay(1)} disabled={!hasDay(1)} aria-label="Nächster Tag">›</button>
-          </div>
-          <div className="ux-times" role="group" aria-label="Sendezeit">
-            <button type="button" aria-pressed={target.live} onClick={() => { setStep({ offset: 0, at: null }); setTarget({ live: true }); }}>Jetzt</button>
-            <button type="button" aria-pressed={!target.live && time === '20:15'} onClick={() => selectTime('20:15')}>20:15</button>
-            <button type="button" aria-haspopup="dialog" onClick={() => { setTimeError(''); setDraftTime(time); timePicker.current.showModal(); }}>
-              {!target.live && time !== '20:15' ? time : 'Zeit wählen'}
+          <a className="teve-home-link ux-brand-name" href="/lab/react/?theme=ux-01" aria-label="TeVe Startseite"><img src="/teve.svg" alt="" width="28" height="28" />TeVe</a>
+          <div className="ux-nav-actions">
+            <button type="button" className="ux-refresh" aria-label="Aktualisieren" title="Aktualisieren" disabled={loading} onClick={refresh}><svg width="22" height="22" aria-hidden="true"><use href="/icons.svg#arrow-clockwise" /></svg></button>
+            <Dropdown.Root modal={false}>
+              <Dropdown.Trigger className="ux-filter-trigger" aria-label={`Filter: ${filters[settings.filter]}`} title={`Filter: ${filters[settings.filter]}`} data-active={settings.filter !== 'all'}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+              </Dropdown.Trigger>
+              <Dropdown.Portal><Dropdown.Content className="teve-filter-menu ux-filter-menu" align="end" sideOffset={5} collisionPadding={8}>
+                <Dropdown.Label className="filter-label">Sendungskategorie</Dropdown.Label>
+                <Dropdown.RadioGroup value={settings.filter} onValueChange={value => changeSetting('filter', value)}>
+                  {programmeFilters.map(filter => <Dropdown.RadioItem className="filter-item" key={filter} value={filter}><Dropdown.ItemIndicator className="filter-mark">✓</Dropdown.ItemIndicator>{filters[filter]}</Dropdown.RadioItem>)}
+                </Dropdown.RadioGroup>
+              </Dropdown.Content></Dropdown.Portal>
+            </Dropdown.Root>
+            <button type="button" className="ux-time-trigger" aria-label={`Zeit wählen: ${time}`} aria-haspopup="dialog" title="Zeit wählen" onClick={() => { setTimeError(''); setDraftTime(time); setDraftDay(day); setDraftInstant(target.live ? null : anchor.time); timePicker.current.showModal(); }}>
+              <span>{time}</span>
             </button>
-          </div>
-          <div className="ux-filters" role="group" aria-label="Sendungskategorie">
-            {programmeFilters.map(filter => (
-              <button key={filter} type="button" aria-pressed={settings.filter === filter}
-                onClick={() => changeSetting('filter', filter)}>{filters[filter]}</button>
-            ))}
+            <teve-settings frontend="ux-01" />
           </div>
         </div>
       </header>
@@ -223,15 +234,29 @@ export function UxApp({ Timeline }) {
           ? <Timeline rows={timelineRows} bounds={bounds} now={now} onOpen={setSelection} anchor={anchor} showGaps={settings.filter === 'all' && !settings.imdbOnly} />
           : settings.filter === 'all' || step.offset
             ? <ChannelList rows={channelRows} at={at} now={now} live={target.live && !step.offset} onOpen={setSelection} />
-            : <ShowList shows={shows} onOpen={setSelection} />)}
+            : <ShowList shows={shows} onOpen={setSelection} now={now} />)}
       </main>
 
       <Details selection={selection} onClose={() => setSelection(null)} />
       <dialog className="ux-dialog" ref={timePicker} aria-labelledby="ux-time-title">
-        <form method="dialog" onSubmit={event => { event.preventDefault(); if (selectTime(draftTime)) timePicker.current.close(); }}>
+        <form method="dialog" onSubmit={event => { event.preventDefault(); if (selectTime(draftTime, draftDay, draftInstant)) timePicker.current.close(); }}>
           <h2 id="ux-time-title">Zeit wählen</h2>
+          <div className="ux-day" role="group" aria-label="Programmtag">
+            <button type="button" onClick={() => moveDay(-1)} disabled={!hasDay(-1)} aria-label="Vorheriger Tag">‹</button>
+            <span aria-live="polite">{today ? `Heute, ${shortDate.format(draftDay).split(', ').at(-1)}` : shortDate.format(draftDay)}</span>
+            <button type="button" onClick={() => moveDay(1)} disabled={!hasDay(1)} aria-label="Nächster Tag">›</button>
+          </div>
+          {bounds && <TimeWheel bounds={bounds} now={now} value={wheelTime}
+            onChange={instant => {
+              setDraftInstant(instant);
+              setDraftDay(instant);
+              setDraftTime(clock.format(instant));
+              setTimeError('');
+            }}
+            onNow={() => { setStep({ offset: 0, at: null }); setTarget({ live: true }); timePicker.current.close(); }} />}
+          <div className="ux-times"><button type="button" aria-pressed={!target.live && time === '20:15'} onClick={() => { if (selectTime('20:15', draftDay)) timePicker.current.close(); }}>20:15</button></div>
           <label htmlFor="ux-time">Uhrzeit</label>{' '}
-          <input id="ux-time" type="time" value={draftTime} onChange={event => setDraftTime(event.target.value)} required />
+          <input id="ux-time" type="time" value={draftTime} onChange={event => { setDraftTime(event.target.value); setDraftInstant(null); setTimeError(''); }} required />
           {timeError && <p role="alert">{timeError}</p>}
           <div className="ux-dialog-actions">
             <button type="button" onClick={() => timePicker.current.close()}>Abbrechen</button>

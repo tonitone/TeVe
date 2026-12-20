@@ -104,9 +104,10 @@ function SettingsMenu({ onChange, frontend }) {
 
 const variant = new URLSearchParams(location.search).get('theme');
 const monochrome = variant === 'shadcn';
+const useUxTheme = variant === 'ux-01';
 const theme = createTheme({
   cssVariables: { colorSchemeSelector: 'data' },
-  ...(monochrome ? {
+  ...(monochrome || useUxTheme ? {
     shape: { borderRadius: 10 },
     colorSchemes: {
       light: { palette: { primary: { main: '#242424' }, background: { default: '#fff', paper: '#fff' }, text: { primary: '#171717', secondary: '#484848' } } },
@@ -230,9 +231,8 @@ function App({ frontend }) {
   );
 }
 
-const useUxTheme = variant === 'ux-01';
 if (monochrome) { document.title = 'TeVe · shadcn'; document.documentElement.dataset.teveTheme = 'shadcn'; }
-if (useUxTheme) document.title = 'TeVe · Kompakt';
+if (useUxTheme) { document.title = 'TeVe · Flow'; document.documentElement.dataset.teveTheme = 'flow'; }
 
 createRoot(document.getElementById('root')).render(
   <CacheProvider value={cache}><ThemeProvider theme={theme} defaultMode={defaultMode} storageManager={null}><CssBaseline />{useUxTheme ? <UxApp Timeline={Timeline} /> : <App frontend={monochrome ? 'shadcn' : 'react'} />}</ThemeProvider></CacheProvider>,

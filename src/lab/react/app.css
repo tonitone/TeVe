@@ -85,14 +85,14 @@
   .time-wheel { order: 3; }
 }
 /* Monochrome theme, with independent light/dark accent contrast pairs. */
-html[data-teve-theme="shadcn"] { --accent: #882f00; --accent-ink: #fff; --control-border: #767676; }
-html[data-teve-theme="shadcn"][data-accent="green"] { --accent: #285400; }
-html[data-teve-theme="shadcn"][data-accent="blue"] { --accent: #17438d; }
-html[data-teve-theme="shadcn"][data-accent="violet"] { --accent: #57278b; }
-html[data-teve-theme="shadcn"][data-dark] { --accent: #ff985e; --accent-ink: #111; --control-border: #9c9c9c; }
-html[data-teve-theme="shadcn"][data-dark][data-accent="green"] { --accent: #b7f54b; }
-html[data-teve-theme="shadcn"][data-dark][data-accent="blue"] { --accent: #91c2ff; }
-html[data-teve-theme="shadcn"][data-dark][data-accent="violet"] { --accent: #d7afff; }
+html:is([data-teve-theme="shadcn"], [data-teve-theme="flow"]) { --accent: #882f00; --accent-ink: #fff; --control-border: #767676; }
+html:is([data-teve-theme="shadcn"], [data-teve-theme="flow"])[data-accent="green"] { --accent: #285400; }
+html:is([data-teve-theme="shadcn"], [data-teve-theme="flow"])[data-accent="blue"] { --accent: #17438d; }
+html:is([data-teve-theme="shadcn"], [data-teve-theme="flow"])[data-accent="violet"] { --accent: #57278b; }
+html:is([data-teve-theme="shadcn"], [data-teve-theme="flow"])[data-dark] { --accent: #ff985e; --accent-ink: #111; --control-border: #9c9c9c; }
+html:is([data-teve-theme="shadcn"], [data-teve-theme="flow"])[data-dark][data-accent="green"] { --accent: #b7f54b; }
+html:is([data-teve-theme="shadcn"], [data-teve-theme="flow"])[data-dark][data-accent="blue"] { --accent: #91c2ff; }
+html:is([data-teve-theme="shadcn"], [data-teve-theme="flow"])[data-dark][data-accent="violet"] { --accent: #d7afff; }
 [data-teve-theme="shadcn"] .programme-toolbar, [data-teve-theme="shadcn"] .teve-filter-menu { background: var(--mui-palette-background-paper); }
 [data-teve-theme="shadcn"] .MuiOutlinedInput-root { border-radius: .625rem; }
 [data-teve-theme="shadcn"] .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline { border-color: var(--accent); }
@@ -111,3 +111,7 @@ html[data-teve-large-targets] :is(.wheel-dial, .filter-item) { min-height: 52px;
 @media (max-width: 600px) {
   .programme-fields { gap: .25rem; }
 }
+
+/* Flow's Default palette is neutral, independent from shadcn's saved accent. */
+html[data-teve-theme="flow"][data-accent="default"] { --accent: #262626; --accent-ink: #fff; }
+html[data-teve-theme="flow"][data-accent="default"][data-dark] { --accent: #e5e5e5; --accent-ink: #171717; }

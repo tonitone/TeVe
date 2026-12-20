@@ -61,6 +61,12 @@ after(async () => {
   rmSync(dir, { recursive: true, force: true });
 });
 
+async function chooseView(page, label) {
+  await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
+  await page.getByRole('region', { name: 'Einstellungen', exact: true }).getByRole('radio', { name: label, exact: true }).check();
+  await page.keyboard.press('Escape');
+}
+
 const settle = page => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 
 const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
@@ -147,13 +153,19 @@ test('Flow cards switch programme images and retain the view on reload', async (
     ] })) } }));
   try {
     await page.goto(base);
-    await page.getByRole('button', { name: 'Karten', exact: true }).click();
+    await chooseView(page, 'Karten');
     const grid = page.getByRole('list', { name: 'TV-Programm als Karten' });
     await grid.waitFor();
     const cards = grid.getByRole('listitem');
     assert.equal(await cards.count(), 3);
     const [a,b,c] = await Promise.all([0,1,2].map(i => cards.nth(i).boundingBox()));
     assert.equal(a.y, b.y); assert.ok(a.x < b.x && c.y > a.y);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await settle(page);
+    const [phoneA, phoneB, phoneC] = await Promise.all([0,1,2].map(i => cards.nth(i).boundingBox()));
+    assert.equal(phoneA.y, phoneB.y); assert.ok(phoneA.x < phoneB.x && phoneC.y > phoneA.y);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.setViewportSize({ width: 1024, height: 1366 });
     await page.waitForFunction(() => document.querySelector('.ux-cards img')?.naturalWidth > 0);
     assert.match(await grid.locator('img').first().getAttribute('src'), /first.png$/);
     await page.getByRole('button', { name: /^Zeit wählen:/ }).click();
@@ -163,8 +175,10 @@ test('Flow cards switch programme images and retain the view on reload', async (
     await page.waitForFunction(() => document.querySelector('.ux-cards img')?.src.endsWith('second.png') && document.querySelector('.ux-cards img').naturalWidth > 0);
     await page.reload();
     await grid.waitFor();
-    assert.equal(await page.getByRole('button', { name: 'Karten', exact: true }).getAttribute('aria-pressed'), 'true');
-    await page.getByRole('button', { name: 'Aktuell', exact: true }).click();
+    await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
+    assert.ok(await page.getByRole('radio', { name: 'Karten', exact: true }).isChecked());
+    await page.keyboard.press('Escape');
+    await chooseView(page, 'Liste');
     await page.getByRole('region', { name: 'TV-Zeitleiste' }).waitFor();
   } finally { await page.close(); }
 });
@@ -187,14 +201,15 @@ test('Flow is the only theme and the theme selector is disabled', async () => {
       await page.waitForFunction(() => document.documentElement.hasAttribute('data-light'));
       await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
       assert.equal(await page.locator('[name=frontend]').count(), 0);
+      assert.ok(await page.getByRole('radio', { name: 'Liste', exact: true }).isChecked());
+      await page.getByRole('radio', { name: 'Karten', exact: true }).waitFor();
       await page.keyboard.press('Escape');
-      assert.equal(await page.getByRole('button', { name: 'Aktuell', exact: true }).getAttribute('aria-pressed'), 'true');
-      await page.getByRole('button', { name: 'Karten', exact: true }).waitFor();
+      assert.equal(await page.locator('.ux-view-switch').count(), 0);
     }
   } finally { await page.close(); }
 });
 
-test('Flow settings use two columns on phones and reflow at large text sizes', async () => {
+test('Flow Visual orders appearance, accents, view and Pay-TV and reflows at large text sizes', async () => {
   const page = await openLab({ mode: 'dark', flowAccent: 'default' });
   try {
     const trigger = page.getByRole('button', { name: 'Einstellungen', exact: true });
@@ -204,10 +219,11 @@ test('Flow settings use two columns on phones and reflow at large text sizes', a
     const sender = panel.locator('fieldset').filter({ has: page.getByText('Sender', { exact: true }) });
     await trigger.click();
     const [a, b, c, p] = await Promise.all([mode.boundingBox(), accent.boundingBox(), sender.boundingBox(), panel.boundingBox()]);
-    assert.ok(Math.abs(a.y - b.y) < 2, 'appearance and accent are aligned');
-    assert.ok(a.x + a.width <= b.x, 'settings columns do not overlap');
-    assert.ok(c.y >= b.y + b.height && c.width > a.width, 'sender settings span the full width below');
-    assert.ok(p.height < 400, 'settings fit in a compact popover at normal text size');
+    const view = await panel.getByRole('group', { name: 'Ansicht' }).boundingBox();
+    assert.ok(a.y < b.y && b.y < view.y && view.y < c.y, 'appearance, accent, view, Pay-TV in order');
+    assert.ok(p.x >= 0 && p.x + p.width <= 390 && p.height < 750, 'settings fit within the viewport');
+    assert.equal(await accent.getByRole('radio').count(), 7);
+    assert.equal(await panel.locator('.teve-layout-preview').count(), 2);
     assert.ok(await panel.locator('.teve-choice').evaluateAll(rows => rows.every(row => row.getBoundingClientRect().height >= 44)));
     await panel.getByRole('radio', { name: 'Violett' }).check();
     await page.waitForFunction(() => document.documentElement.dataset.accent === 'violet');
@@ -310,7 +326,7 @@ test('accessibility settings persist across views and can be reset at 200 percen
     await page.keyboard.press('Escape');
     assert.equal(await trigger.evaluate(button => button === document.activeElement), true);
 
-    await page.getByRole('button', { name: 'Karten', exact: true }).click();
+    await chooseView(page, 'Karten');
     for (const path of ['lab/react/?theme=ux-01']) {
       await page.goto(base + path);
       await trigger.waitFor();
@@ -528,10 +544,10 @@ test('Flow filters and selected time are shared by both views', async () => {
     await page.getByRole('button', { name: 'Filter: Serien' }).waitFor();
     await page.getByRole('button', { name: /^Zeit wählen:/ }).click();
     await page.getByRole('button', { name: '20:15', exact: true }).click();
-    await page.getByRole('button', { name: 'Karten', exact: true }).click();
+    await chooseView(page, 'Karten');
     await page.getByRole('button', { name: 'Filter: Serien' }).waitFor();
     await page.getByRole('button', { name: 'Zeit wählen: 20:15' }).waitFor();
-    await page.getByRole('button', { name: 'Aktuell', exact: true }).click();
+    await chooseView(page, 'Liste');
     await page.getByRole('button', { name: 'Filter: Serien' }).waitFor();
     await page.getByRole('button', { name: 'Zeit wählen: 20:15' }).waitFor();
   } finally { await page.close(); }
@@ -714,7 +730,7 @@ test('Flow Default is neutral in both modes and ignores legacy accent', async ()
     assert.equal(await color(), 'rgb(38, 38, 38)');
     await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
     const group = page.getByRole('group', { name: 'Akzentfarbe' });
-    assert.equal(await group.getByRole('radio').count(), 5);
+    assert.equal(await group.getByRole('radio').count(), 7);
     assert.equal(await group.getByRole('radio', { name: 'Default', exact: true }).isChecked(), true);
     await page.getByRole('radio', { name: 'Dunkel', exact: true }).click();
     await page.waitForFunction(() => document.documentElement.hasAttribute('data-dark'));
@@ -788,7 +804,7 @@ test('Flow offers Sport and Männersport independently in both programme views',
     await page.locator('teve-epg').getByText('Frauenfußball', { exact: true }).waitFor();
     assert.equal(await page.locator('teve-epg').getByText('Handball', { exact: true }).count(), 1);
     assert.equal(await page.locator('teve-epg').getByText('Spielfilm', { exact: true }).count(), 0);
-    await page.getByRole('button', { name: 'Karten', exact: true }).click();
+    await chooseView(page, 'Karten');
     await page.getByText('Frauenfußball', { exact: true }).waitFor();
     await page.getByRole('button', { name: 'Filter: Sport', exact: true }).click();
     await page.getByRole('menuitemradio', { name: 'Männersport', exact: true }).click();

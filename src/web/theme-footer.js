@@ -11,9 +11,7 @@ class TeveSettings extends HTMLElement {
   connectedCallback() {
     if (this.cleanup) return;
     const variant = this.getAttribute('frontend') || 'react';
-    const bootstrap = variant === 'bootstrap';
     let options = loadOptions();
-    const appearance = { rounded: true, gradients: false, shadows: false, compact: false, transitions: true, smoothJump: false };
     this.innerHTML = `
       <button type="button" class="teve-header-icon" aria-label="Barrierefreiheit" title="Barrierefreiheit" aria-expanded="false" aria-controls="teve-access-panel">${access}</button>
       <section id="teve-access-panel" class="teve-popover" role="region" aria-label="Barrierefreiheit" hidden>
@@ -43,13 +41,11 @@ class TeveSettings extends HTMLElement {
             ${radio('mode', 'system', 'System')}${radio('mode', 'light', 'Hell')}${radio('mode', 'dark', 'Dunkel')}
           </fieldset>
           <fieldset><legend>Theme</legend>
-            ${frontendVariants.map(item => radio('frontend', item.id, item.id === 'bootstrap' ? 'Bootstrap' : item.label)).join('')}
+            ${frontendVariants.map(item => radio('frontend', item.id, item.label)).join('')}
           </fieldset>
         </div>
         ${['shadcn', 'ux-01'].includes(variant) ? `<fieldset><legend>Akzentfarbe</legend>${variant === 'ux-01' ? radio('flowAccent', 'default', 'Default') : ''}${[['orange','Orange'],['green','Neongrün'],['blue','Elektroblau'],['violet','Violett']].map(([value,label]) => radio(variant === 'ux-01' ? 'flowAccent' : 'accent', value, label)).join('')}</fieldset>` : ''}
         <fieldset><legend>Sender</legend>${check('showPayTv', 'Pay-TV anzeigen')}</fieldset>
-        ${bootstrap ? `<fieldset><legend>Sortierung</legend><label for="teve-sort">Sortieren nach</label><select id="teve-sort" name="sort"><option value="channel">MagentaTV</option><option value="rating">IMDb-Wertung</option></select></fieldset>
-        <fieldset><legend>Programm</legend>${Object.entries({ rounded:'Abgerundete Ecken', gradients:'Farbverläufe', shadows:'Schatten', compact:'Kompakte Darstellung', transitions:'Übergänge', smoothJump:'Sanfte Sprünge' }).map(([name,label]) => check(name,label)).join('')}</fieldset>` : ''}
       </section>
       <button id="imdb-only" type="button" class="teve-header-icon" aria-label="IMDb-Filter" title="Nur mit IMDb" aria-pressed="false">
         <svg aria-hidden="true" focusable="false" viewBox="0 0 16 16"><use href="/icons.svg#star"/></svg>
@@ -78,7 +74,7 @@ class TeveSettings extends HTMLElement {
       }
     }
     function syncSettings() {
-      const current = { ...appearance, mode: bootstrap ? 'system' : 'light', sort: 'channel', accent: 'orange', flowAccent: 'default', ...readPreferences(), frontend: variant };
+      const current = { mode: 'light', accent: 'orange', flowAccent: 'default', ...readPreferences(), frontend: variant };
       for (const input of settingsPanel.querySelectorAll('input, select')) {
         if (input.type === 'radio') input.checked = current[input.name] === input.value;
         else if (input.type === 'checkbox') input.checked = current[input.name] === true;

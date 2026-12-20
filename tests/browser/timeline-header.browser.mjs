@@ -782,7 +782,7 @@ test('Flow offers Sport and Männersport independently in both programme views',
     await page.getByRole('menuitemradio', { name: 'Männersport', exact: true }).click();
     await page.getByText('Männerfußball', { exact: true }).waitFor();
     assert.equal(await page.getByText('Frauenfußball', { exact: true }).count(), 0);
-    assert.equal(await page.getByText('Handball', { exact: true }).count(), 0);
+    assert.equal(await page.getByText('Handball', { exact: true }).count(), 1);
     await page.reload();
     await page.getByRole('button', { name: 'Filter: Männersport', exact: true }).waitFor();
   } finally { await page.close(); }

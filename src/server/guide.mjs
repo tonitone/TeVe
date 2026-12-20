@@ -77,6 +77,13 @@ export function isMensFootball(title, subtitle = '', description = '') {
   return keywords.test(heading) || europaLeague.test(details) || (/sportschau/.test(heading) && keywords.test(details));
 }
 
+// Match all sport categories, plus football and sports shows with incomplete EPG metadata.
+export function isSport(title, subtitle = '', categories = []) {
+  const sports = /\b(?:sport|sportschau|sportstudio|(?:frauen|manner|herren|damen)?fussball|handball|basketball|volleyball|eishockey|tennis|tischtennis|radsport|motorsport|leichtathletik|biathlon|wintersport|skispringen|schwimmen|rugby|golf|baseball|darts|boxen|formel 1|dfb pokal|bundesliga|champions league|europa league)\b/;
+  return categories.some(category => sports.test(keyTitle(category))) ||
+    sports.test(keyTitle(title + ' ' + subtitle));
+}
+
 const filmGenres = new Set([
   'action', 'abenteuer', 'animation', 'biografie', 'comedy', 'drama', 'fantasy',
   'horror', 'komodie', 'krimi', 'romantik', 'science fiction', 'sciencefiction', 'thriller', 'western',
@@ -96,7 +103,7 @@ function readProgram(header, xml, index) {
   const subtitle = select(xml, 'sub-title');
   const description = select(xml, 'desc');
   const program = matchRating({
-    title, subtitle, description, mensFootball: isMensFootball(title, subtitle, description),
+    title, subtitle, description, sport: isSport(title, subtitle, categories), mensFootball: isMensFootball(title, subtitle, description),
     start: epgTime(attribute(header, 'start')), end: epgTime(attribute(header, 'stop')),
     genre, year: Number(select(xml, 'date').slice(0, 4)) || null,
     episode: episodeKey ? `S${Number(episodeKey[1])}E${Number(episodeKey[2])}` : '',

@@ -33,8 +33,8 @@ test('IMDb includes any rated programme under All and narrows the selected categ
   assert.deepEqual(getProgrammeRows(channels, { ...settings, filter: 'series', imdbOnly: true }, at, true), []);
 });
 
-test('sport retains the existing football rules and Pay-TV preference', () => {
-  const sportSettings = { ...settings, filter: 'sport' };
+test('mensSport retains the existing football rules and Pay-TV preference', () => {
+  const sportSettings = { ...settings, filter: 'mensSport' };
   assert.deepEqual(getProgrammeRows(channels, sportSettings, at, false).map(row => row.channel.id), ['Das Erste']);
   assert.deepEqual(getProgrammeRows(channels, { ...sportSettings, showPayTv: true }, at, false).map(row => row.channel.id), ['Das Erste', 'Sky']);
 });
@@ -62,15 +62,15 @@ test('music programmes stay out of Movies even when IMDb classifies them as film
   }
 });
 
-test('sport shows Europa League broadcasts and still excludes KiKA and hidden Pay-TV', () => {
+test('mensSport shows Europa League broadcasts and still excludes KiKA and hidden Pay-TV', () => {
   const europa = { title: 'UEFA Europa League', genre: 'Sport', mensFootball: true, start: 100, end: 200 };
   const list = [channel('RTL', [europa]), channel('KiKA', [europa]), channel('Sky Sport', [europa], true)];
-  const sportSettings = { ...settings, filter: 'sport' };
+  const sportSettings = { ...settings, filter: 'mensSport' };
   assert.deepEqual(getProgrammeRows(list, sportSettings, at, false).map(row => row.channel.id), ['RTL']);
   assert.deepEqual(getProgrammeRows(list, { ...sportSettings, showPayTv: true }, at, false).map(row => row.channel.id), ['RTL', 'Sky Sport']);
 });
 
-test('sport hides women\'s youth football matched via description or title', async () => {
+test('mensSport hides women\'s youth football matched via description or title', async () => {
   const { isMensFootball } = await import('../src/server/guide.mjs');
   const entry = (title, description = '') => ({ title, description, genre: 'Sport', mensFootball: isMensFootball(title, '', description), start: 100, end: 200 });
   const list = [
@@ -78,5 +78,19 @@ test('sport hides women\'s youth football matched via description or title', asy
     channel('Sport1', [entry('Fußball live: U19-Juniorinnen')]),
     channel('RTL', [entry('UEFA Europa League')]),
   ];
-  assert.deepEqual(getProgrammeRows(list, { ...settings, filter: 'sport' }, at, false).map(row => row.channel.id), ['RTL']);
+  assert.deepEqual(getProgrammeRows(list, { ...settings, filter: 'mensSport' }, at, false).map(row => row.channel.id), ['RTL']);
+});
+
+
+test('Sport includes women and other sports while Männersport preserves the old selection', () => {
+  const women = { title: 'Frauen-Bundesliga', genre: 'Sport', mensFootball: false, start: 100, end: 200 };
+  const handball = { title: 'Handball', genre: 'Handball', sport: true, start: 100, end: 200 };
+  const list = [...channels, channel('Sport1', [women]), channel('Eurosport', [handball])];
+  for (const timeline of [false, true]) {
+    const general = getProgrammeRows(list, { ...settings, filter: 'sport' }, at, timeline);
+    assert.deepEqual(general.map(row => row.channel.id), ['Das Erste', 'Sport1', 'Eurosport']);
+    const men = getProgrammeRows(list, { ...settings, filter: 'mensSport' }, at, timeline);
+    assert.deepEqual(men.map(row => row.channel.id), ['Das Erste']);
+    assert.ok(getProgrammeRows(list, { ...settings, filter: 'sport', showPayTv: true }, at, timeline).some(row => row.channel.id === 'Sky'));
+  }
 });

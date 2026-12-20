@@ -235,7 +235,7 @@ test('Legacy brightness and Pay-TV preferences migrate to Flow', async () => {
     await page.reload();
     await page.waitForFunction(() => document.documentElement.hasAttribute('data-dark'));
     assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('TeVe-preferences-v1'))),
-      { mode: 'dark', showPayTv: true, frontend: 'ux-01', version: 3 });
+      { mode: 'dark', showPayTv: true, frontend: 'ux-01', version: 4 });
   } finally { await page.close(); }
 });
 
@@ -484,7 +484,7 @@ test('a saved Bootstrap theme migrates to Flow and retains other preferences', a
     await page.waitForURL(base + 'lab/react/?theme=ux-01');
     await page.waitForFunction(() => document.documentElement.hasAttribute('data-dark'));
     assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('TeVe-preferences-v1'))),
-      { frontend: 'ux-01', mode: 'dark', showPayTv: true, version: 3 });
+      { frontend: 'ux-01', mode: 'dark', showPayTv: true, version: 4 });
     assert.equal((await fetch(base + 'bootstrap.min.css')).status, 404);
     assert.equal((await fetch(base + 'app.js')).status, 404);
     assert.equal((await fetch(base + 'programme.css')).status, 404);
@@ -749,5 +749,41 @@ test('EPG midnight date does not shift the time baseline in Flow', async () => {
         assert.ok(date.bottom <= positions[1].top + 1, 'date fits above midnight');
       }
     }
+  } finally { await page.close(); }
+});
+
+test('Flow offers Sport and Männersport independently in both programme views', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const now = Date.parse('2026-12-20T12:00:00Z');
+  await page.clock.setFixedTime(now);
+  const entries = [
+    { title: 'Männerfußball', genre: 'Sport', mensFootball: true },
+    { title: 'Frauenfußball', genre: 'Sport', mensFootball: false },
+    { title: 'Handball', genre: 'Sport' },
+    { title: 'Spielfilm', genre: 'Film' },
+  ];
+  await page.route('**/api/guide', route => route.fulfill({ json: {
+    updated: now,
+    channels: entries.map((entry, i) => ({
+      id: 'test-' + i, name: 'Test ' + i, number: i + 1,
+      entries: [{ ...entry, start: now - 3600_000, end: now + 3600_000 }],
+    })),
+  } }));
+  try {
+    await page.goto(base);
+    await page.getByRole('button', { name: 'Filter: Alle' }).click();
+    await page.getByRole('menuitemradio', { name: 'Sport', exact: true }).click();
+    await page.locator('teve-epg').getByText('Frauenfußball', { exact: true }).waitFor();
+    assert.equal(await page.locator('teve-epg').getByText('Handball', { exact: true }).count(), 1);
+    assert.equal(await page.locator('teve-epg').getByText('Spielfilm', { exact: true }).count(), 0);
+    await page.getByRole('button', { name: 'Karten', exact: true }).click();
+    await page.getByText('Frauenfußball', { exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Filter: Sport', exact: true }).click();
+    await page.getByRole('menuitemradio', { name: 'Männersport', exact: true }).click();
+    await page.getByText('Männerfußball', { exact: true }).waitFor();
+    assert.equal(await page.getByText('Frauenfußball', { exact: true }).count(), 0);
+    assert.equal(await page.getByText('Handball', { exact: true }).count(), 0);
+    await page.reload();
+    await page.getByRole('button', { name: 'Filter: Männersport', exact: true }).waitFor();
   } finally { await page.close(); }
 });

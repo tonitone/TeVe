@@ -11,8 +11,8 @@ teve-settings .teve-header-icon[aria-expanded="true"] { background: color-mix(in
 teve-settings .teve-popover {
   position: fixed; z-index: 1200; inset: auto;
   width: min(24rem, calc(100vw - 16px)); max-height: min(65dvh, 32rem); overflow: auto;
-  box-sizing: border-box; padding: .75rem; border: 1px solid var(--mui-palette-divider, var(--bs-border-color, GrayText));
-  background: var(--mui-palette-background-paper, var(--bs-bg-body, Canvas)); color: var(--mui-palette-text-primary, var(--bs-fg-body, CanvasText));
+  box-sizing: border-box; padding: .75rem; border: 1px solid var(--mui-palette-divider, GrayText);
+  background: var(--mui-palette-background-paper, Canvas); color: var(--mui-palette-text-primary, CanvasText);
   border-radius: .5rem; box-shadow: 0 6px 20px #0003; font: 1rem/1.35 system-ui, sans-serif;
   text-align: start;
 }
@@ -20,7 +20,7 @@ teve-settings .teve-popover[hidden] { display: none; }
 teve-settings .teve-settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
 teve-settings fieldset { border: 0; min-width: 0; margin: 0; padding: 0; }
 teve-settings legend { float: none; width: auto; font-size: .875em; font-weight: 650; margin: 0 0 .15rem; }
-teve-settings .teve-popover > fieldset { border-top: 1px solid var(--mui-palette-divider, var(--bs-border-color, GrayText)); padding-top: .5rem; margin-top: .75rem; }
+teve-settings .teve-popover > fieldset { border-top: 1px solid var(--mui-palette-divider, GrayText); padding-top: .5rem; margin-top: .75rem; }
 teve-settings .teve-choice { display: flex; align-items: center; gap: .4em; min-height: 44px; cursor: pointer; overflow-wrap: anywhere; }
 teve-settings .teve-choice input { flex: none; width: 1em; height: 1em; margin: 0; accent-color: currentColor; }
 teve-settings :is(button, select):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
@@ -33,7 +33,7 @@ teve-settings .teve-popover select { width: 100%; }
 html[data-teve-large-targets] :is(button, select, .teve-choice) { min-height: 52px; }
 html[data-teve-large-targets] teve-settings .teve-header-icon { width: 52px; }
 html[data-teve-max-contrast] { --teve-contrast-selected: #000; }
-html[data-teve-max-contrast]:is([data-dark], [data-bs-theme="dark"]) { --teve-contrast-selected: #171717; }
+html[data-teve-max-contrast]:is([data-dark]) { --teve-contrast-selected: #171717; }
 html[data-teve-contrast] .teve-popover { background: var(--teve-contrast-bg); color: var(--teve-contrast-ink); }
 html[data-teve-focus] :focus-visible {
   outline: 3px solid #fff !important;
@@ -55,7 +55,7 @@ html[data-teve-contrast] {
   --teve-contrast-ink: #000;
   --teve-contrast-selected: #002d68;
 }
-html[data-teve-contrast]:is([data-dark], [data-bs-theme="dark"], [data-theme="nacht"]) {
+html[data-teve-contrast]:is([data-dark], [data-theme="nacht"]) {
   --teve-contrast-bg: #000;
   --teve-contrast-ink: #fff;
   --teve-contrast-selected: #142d50;
@@ -70,15 +70,6 @@ html[data-teve-contrast] body {
   --line: var(--teve-contrast-ink);
   --acc: var(--teve-contrast-selected);
   --accInk: #fff;
-  --bs-bg-body: var(--teve-contrast-bg);
-  --bs-bg-1: var(--teve-contrast-bg);
-  --bs-bg-2: var(--teve-contrast-bg);
-  --bs-bg-3: var(--teve-contrast-bg);
-  --bs-fg-body: var(--teve-contrast-ink);
-  --bs-fg-1: var(--teve-contrast-ink);
-  --bs-fg-2: var(--teve-contrast-ink);
-  --bs-fg-3: var(--teve-contrast-ink);
-  --bs-border-color: var(--teve-contrast-ink);
   --teve-selected-bg: var(--teve-contrast-selected);
   --teve-selected-fg: #fff;
   --mui-palette-background-default: var(--teve-contrast-bg);

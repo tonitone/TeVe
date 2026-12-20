@@ -73,7 +73,7 @@ export class TeveEpg extends HTMLElement {
     const old = this.#data;
     this.#data = data;
     if (!this.isConnected || !this.#track) return;
-    const { bounds: { start, end }, now, anchor, selectedJump, rows, showGaps } = data;
+    const { bounds: { start, end }, now, anchor, selectedJump, rows, showGaps, showRatings } = data;
     const scale = pixelsPerMs * (this.#media.matches ? .6 : 1);
     const previous = this.#position;
     const sameTarget = previous && previous.anchor === anchor && previous.selectedJump === selectedJump;
@@ -93,12 +93,12 @@ export class TeveEpg extends HTMLElement {
         : Math.max(0, (target - start) * scale - 20);
       this.#position = { start, end, scale, anchor, selectedJump, alignedLeft: manuallyScrolled ? -100 : this.scrollLeft };
     }
-    if (!old || old.rows !== rows || old.showGaps !== showGaps || realign) this.#window = null;
+    if (!old || old.rows !== rows || old.showGaps !== showGaps || old.showRatings !== showRatings || realign) this.#window = null;
     this.#measure();
   }
   #measure() {
     if (!this.#data || !this.#position || !this.isConnected) return;
-    const { rows, bounds: { start, end }, now, showGaps } = this.#data;
+    const { rows, bounds: { start, end }, now, showGaps, showRatings } = this.#data;
     const { scale } = this.#position;
     const left = Math.max(0, this.scrollLeft);
     const width = Math.max(0, this.clientWidth - this.#heading.offsetWidth);
@@ -138,8 +138,8 @@ export class TeveEpg extends HTMLElement {
           label.dataset.key = key;
           label.replaceChildren();
           if (key) {
-            if (date.format(tick - halfHour) !== date.format(tick)) label.append(node('small', '', date.format(tick)));
-            label.append(key);
+            if (date.format(tick - halfHour) !== date.format(tick)) label.append(node('small', 'timeline-tick-date', date.format(tick)));
+            label.append(node('span', 'timeline-tick-time', key));
           }
         }
       }
@@ -151,7 +151,7 @@ export class TeveEpg extends HTMLElement {
         const existing = this.#rows.get(data.channel.id);
         if ((i < first || i >= last) && (!existing || existing.el !== focused)) continue;
         wanted.add(data.channel.id);
-        this.#drawRow(data, i, { start, scale, from, until, now, row, ruler, showGaps }, existing);
+        this.#drawRow(data, i, { start, scale, from, until, now, row, ruler, showGaps, showRatings }, existing);
       }
       for (const [id, record] of this.#rows) if (!wanted.has(id)) { record.el.remove(); this.#rows.delete(id); }
     }
@@ -194,7 +194,7 @@ export class TeveEpg extends HTMLElement {
       const key = programmeKey(programme);
       let slot = slots.get(key);
       const starts = clock.format(programme.start), ends = clock.format(programme.end);
-      const rating = Number.isFinite(programme.rating) ? `IMDb ${score.format(programme.rating)}` : '';
+      const rating = m.showRatings && Number.isFinite(programme.rating) ? `IMDb ${score.format(programme.rating)}` : '';
       if (!slot) {
         slot = node('div', 'programme-slot');
         slot.title = `${starts}–${ends} · ${programme.title}`;

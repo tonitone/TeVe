@@ -10,6 +10,9 @@ const migrations = [
     }
     delete preferences.theme;
   },
+  (preferences) => {
+    if (preferences.frontend === 'bootstrap') preferences.frontend = 'react';
+  },
 ];
 
 export function readPreferences() {

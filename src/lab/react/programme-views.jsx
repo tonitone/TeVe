@@ -17,7 +17,7 @@ const clock = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', hour
 const day = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', weekday: 'short', day: '2-digit', month: '2-digit' });
 const rating = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
-// Same image behaviour as the Bootstrap frontend: try every URL, no referrer, hide when none loads.
+// Try every image URL, no referrer, hide when none loads.
 // The key restarts the search whenever the URL list changes, e.g. when a card shows the next programme.
 export function ProgrammeImage(props) {
   const urls = props.programme?.images ?? [];
@@ -55,7 +55,7 @@ function Schedule({ row, at, onOpen }) {
   );
 }
 
-export function ProgrammeList({ view, rows, at, onOpen, onStep }) {
+export function ProgrammeList({ view, rows, at, onOpen, onStep, showRatings = false }) {
   const tableRegion = useRef(null);
   const step = useRef(onStep);
   step.current = onStep;
@@ -78,7 +78,7 @@ export function ProgrammeList({ view, rows, at, onOpen, onStep }) {
             <CardContent>
               <Typography component="h2" variant="subtitle1"><ChannelLabel channel={row.channel} /></Typography>
               <Schedule row={row} at={at} onOpen={onOpen} />
-              {Number.isFinite(row.program?.rating) && <Typography variant="body2">IMDb {rating.format(row.program.rating)}</Typography>}
+              {showRatings && Number.isFinite(row.program?.rating) && <Typography variant="body2">IMDb {rating.format(row.program.rating)}</Typography>}
             </CardContent>
           </Card>
         ))}
@@ -88,13 +88,13 @@ export function ProgrammeList({ view, rows, at, onOpen, onStep }) {
   return (
     <TableContainer ref={tableRegion} tabIndex={0} role="region" aria-label="Sendungen – mit Pfeiltasten oder Wischen blättern" sx={{ touchAction: 'pan-y' }}>
       <Table size="small" sx={{ '& th, & td': { verticalAlign: 'top', overflowWrap: 'anywhere' } }} aria-label="TV-Programm als Tabelle">
-        <TableHead><TableRow><TableCell>Sender</TableCell><TableCell>Programm</TableCell><TableCell align="right">IMDb</TableCell></TableRow></TableHead>
+        <TableHead><TableRow><TableCell>Sender</TableCell><TableCell>Programm</TableCell>{showRatings && <TableCell align="right">IMDb</TableCell>}</TableRow></TableHead>
         <TableBody>
           {rows.map(row => (
             <TableRow key={row.channel.id}>
               <TableCell component="th" scope="row"><ChannelLabel channel={row.channel} /></TableCell>
               <TableCell><Schedule row={row} at={at} onOpen={onOpen} /></TableCell>
-              <TableCell align="right">{Number.isFinite(row.program?.rating) ? rating.format(row.program.rating) : '–'}</TableCell>
+              {showRatings && <TableCell align="right">{Number.isFinite(row.program?.rating) ? rating.format(row.program.rating) : '–'}</TableCell>}
             </TableRow>
           ))}
         </TableBody>

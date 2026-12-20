@@ -92,3 +92,31 @@ html[data-teve-contrast] .timeline-scroll {
 
 html[data-teve-max-contrast] { --teve-contrast-selected: #000 !important; }
 .teve-settings-grid > fieldset:only-child { grid-column: 1 / -1; }
+
+/* Settings: compact at normal text sizes, single column when text needs room. */
+teve-settings #teve-settings-panel .teve-settings-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5em), 1fr));
+  gap: .5em 1em;
+}
+teve-settings #teve-settings-panel .teve-theme-choice { grid-column: 1 / -1; }
+teve-settings #teve-settings-panel .teve-choice {
+  padding-inline: .35em;
+  border-radius: .375em;
+}
+teve-settings #teve-settings-panel .teve-choice:has(input:checked) {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+teve-settings #teve-settings-panel .teve-choice:has(input[name="flowAccent"])::after {
+  content: '';
+  flex: none;
+  inline-size: .65em;
+  block-size: .65em;
+  margin-inline-start: auto;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: var(--swatch, currentColor);
+}
+teve-settings #teve-settings-panel .teve-choice:has(input[value="orange"]) { --swatch: #ff985e; }
+teve-settings #teve-settings-panel .teve-choice:has(input[value="green"]) { --swatch: #b7f54b; }
+teve-settings #teve-settings-panel .teve-choice:has(input[value="blue"]) { --swatch: #91c2ff; }
+teve-settings #teve-settings-panel .teve-choice:has(input[value="violet"]) { --swatch: #d7afff; }

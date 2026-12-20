@@ -40,11 +40,11 @@ class TeveSettings extends HTMLElement {
           <fieldset><legend>Darstellung</legend>
             ${radio('mode', 'system', 'System')}${radio('mode', 'light', 'Hell')}${radio('mode', 'dark', 'Dunkel')}
           </fieldset>
-          ${frontendVariants.length > 1 ? `<fieldset><legend>Theme</legend>
+          ${variant === 'ux-01' ? `<fieldset><legend>Akzentfarbe</legend>${radio('flowAccent', 'default', 'Default')}${[['orange','Orange'],['green','Neongrün'],['blue','Elektroblau'],['violet','Violett']].map(([value,label]) => radio('flowAccent', value, label)).join('')}</fieldset>` : ''}
+          ${frontendVariants.length > 1 ? `<fieldset class="teve-theme-choice"><legend>Theme</legend>
             ${frontendVariants.map(item => radio('frontend', item.id, item.label)).join('')}
           </fieldset>` : ''}
         </div>
-        ${variant === 'ux-01' ? `<fieldset><legend>Akzentfarbe</legend>${radio('flowAccent', 'default', 'Default')}${[['orange','Orange'],['green','Neongrün'],['blue','Elektroblau'],['violet','Violett']].map(([value,label]) => radio('flowAccent', value, label)).join('')}</fieldset>` : ''}
         <fieldset><legend>Sender</legend>${check('showPayTv', 'Pay-TV anzeigen')}</fieldset>
       </section>
       <button id="imdb-only" type="button" class="teve-header-icon" aria-label="IMDb-Filter" title="Nur mit IMDb" aria-pressed="false">

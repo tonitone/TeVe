@@ -298,7 +298,7 @@ test('Flow keeps the selected time and filter when switching to the desktop time
     });
     await page.getByRole('button', { name: 'Filter: Alle' }).click();
     await page.getByRole('menuitemradio', { name: 'Filme' }).click();
-    assert.match(await page.getByRole('list', { name: 'Passende Sendungen nach Startzeit' }).innerText(), /Abendfilm[\s\S]*Spätfilm/);
+    assert.match(await page.getByRole('list', { name: 'Passende Sendungen nach Sender' }).innerText(), /Abendfilm[\s\S]*Spätfilm/);
     await page.setViewportSize({ width: 1280, height: 880 });
     await page.getByRole('region', { name: 'TV-Zeitleiste' }).waitFor();
     await page.getByRole('button', { name: 'Zeit wählen: 20:15' }).waitFor();
@@ -813,5 +813,40 @@ test('Flow offers Sport and Männersport independently in both programme views',
     assert.equal(await page.getByText('Handball', { exact: true }).count(), 1);
     await page.reload();
     await page.getByRole('button', { name: 'Filter: Männersport', exact: true }).waitFor();
+  } finally { await page.close(); }
+});
+
+
+test('Flow preserves numeric channel order for filtered programmes in list and cards', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const now = Date.parse('2026-12-20T21:05:00+01:00');
+  await page.clock.setFixedTime(now);
+  const film = (title, offset, duration) => ({
+    title, genre: 'Film', rating: 7, start: now + offset * 60_000, end: now + (offset + duration) * 60_000,
+  });
+  await page.route('**/api/guide', route => route.fulfill({ json: {
+    updated: now,
+    channels: [
+      { id: 'zdf', name: 'ZDF', number: 2, entries: [film('ZDF später', 10, 100)] },
+      { id: 'kabel', name: 'Kabel Eins', number: 7, entries: [film('Kabel später', 15, 100)] },
+      { id: 'one', name: 'ONE', number: 58, entries: [film('ONE aktuell', -100, 105), film('ONE danach', 5, 80)] },
+      { id: 'df1', name: 'DF1', number: 74, entries: [film('DF1 aktuell', -100, 110)] },
+      { id: 'sky', name: 'Sky', number: null, payTv: true, entries: [film('Sky aktuell', -30, 60)] },
+    ],
+  } }));
+  try {
+    await page.goto(base);
+    await page.getByRole('button', { name: 'Filter: Alle' }).click();
+    await page.getByRole('menuitemradio', { name: 'Filme', exact: true }).click();
+    const expected = ['ZDF später', 'Kabel später', 'ONE aktuell', 'ONE danach', 'DF1 aktuell'];
+    const titles = page.locator('.ux-list .ux-show strong');
+    await titles.last().waitFor();
+    assert.deepEqual(await titles.allTextContents(), expected);
+    await chooseView(page, 'Karten');
+    await page.locator('.ux-cards').waitFor();
+    assert.deepEqual(await titles.allTextContents(), expected);
+    await page.getByRole('button', { name: 'Filter: Filme', exact: true }).click();
+    await page.getByRole('menuitemcheckbox', { name: 'Nur mit IMDb' }).click();
+    assert.deepEqual(await titles.allTextContents(), expected);
   } finally { await page.close(); }
 });

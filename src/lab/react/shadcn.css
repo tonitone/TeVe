@@ -1,0 +1,112 @@
+/* shadcn/ui New York, neutral palette. Keep preflight disabled for the existing EPG/web components. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "./ux-app.jsx";
+@source "./programme-views.jsx";
+@source "./ui";
+@custom-variant dark (&:where([data-dark], [data-dark] *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+:root {
+  --radius: .625rem;
+  --background: #fafafa;
+  --foreground: #171717;
+  --card: #fff;
+  --card-foreground: #171717;
+  --popover: var(--card);
+  --popover-foreground: var(--card-foreground);
+  --primary: #262626;
+  --primary-foreground: #fff;
+  --secondary: #f0f0f0;
+  --secondary-foreground: #171717;
+  --muted: #f5f5f5;
+  --muted-foreground: #484848;
+  --accent: #ededed;
+  --accent-foreground: #171717;
+  --destructive: #b91c1c;
+  --border: #dedede;
+  --input: #767676;
+  --ring: #525252;
+}
+:root[data-dark] {
+  --background: #171717;
+  --foreground: #fafafa;
+  --card: #222;
+  --card-foreground: #fafafa;
+  --primary: #e5e5e5;
+  --primary-foreground: #171717;
+  --secondary: #303030;
+  --secondary-foreground: #fafafa;
+  --muted: #292929;
+  --muted-foreground: #d4d4d4;
+  --accent: #303030;
+  --accent-foreground: #fafafa;
+  --destructive: #ff9a9a;
+  --border: #444;
+  --input: #9c9c9c;
+  --ring: #d4d4d4;
+}
+:root[data-accent="orange"] { --primary: #882f00; }
+:root[data-accent="green"] { --primary: #285400; }
+:root[data-accent="blue"] { --primary: #17438d; }
+:root[data-accent="violet"] { --primary: #57278b; }
+:root[data-accent="rose"] { --primary: #831843; }
+:root[data-accent="teal"] { --primary: #134e4a; }
+:root[data-dark][data-accent="orange"] { --primary: #ff985e; }
+:root[data-dark][data-accent="green"] { --primary: #b7f54b; }
+:root[data-dark][data-accent="blue"] { --primary: #91c2ff; }
+:root[data-dark][data-accent="violet"] { --primary: #d7afff; }
+:root[data-dark][data-accent="rose"] { --primary: #ffb1d2; }
+:root[data-dark][data-accent="teal"] { --primary: #8be1d6; }
+
+/* TeVe accessibility preferences override semantic tokens, including portals. */
+:root[data-teve-contrast] {
+  --background: var(--teve-contrast-bg);
+  --foreground: var(--teve-contrast-ink);
+  --card: var(--background);
+  --card-foreground: var(--foreground);
+  --secondary: var(--background);
+  --secondary-foreground: var(--foreground);
+  --muted: var(--background);
+  --muted-foreground: var(--foreground);
+  --accent: var(--background);
+  --accent-foreground: var(--foreground);
+  --primary: var(--teve-contrast-selected);
+  --primary-foreground: #fff;
+  --border: var(--foreground);
+  --input: var(--foreground);
+  --ring: var(--foreground);
+}
+@layer base {
+  [data-slot="card"], [data-slot="dropdown-menu-content"], [data-slot="button"], [data-slot="badge"] { border-color: var(--border); }
+  [data-slot="button"], [data-slot="badge"] { font-family: inherit; }
+  [data-slot="button"]:focus-visible, [data-slot^="dropdown-menu-"]:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}

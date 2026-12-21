@@ -158,6 +158,14 @@ test('Flow cards switch programme images and retain the view on reload', async (
     await grid.waitFor();
     const cards = grid.getByRole('listitem');
     assert.equal(await cards.count(), 3);
+    const firstCard = cards.first().locator('[data-slot="card"]');
+    assert.equal(await firstCard.count(), 1);
+    assert.equal(await firstCard.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 255, 255)');
+    const firstLive = firstCard.locator('.ux-show[aria-current="time"]');
+    assert.equal(await firstLive.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
+    assert.equal(await firstCard.getByRole('progressbar').getAttribute('aria-valuenow'), String(100 * 3600_000 / 5400_000));
+    assert.equal(await firstCard.locator('[data-slot="badge"]').textContent(), '1');
+    assert.equal(await firstLive.getAttribute('data-slot'), 'button');
     const [a,b,c] = await Promise.all([0,1,2].map(i => cards.nth(i).boundingBox()));
     assert.equal(a.y, b.y); assert.ok(a.x < b.x && c.y > a.y);
     await page.setViewportSize({ width: 390, height: 844 });
@@ -358,6 +366,8 @@ test('Flow rejects a Berlin time skipped by the spring clock change', async () =
       updated: now,
       channels: [{
         id: 'test', name: 'Testsender', number: 1, entries: [
+          // The valid replacement time must be inside available EPG bounds.
+          { title: 'Frühprogramm', start: slotOnDay('03:00', now), end: slotOnDay('04:00', now) },
           { title: 'Abendfilm', genre: 'Film', start: slotOnDay('20:00', now), end: slotOnDay('21:00', now) },
         ],
       }],

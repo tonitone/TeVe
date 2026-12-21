@@ -1,5 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import * as Dropdown from '@radix-ui/react-dropdown-menu';
+import {
+  DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuGroup,
+  DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuCheckboxItem,
+} from './ui/dropdown-menu';
+import { Card } from './ui/card';
+import { Button } from './ui/button';
+import { Progress } from './ui/progress';
 import { TimeWheel } from './time-wheel.jsx';
 import { useColorScheme } from '@mui/material/styles';
 import { canStep, stepRows, installProgrammeSwipe } from '../../web/programme-step.js';
@@ -22,15 +28,19 @@ const timeRange = programme => `${clock.format(programme.start)}–${clock.forma
 
 function ShowButton({ channel, programme, onOpen, next = false, channelLabel = false, reference = programme.start, live = false, showRatings = false, card = false }) {
   return (
-    <button className={next ? 'ux-next' : 'ux-show'} type="button" aria-current={live ? "time" : undefined} onClick={() => onOpen({ channel, programme })}>
+    <Button variant="ghost" className={next ? 'ux-next transition-none' : 'ux-show transition-none'} type="button" aria-current={live ? "time" : undefined} onClick={() => onOpen({ channel, programme })}>
       {card && <ProgrammeImage programme={programme} />}
       <span className="ux-show-time">{next && 'Danach '}{calendarDay.format(reference) !== calendarDay.format(programme.start) && shortDate.format(programme.start) + ' · '}{next ? clock.format(programme.start) : timeRange(programme)}</span>
       <strong>{programme.title}</strong>
-      {channelLabel && <span className="ux-show-time"><ChannelLabel channel={channel} /></span>}
+      {channelLabel && <span className="ux-show-time"><ChannelLabel channel={channel} badge={card} /></span>}
       {showRatings && Number.isFinite(programme.rating) && <span className="ux-show-time">IMDb {score.format(programme.rating)}</span>}
       <span className="ux-chevron" aria-hidden="true">›</span>
-    </button>
+    </Button>
   );
+}
+
+function ProgrammeCard({ cards, children }) {
+  return cards ? <Card className="gap-2 p-2 min-w-0">{children}</Card> : children;
 }
 
 function ChannelList({ rows, at, now, live, onOpen, showRatings, cards }) {
@@ -41,12 +51,14 @@ function ChannelList({ rows, at, now, live, onOpen, showRatings, cards }) {
         const elapsed = program && 100 * (now - program.start) / (program.end - program.start);
         return (
           <li className="ux-channel" key={channel.id}>
-            <h2><ChannelLabel channel={channel} /></h2>
+            <ProgrammeCard cards={cards}>
+            <h2><ChannelLabel channel={channel} badge={cards} /></h2>
             {program
               ? <ShowButton card={cards} showRatings={showRatings} channel={channel} programme={program} reference={at} onOpen={onOpen} live={program.start <= now && now < program.end} />
               : <p className="ux-show-time">Zu dieser Zeit ist keine Sendung eingetragen.</p>}
-            {live && program && <progress aria-label={`Fortschritt von ${program.title}`} value={elapsed} max={100} />}
+            {live && program && <Progress className="h-1" aria-label={`Fortschritt von ${program.title}`} value={Math.max(0, Math.min(100, elapsed))} max={100} />}
             {next && <ShowButton showRatings={showRatings} channel={channel} programme={next} reference={program?.start ?? at} onOpen={onOpen} next />}
+            </ProgrammeCard>
           </li>
         );
       })}
@@ -59,7 +71,7 @@ function ShowList({ shows, onOpen, now, showRatings, cards }) {
     <ol className={cards ? "ux-list ux-cards" : "ux-list"} aria-label={cards ? "TV-Programm als Karten" : "Passende Sendungen nach Sender"}>
       {shows.map(({ channel, programme }) => (
         <li className="ux-channel" key={`${channel.id}-${programme.start}-${programme.title}`}>
-          <ShowButton card={cards} showRatings={showRatings} channel={channel} programme={programme} onOpen={onOpen} channelLabel live={programme.start <= now && now < programme.end} />
+          <ProgrammeCard cards={cards}><ShowButton card={cards} showRatings={showRatings} channel={channel} programme={programme} onOpen={onOpen} channelLabel live={programme.start <= now && now < programme.end} /></ProgrammeCard>
         </li>
       ))}
     </ol>
@@ -78,7 +90,7 @@ function Details({ selection, onClose, showRatings }) {
         <>
           <form method="dialog" className="ux-dialog-head">
             <h2 id="ux-details-title">{selection.programme.title}</h2>
-            <button autoFocus>Schließen</button>
+            <Button variant="outline" autoFocus>Schließen</Button>
           </form>
           <p>{selection.channel.name} · {shortDate.format(selection.programme.start)} · {timeRange(selection.programme)}</p>
           {showRatings && Number.isFinite(selection.programme.rating) && <p>IMDb {score.format(selection.programme.rating)}</p>}
@@ -213,30 +225,30 @@ export function UxApp({ Timeline }) {
         <div className="ux-toolbar">
           <a className="teve-home-link ux-brand-name" href="/lab/react/?theme=ux-01" aria-label="TeVe Startseite"><img src="/teve.svg" alt="" width="28" height="28" />TeVe</a>
           <div className="ux-nav-actions">
-            <button type="button" className="ux-refresh" aria-label="Aktualisieren" title="Aktualisieren" disabled={loading} onClick={refresh}><svg width="22" height="22" aria-hidden="true"><use href="/icons.svg#arrow-clockwise" /></svg></button>
-            <Dropdown.Root modal={false}>
-              <Dropdown.Trigger className="ux-filter-trigger" aria-label={filterLabel} title={filterLabel} data-active={settings.filter !== 'all' || settings.imdbOnly}>
+            <Button variant="ghost" size="icon" type="button" className="ux-refresh" aria-label="Aktualisieren" title="Aktualisieren" disabled={loading} onClick={refresh}><svg width="22" height="22" aria-hidden="true"><use href="/icons.svg#arrow-clockwise" /></svg></Button>
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="ux-filter-trigger" aria-label={filterLabel} title={filterLabel} data-active={settings.filter !== 'all' || settings.imdbOnly}>
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
-              </Dropdown.Trigger>
-              <Dropdown.Portal><Dropdown.Content className="teve-filter-menu ux-filter-menu" align="end" sideOffset={5} collisionPadding={8}>
-                <Dropdown.Group>
-                  <Dropdown.Label className="filter-label">Sendungskategorie</Dropdown.Label>
-                  <Dropdown.RadioGroup aria-label="Sendungskategorie" value={settings.filter} onValueChange={value => changeSetting('filter', value)}>
-                    {programmeFilters.map(filter => <Dropdown.RadioItem className="filter-item" key={filter} value={filter}><Dropdown.ItemIndicator className="filter-mark" aria-hidden="true">✓</Dropdown.ItemIndicator>{filters[filter]}</Dropdown.RadioItem>)}
-                  </Dropdown.RadioGroup>
-                </Dropdown.Group>
-                <Dropdown.Group>
-                  <Dropdown.Label className="filter-label">IMDb</Dropdown.Label>
-                  <Dropdown.CheckboxItem className="filter-item ux-imdb-filter" checked={settings.imdbOnly} onCheckedChange={value => changeSetting('imdbOnly', value)}>
-                    <svg className="filter-mark" width="18" height="18" aria-hidden="true"><use href={settings.imdbOnly ? '/icons.svg#star-fill' : '/icons.svg#star'} /></svg>
+              </Button></DropdownMenuTrigger>
+              <DropdownMenuContent className="ux-filter-menu z-[1500]" align="end" sideOffset={5} collisionPadding={8}>
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel className="filter-label">Sendungskategorie</DropdownMenuLabel>
+                  <DropdownMenuRadioGroup aria-label="Sendungskategorie" value={settings.filter} onValueChange={value => changeSetting('filter', value)}>
+                    {programmeFilters.map(filter => <DropdownMenuRadioItem className="filter-item" key={filter} value={filter}>{filters[filter]}</DropdownMenuRadioItem>)}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuGroup>
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel className="filter-label">IMDb</DropdownMenuLabel>
+                  <DropdownMenuCheckboxItem className="filter-item ux-imdb-filter" checked={settings.imdbOnly} onCheckedChange={value => changeSetting('imdbOnly', value)}>
+                    <svg className="size-4 shrink-0" aria-hidden="true"><use href={settings.imdbOnly ? '/icons.svg#star-fill' : '/icons.svg#star'} /></svg>
                     Nur mit IMDb
-                  </Dropdown.CheckboxItem>
-                </Dropdown.Group>
-              </Dropdown.Content></Dropdown.Portal>
-            </Dropdown.Root>
-            <button type="button" className="ux-time-trigger" aria-label={`Zeit wählen: ${time}`} aria-haspopup="dialog" title="Zeit wählen" onClick={() => { setTimeError(''); setDraftTime(time); setDraftDay(day); setDraftInstant(target.live ? null : anchor.time); timePicker.current.showModal(); }}>
+                  </DropdownMenuCheckboxItem>
+                </DropdownMenuGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Button variant="secondary" type="button" className="ux-time-trigger" aria-label={`Zeit wählen: ${time}`} aria-haspopup="dialog" title="Zeit wählen" onClick={() => { setTimeError(''); setDraftTime(time); setDraftDay(day); setDraftInstant(target.live ? null : anchor.time); timePicker.current.showModal(); }}>
               <span>{time}</span>
-            </button>
+            </Button>
             <teve-settings frontend="ux-01" />
           </div>
         </div>
@@ -282,8 +294,8 @@ export function UxApp({ Timeline }) {
           <input id="ux-time" type="time" value={draftTime} onChange={event => { setDraftTime(event.target.value); setDraftInstant(null); setTimeError(''); }} required />
           {timeError && <p role="alert">{timeError}</p>}
           <div className="ux-dialog-actions">
-            <button type="button" onClick={() => timePicker.current.close()}>Abbrechen</button>
-            <button>Übernehmen</button>
+            <Button variant="outline" type="button" onClick={() => timePicker.current.close()}>Abbrechen</Button>
+            <Button>Übernehmen</Button>
           </div>
         </form>
       </dialog>

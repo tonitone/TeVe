@@ -1,10 +1,12 @@
 .ux-page {
-  --ux-paper: var(--mui-palette-background-paper, #fff);
-  --ux-background: var(--mui-palette-background-default, #fff);
-  --ux-ink: var(--mui-palette-text-primary, #111827);
-  --ux-muted: var(--mui-palette-text-secondary, #4b5563);
-  --ux-line: var(--mui-palette-divider, #d0d5dd);
-  --ux-active: #092d58;
+  --ux-paper: var(--card);
+  --ux-background: var(--background);
+  --ux-ink: var(--foreground);
+  --ux-muted: var(--muted-foreground);
+  --ux-line: var(--border);
+  --ux-cell: var(--secondary);
+  --ux-active: var(--primary);
+  --ux-active-ink: var(--primary-foreground);
   display: flow-root;
   min-width: 0;
   background: var(--ux-background);
@@ -12,10 +14,10 @@
   font-family: system-ui, sans-serif;
 }
 
-[data-dark] .ux-page { --ux-active: #153d69; }
 
-.ux-page button, .ux-page input { font: inherit; }
-.ux-page button {
+.ux-page button:where(:not([data-slot="button"])), .ux-page input { font: inherit; }
+.ux-page [data-slot="button"] { min-height: 44px; min-width: 44px; }
+.ux-page button:where(:not([data-slot="button"])) {
   min-height: 44px;
   min-width: 44px;
   padding: .3em .65em;
@@ -25,7 +27,7 @@
   color: var(--ux-ink);
   cursor: pointer;
 }
-.ux-page button:disabled { opacity: .6; cursor: default; }
+.ux-page button:where(:not([data-slot="button"])):disabled { opacity: .6; cursor: default; }
 .ux-page button[aria-pressed="true"] { background: var(--ux-active); color: #fff; border-color: var(--ux-active); }
 .ux-page :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 
@@ -64,6 +66,9 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: .05rem .5rem;
+  white-space: normal;
+  height: auto;
+  font-size: 1rem;
   padding: .25rem 0;
   border: 0;
   border-radius: .15rem;
@@ -76,7 +81,7 @@
 .ux-show-time { color: var(--ux-muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
 .ux-show strong, .ux-next strong { font-weight: 400; }
 .ux-next strong { font-size: .875rem; }
-.ux-channel progress { display: block; width: 100%; height: .3rem; margin: .3rem 0; accent-color: var(--ux-active); }
+.ux-channel [data-slot="progress"] { display: block; width: 100%; height: .3rem; margin: .3rem 0; accent-color: var(--ux-active); }
 
 .ux-dialog {
   width: min(28rem, calc(100% - 1rem));
@@ -173,25 +178,6 @@ html[data-teve-contrast] .ux-page .timeline-scroll { --now-color: var(--teve-con
 }
 
 /* Flow: low-density decoration, high-density programme information. */
-.ux-page {
-  --ux-paper: #fff;
-  --ux-background: #fff;
-  --ux-ink: #171717;
-  --ux-muted: #484848;
-  --ux-line: #b7b7b7;
-  --ux-cell: #ededed;
-  --ux-active: var(--accent);
-  --ux-active-ink: var(--accent-ink);
-}
-[data-dark] .ux-page {
-  --ux-paper: #171717;
-  --ux-background: #171717;
-  --ux-ink: #fafafa;
-  --ux-muted: #d4d4d4;
-  --ux-line: #666;
-  --ux-cell: #292929;
-  --ux-active: var(--accent);
-}
 .ux-header { border: 0; }
 .ux-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .125rem .375rem; padding-block: .25rem; }
 .ux-nav-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0; margin-inline-start: auto; }
@@ -207,7 +193,7 @@ html[data-teve-contrast] .ux-page .timeline-scroll { --now-color: var(--teve-con
 .ux-page .ux-channel :is(.ux-show, .ux-next) { background: var(--ux-cell); padding: .375rem .75rem; border-radius: .875rem; min-height: 44px; margin-block-end: .25rem; }
 .ux-page .ux-channel .ux-show[aria-current="time"] { background: var(--ux-active); color: var(--ux-active-ink); }
 .ux-page .ux-show[aria-current="time"] .ux-show-time { color: inherit; }
-.ux-page .ux-channel progress { height: .2rem; margin: .125rem .25rem .25rem; width: calc(100% - .5rem); }
+.ux-page .ux-channel [data-slot="progress"] { height: .2rem; margin: .125rem .25rem .25rem; width: calc(100% - .5rem); }
 .ux-page .ux-dialog { border-radius: 1rem; }
 .ux-page .ux-dialog .time-wheel { margin: .75rem 0; flex-wrap: wrap; }
 .ux-page .ux-dialog .wheel-dial { flex: 1; min-width: 6rem; }
@@ -271,9 +257,9 @@ html[data-teve-contrast] .ux-page :is(.ux-show, .ux-next, .ux-time-trigger):focu
 .ux-view-switch { display: flex; align-items: center; gap: .25rem; margin-block-end: .25rem; flex: none; }
 .ux-view-switch button { min-width: 5rem; border-radius: .75rem; font-size: .875rem; }
 .ux-page .ux-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: .75rem; max-width: none; width: 100%; }
-.ux-page .ux-cards .ux-channel { min-width: 0; padding: .5rem; border: 1px solid var(--ux-line); border-radius: 1rem; align-self: stretch; }
+.ux-page .ux-cards .ux-channel { min-width: 0; padding: 0; border: 0; align-self: stretch; }
 .ux-cards .programme-image { grid-column: 1 / -1; margin-block-end: .25rem; }
-.ux-cards .ux-show strong { font-weight: 650; }
+.ux-cards .ux-show strong { font-weight: 550; }
 @media (orientation: portrait) and (min-width: 48rem) and (max-width: 75rem) {
   .ux-page .ux-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -309,7 +295,35 @@ html[data-teve-contrast] .ux-page .ux-show[aria-current="time"] .programme-chann
 /* Compact portrait cards. Rem-based minimum keeps text zoom readable. */
 @media (orientation: portrait) and (max-width: 47.99rem) {
   .ux-page .ux-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: .375rem; }
-  .ux-page .ux-cards .ux-channel { padding: .25rem; overflow-wrap: anywhere; }
-  .ux-page .ux-cards .ux-channel :is(.ux-show, .ux-next) { grid-template-columns: minmax(0, 1fr); padding: .375rem; }
+  .ux-page .ux-cards .ux-channel { overflow-wrap: anywhere; }
+  .ux-page .ux-cards .ux-channel :is(.ux-show, .ux-next) { grid-template-columns: minmax(0, 1fr); }
   .ux-page .ux-cards .ux-chevron { display: none; }
 }
+
+/* Responsive programme composition, not a second visual theme. */
+.ux-cards [data-slot="card"] { height: 100%; }
+.ux-cards .ux-channel h2 { margin: 0; font-weight: 600; }
+.ux-page .ux-cards .ux-channel :is(.ux-show, .ux-next) {
+  grid-template-columns: minmax(0, 1fr);
+  padding: .25rem;
+  margin: 0;
+  background: transparent;
+  color: var(--card-foreground);
+  border-radius: var(--radius);
+  white-space: normal;
+  height: auto;
+  align-content: start;
+}
+.ux-page .ux-cards .ux-channel .ux-show { flex: 1; }
+.ux-page .ux-cards .ux-channel .ux-show[aria-current="time"] { color: var(--card-foreground); }
+.ux-page .ux-cards .ux-show[aria-current="time"] .ux-show-time { color: var(--muted-foreground); }
+.ux-page .ux-cards .ux-channel :is(.ux-show, .ux-next):hover { background: var(--accent); }
+.ux-page .ux-cards .ux-channel .ux-next { border-top: 1px solid var(--border); border-radius: 0; min-height: 3.75rem; }
+.ux-cards .ux-chevron { display: none; }
+.ux-cards .programme-image { border-radius: var(--radius); }
+.ux-page .ux-cards [data-slot="progress"] { height: .25rem; width: 100%; margin: 0; }
+.ux-page .ux-cards .programme-channel-label [data-slot="badge"] { font-size: .75rem; }
+.ux-page .ux-cards .ux-show strong { line-height: 1.35; }
+.ux-page .ux-cards .ux-next strong { line-height: 1.35; }
+html[data-teve-contrast] .ux-cards [data-slot="progress"] { outline: 1px solid var(--foreground); }
+html[data-teve-contrast] .ux-cards [data-slot="badge"] { outline: 1px solid var(--foreground); }

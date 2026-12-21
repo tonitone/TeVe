@@ -2,6 +2,8 @@ import { copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 
 const web = new URL('../src/web/', import.meta.url);
 const dist = new URL('../dist/', import.meta.url);
@@ -38,6 +40,13 @@ for (const [frontend, route] of [['react', '/lab/react/']]) {
     entryNames: '[name]-[hash]',
   });
   let page = await readFile(new URL('index.html', directory), 'utf8');
+  const tw = execFileSync(process.execPath, [
+    fileURLToPath(new URL('../node_modules/@tailwindcss/cli/dist/index.mjs', import.meta.url)),
+    '-i', fileURLToPath(new URL('shadcn.css', directory)), '--minify',
+  ], { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 });
+  const twName = route + 'shadcn-' + createHash('sha256').update(tw).digest('hex').slice(0, 12) + '.css';
+  assets[twName] = [mimeTypes['.css'], tw];
+  page = page.replace(route + 'shadcn.css', twName);
   for (const file of outputFiles) {
     const name = route + file.path.split('/').pop();
     const extension = extname(name);

@@ -56,7 +56,7 @@ function ChannelList({ rows, at, now, live, onOpen, showRatings, cards }) {
 
 function ShowList({ shows, onOpen, now, showRatings, cards }) {
   return (
-    <ol className={cards ? "ux-list ux-cards" : "ux-list"} aria-label={cards ? "TV-Programm als Karten" : "Passende Sendungen nach Startzeit"}>
+    <ol className={cards ? "ux-list ux-cards" : "ux-list"} aria-label={cards ? "TV-Programm als Karten" : "Passende Sendungen nach Sender"}>
       {shows.map(({ channel, programme }) => (
         <li className="ux-channel" key={`${channel.id}-${programme.start}-${programme.title}`}>
           <ShowButton card={cards} showRatings={showRatings} channel={channel} programme={programme} onOpen={onOpen} channelLabel live={programme.start <= now && now < programme.end} />
@@ -138,10 +138,11 @@ export function UxApp({ Timeline }) {
     ...row,
     program: row.entries.findLast(entry => entry.start <= at && at < entry.end),
   })).filter(row => row.program || row.entries.some(entry => entry.start >= at && entry.start < dayEnd)), [rows, at, dayEnd, step.offset]);
+  // The guide already orders channels by number and each schedule by start time.
   const shows = useMemo(() => settings.filter === 'all' || timeline ? [] : rows.flatMap(({ channel, entries }) =>
     entries.filter(programme => programme.end > at && programme.start < dayEnd)
       .map(programme => ({ channel, programme }))
-  ).sort((a, b) => a.programme.start - b.programme.start), [settings.filter, timeline, rows, at, dayEnd]);
+  ), [settings.filter, timeline, rows, at, dayEnd]);
 
   useEffect(() => {
     const tick = setInterval(() => setNow(Date.now()), 15_000);

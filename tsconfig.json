@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@/*": [
+        "src/lab/react/*"
+      ]
+    },
+    "jsx": "react-jsx",
+    "allowJs": true
+  },
+  "include": [
+    "src/lab/react/**/*"
+  ]
+}

@@ -17,3 +17,16 @@ test('legacy sport selection migrates once to Männersport, and new Sport persis
     assert.equal(readPreferences().filter, 'sport');
   } finally { delete globalThis.localStorage; }
 });
+
+test('legacy Flow view settings retain their meaning after migration', () => {
+  let saved = JSON.stringify({ version: 4, flowView: 'current' });
+  globalThis.localStorage = { getItem: () => saved, setItem: (_, value) => saved = value };
+  try {
+    assert.equal(readPreferences().flowView, 'auto');
+    saved = JSON.stringify({ version: 4, flowView: 'cards' });
+    assert.equal(readPreferences().flowView, 'cards');
+    assert.equal(readPreferences().flowCompactView, 'cards');
+    savePreferences({ flowView: 'timeline' });
+    assert.equal(readPreferences().flowView, 'timeline');
+  } finally { delete globalThis.localStorage; }
+});

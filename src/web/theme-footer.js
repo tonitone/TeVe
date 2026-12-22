@@ -41,10 +41,7 @@ class TeveSettings extends HTMLElement {
         </fieldset>
         ${variant === 'ux-01' ? `<fieldset class="teve-accent-options"><legend>Akzentfarbe</legend>
           <div class="teve-choice-grid">${[['default','Default'],['orange','Orange'],['green','Neongrün'],['blue','Elektroblau'],['violet','Violett'],['rose','Rosa'],['teal','Türkis']].map(([value,label]) => radio('flowAccent', value, label)).join('')}</div>
-        </fieldset>
-        <fieldset class="teve-view-options"><legend>Ansicht</legend><div class="teve-choice-grid">
-          ${[['current','Liste'],['cards','Karten']].map(([value,label]) => `<label class="teve-choice teve-view-card"><input type="radio" name="flowView" value="${value}"><span class="teve-layout-preview ${value}" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>${label}</span></label>`).join('')}
-        </div></fieldset>` : ''}
+        </fieldset>` : ''}
         ${frontendVariants.length > 1 ? `<fieldset class="teve-theme-choice"><legend>Theme</legend>
           ${frontendVariants.map(item => radio('frontend', item.id, item.label)).join('')}
         </fieldset>` : ''}
@@ -66,7 +63,7 @@ class TeveSettings extends HTMLElement {
       }
     }
     function syncSettings() {
-      const current = { mode: 'light', accent: 'orange', flowAccent: 'default', flowView: 'current', ...readPreferences(), frontend: variant };
+      const current = { mode: 'light', accent: 'orange', flowAccent: 'default', ...readPreferences(), frontend: variant };
       for (const input of settingsPanel.querySelectorAll('input, select')) {
         if (input.type === 'radio') input.checked = current[input.name] === input.value;
         else if (input.type === 'checkbox') input.checked = current[input.name] === true;

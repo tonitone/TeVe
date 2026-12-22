@@ -51,6 +51,7 @@ html[data-teve-large-targets] :is(.wheel-dial, .filter-item) { min-height: 52px;
   max-height: var(--radix-dropdown-menu-content-available-height);
   overflow: auto;
 }
+.ux-view-menu { display: block; width: min(13rem, calc(100vw - 16px), var(--radix-dropdown-menu-content-available-width, 100vw)); }
 .ux-filter-menu > [role="group"] { min-width: 0; overflow-wrap: anywhere; }
 .ux-filter-menu .filter-item { box-sizing: border-box; }
 .ux-filter-menu .ux-imdb-filter[data-state="checked"]:not([data-highlighted]) {

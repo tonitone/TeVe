@@ -1,0 +1,25 @@
+{
+  "name": "TeVe",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": ".."
+  },
+  "remoteUser": "node",
+  "forwardPorts": [
+    3000
+  ],
+  "portsAttributes": {
+    "3000": {
+      "label": "TeVe",
+      "onAutoForward": "notify"
+    }
+  },
+  "postCreateCommand": "npm ci && npx playwright install chromium",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "dbaeumer.vscode-eslint"
+      ]
+    }
+  }
+}

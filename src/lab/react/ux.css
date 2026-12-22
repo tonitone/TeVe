@@ -183,6 +183,8 @@ html[data-teve-contrast] .ux-page .timeline-scroll { --now-color: var(--teve-con
 .ux-nav-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0; margin-inline-start: auto; }
 .ux-page .ux-nav-actions > button { border: 0; border-radius: 999px; background: transparent; padding: 0 .4rem; display: grid; place-items: center; }
 .ux-page .ux-nav-actions .ux-time-trigger { font-variant-numeric: tabular-nums; background: var(--ux-cell); padding: 0 .55rem; }
+.ux-page .ux-nav-actions .ux-view-trigger { min-width: 44px; min-height: 44px; }
+.ux-page .ux-nav-actions .ux-view-trigger svg { width: 22px; height: 22px; }
 .ux-page .ux-nav-actions .ux-filter-trigger[data-active="true"] { color: var(--ux-active-ink); background: var(--ux-active); }
 .ux-page .ux-nav-actions teve-settings { gap: 0; }
 .ux-page .ux-nav-actions teve-settings .teve-header-icon { border-radius: 999px; }
@@ -254,10 +256,8 @@ html[data-teve-large-targets] .ux-page .timeline-scroll { --timeline-row-height:
 html[data-teve-contrast] .ux-page :is(.ux-show, .ux-next, .ux-time-trigger):focus-visible { outline: 3px solid currentColor; outline-offset: -3px; }
 
 /* Flow layout switch and responsive programme cards. */
-.ux-view-switch { display: flex; align-items: center; gap: .25rem; margin-block-end: .25rem; flex: none; }
-.ux-view-switch button { min-width: 5rem; border-radius: .75rem; font-size: .875rem; }
-.ux-page .ux-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: .75rem; max-width: none; width: 100%; }
-.ux-page .ux-cards .ux-channel { min-width: 0; padding: 0; border: 0; align-self: stretch; }
+.ux-page .ux-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(9.5rem, calc((100% - 2.5rem) / 6))), 1fr)); gap: .5rem; max-width: none; width: 100%; }
+.ux-page .ux-cards .ux-channel { min-width: 0; padding: 0; border: 0; align-self: stretch; overflow-wrap: anywhere; }
 .ux-cards .programme-image { grid-column: 1 / -1; margin-block-end: .25rem; }
 .ux-cards .ux-show strong { font-weight: 550; }
 @media (orientation: portrait) and (min-width: 48rem) and (max-width: 75rem) {

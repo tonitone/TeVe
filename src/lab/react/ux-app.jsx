@@ -24,6 +24,16 @@ const shortDate = new Intl.DateTimeFormat('de-DE', { ...berlin, weekday: 'short'
 const calendarDay = new Intl.DateTimeFormat('de-DE', { ...berlin, dateStyle: 'short' });
 const score = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const filters = { all: 'Alle', movies: 'Filme', series: 'Serien', sport: 'Sport', mensSport: 'Männersport' };
+const views = { auto: 'Automatisch', list: 'Liste', cards: 'Karten', timeline: 'Zeitleiste' };
+const viewPaths = {
+  auto: 'M8 3h8v18H8zM10 17h4',
+  list: 'M4 5h16M4 12h16M4 19h16',
+  cards: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  timeline: 'M3 4v16M7 5h8M11 12h10M7 19h6',
+};
+function ViewIcon({ view }) {
+  return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={viewPaths[view]} /></svg>;
+}
 const timeRange = programme => `${clock.format(programme.start)}–${clock.format(programme.end)}`;
 
 function ShowButton({ channel, programme, onOpen, next = false, channelLabel = false, reference = programme.start, live = false, showRatings = false, card = false }) {
@@ -104,11 +114,23 @@ function Details({ selection, onClose, showRatings }) {
 
 export function UxApp({ Timeline }) {
   const { guide, error, loading, refresh } = useGuide();
-  const wide = useMediaQuery('(min-width: 54rem), (orientation: landscape) and (min-width: 600px)');
+  const wide = useMediaQuery('(min-width: 40rem)');
   const { setMode } = useColorScheme();
-  const [view, setView] = useState(() => readPreferences().flowView === 'cards' ? 'cards' : 'current');
-  const cards = view === 'cards';
-  const timeline = wide && !cards;
+  const [view, setView] = useState(() => {
+    const saved = readPreferences().flowView;
+    return Object.hasOwn(views, saved) ? saved : 'auto';
+  });
+  const [compactView, setCompactView] = useState(() => readPreferences().flowCompactView === 'cards' ? 'cards' : 'list');
+  const activeView = view === 'auto' ? (wide ? 'timeline' : compactView) : view;
+  const cards = activeView === 'cards';
+  const timeline = activeView === 'timeline';
+  function changeView(next) {
+    setView(next);
+    if (next === 'list' || next === 'cards') {
+      setCompactView(next);
+      savePreferences({ flowView: next, flowCompactView: next });
+    } else savePreferences({ flowView: next });
+  }
   const [now, setNow] = useState(Date.now);
   const [selection, setSelection] = useState(null);
   const [settings, setSettings] = useState(() => {
@@ -172,7 +194,6 @@ export function UxApp({ Timeline }) {
       const { name, value } = event.detail;
       if (name === 'mode') setMode(value);
       else if (name === 'flowAccent') setAccent(value);
-      else if (name === 'flowView') setView(value === 'cards' ? 'cards' : 'current');
       else if (name === 'showPayTv' || name === 'imdbOnly') changeSetting(name, value);
     };
     document.addEventListener('teve-setting', listener);
@@ -226,6 +247,17 @@ export function UxApp({ Timeline }) {
           <a className="teve-home-link ux-brand-name" href="/lab/react/?theme=ux-01" aria-label="TeVe Startseite"><img src="/teve.svg" alt="" width="28" height="28" />TeVe</a>
           <div className="ux-nav-actions">
             <Button variant="ghost" size="icon" type="button" className="ux-refresh" aria-label="Aktualisieren" title="Aktualisieren" disabled={loading} onClick={refresh}><svg width="22" height="22" aria-hidden="true"><use href="/icons.svg#arrow-clockwise" /></svg></Button>
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="ux-view-trigger" aria-label={`Ansicht: ${views[view]}${view === 'auto' ? ' (' + views[activeView] + ')' : ''}`} title={`Ansicht: ${views[view]}`}>
+                <ViewIcon view={activeView} />
+              </Button></DropdownMenuTrigger>
+              <DropdownMenuContent className="ux-filter-menu ux-view-menu z-[1500]" align="end" sideOffset={5} collisionPadding={8}>
+                <DropdownMenuLabel className="filter-label">Ansicht</DropdownMenuLabel>
+                <DropdownMenuRadioGroup aria-label="Ansicht" value={view} onValueChange={changeView}>
+                  {Object.entries(views).map(([key, label]) => <DropdownMenuRadioItem key={key} value={key} className="filter-item"><ViewIcon view={key} />{label}</DropdownMenuRadioItem>)}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="ux-filter-trigger" aria-label={filterLabel} title={filterLabel} data-active={settings.filter !== 'all' || settings.imdbOnly}>
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>

@@ -62,9 +62,8 @@ after(async () => {
 });
 
 async function chooseView(page, label) {
-  await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
-  await page.getByRole('region', { name: 'Einstellungen', exact: true }).getByRole('radio', { name: label, exact: true }).check();
-  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: /^Ansicht:/ }).click();
+  await page.getByRole('menuitemradio', { name: label, exact: true }).click();
 }
 
 const settle = page => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -183,10 +182,12 @@ test('Flow cards switch programme images and retain the view on reload', async (
     await page.waitForFunction(() => document.querySelector('.ux-cards img')?.src.endsWith('second.png') && document.querySelector('.ux-cards img').naturalWidth > 0);
     await page.reload();
     await grid.waitFor();
-    await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
-    assert.ok(await page.getByRole('radio', { name: 'Karten', exact: true }).isChecked());
+    await page.getByRole('button', { name: 'Ansicht: Karten', exact: true }).click();
+    assert.equal(await page.getByRole('menuitemradio', { name: 'Karten', exact: true }).getAttribute('aria-checked'), 'true');
     await page.keyboard.press('Escape');
     await chooseView(page, 'Liste');
+    await page.getByRole('list', { name: 'Programm nach Sender' }).waitFor();
+    await chooseView(page, 'Automatisch');
     await page.getByRole('region', { name: 'TV-Zeitleiste' }).waitFor();
   } finally { await page.close(); }
 });
@@ -209,15 +210,18 @@ test('Flow is the only theme and the theme selector is disabled', async () => {
       await page.waitForFunction(() => document.documentElement.hasAttribute('data-light'));
       await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
       assert.equal(await page.locator('[name=frontend]').count(), 0);
-      assert.ok(await page.getByRole('radio', { name: 'Liste', exact: true }).isChecked());
-      await page.getByRole('radio', { name: 'Karten', exact: true }).waitFor();
+      assert.equal(await page.locator('[name=flowView]').count(), 0);
+      await page.keyboard.press('Escape');
+      await page.getByRole('button', { name: 'Ansicht: Automatisch (Liste)', exact: true }).click();
+      assert.equal(await page.getByRole('menuitemradio', { name: 'Automatisch' }).getAttribute('aria-checked'), 'true');
+      await page.getByRole('menuitemradio', { name: 'Karten' }).waitFor();
       await page.keyboard.press('Escape');
       assert.equal(await page.locator('.ux-view-switch').count(), 0);
     }
   } finally { await page.close(); }
 });
 
-test('Flow Visual orders appearance, accents, view and Pay-TV and reflows at large text sizes', async () => {
+test('Flow Visual orders appearance, accents and Pay-TV and reflows at large text sizes', async () => {
   const page = await openLab({ mode: 'dark', flowAccent: 'default' });
   try {
     const trigger = page.getByRole('button', { name: 'Einstellungen', exact: true });
@@ -227,11 +231,10 @@ test('Flow Visual orders appearance, accents, view and Pay-TV and reflows at lar
     const sender = panel.locator('fieldset').filter({ has: page.getByText('Sender', { exact: true }) });
     await trigger.click();
     const [a, b, c, p] = await Promise.all([mode.boundingBox(), accent.boundingBox(), sender.boundingBox(), panel.boundingBox()]);
-    const view = await panel.getByRole('group', { name: 'Ansicht' }).boundingBox();
-    assert.ok(a.y < b.y && b.y < view.y && view.y < c.y, 'appearance, accent, view, Pay-TV in order');
+    assert.equal(await panel.getByRole('group', { name: 'Ansicht' }).count(), 0);
+    assert.ok(a.y < b.y && b.y < c.y, 'appearance, accent, Pay-TV in order');
     assert.ok(p.x >= 0 && p.x + p.width <= 390 && p.height < 750, 'settings fit within the viewport');
     assert.equal(await accent.getByRole('radio').count(), 7);
-    assert.equal(await panel.locator('.teve-layout-preview').count(), 2);
     assert.ok(await panel.locator('.teve-choice').evaluateAll(rows => rows.every(row => row.getBoundingClientRect().height >= 44)));
     await panel.getByRole('radio', { name: 'Violett' }).check();
     await page.waitForFunction(() => document.documentElement.dataset.accent === 'violet');
@@ -858,5 +861,37 @@ test('Flow preserves numeric channel order for filtered programmes in list and c
     await page.getByRole('button', { name: 'Filter: Filme', exact: true }).click();
     await page.getByRole('menuitemcheckbox', { name: 'Nur mit IMDb' }).click();
     assert.deepEqual(await titles.allTextContents(), expected);
+  } finally { await page.close(); }
+});
+
+test('Flow navbar view choice overrides automatic layout and cards fit 4–6 columns', async () => {
+  const page = await openLab(undefined);
+  const grid = page.locator('.ux-cards');
+  const timeline = page.getByRole('region', { name: 'TV-Zeitleiste' });
+  const list = page.getByRole('list', { name: 'Programm nach Sender' });
+  try {
+    await list.waitFor();
+    await page.setViewportSize({ width: 874, height: 402 });
+    await timeline.waitFor();
+    await chooseView(page, 'Liste');
+    await list.waitFor();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await list.waitFor();
+    await chooseView(page, 'Zeitleiste');
+    await timeline.waitFor();
+    await chooseView(page, 'Karten');
+    await grid.waitFor();
+    for (const [width, height, columns] of [[390, 844, 2], [667, 375, 4], [874, 402, 5], [1366, 1024, 6]]) {
+      await page.setViewportSize({ width, height });
+      await settle(page);
+      assert.equal(await grid.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length), columns, `columns at ${width}px`);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    }
+    await chooseView(page, 'Automatisch');
+    await timeline.waitFor();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await grid.waitFor();
+    await page.reload();
+    await grid.waitFor();
   } finally { await page.close(); }
 });

@@ -262,7 +262,7 @@ test('Legacy brightness and Pay-TV preferences migrate to Flow', async () => {
     await page.reload();
     await page.waitForFunction(() => document.documentElement.hasAttribute('data-dark'));
     assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('TeVe-preferences-v1'))),
-      { mode: 'dark', showPayTv: true, frontend: 'ux-01', version: 4 });
+      { mode: 'dark', showPayTv: true, frontend: 'ux-01', version: 5 });
   } finally { await page.close(); }
 });
 
@@ -513,7 +513,7 @@ test('a saved Bootstrap theme migrates to Flow and retains other preferences', a
     await page.waitForURL(base + 'lab/react/?theme=ux-01');
     await page.waitForFunction(() => document.documentElement.hasAttribute('data-dark'));
     assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('TeVe-preferences-v1'))),
-      { frontend: 'ux-01', mode: 'dark', showPayTv: true, version: 4 });
+      { frontend: 'ux-01', mode: 'dark', showPayTv: true, version: 5 });
     assert.equal((await fetch(base + 'bootstrap.min.css')).status, 404);
     assert.equal((await fetch(base + 'app.js')).status, 404);
     assert.equal((await fetch(base + 'programme.css')).status, 404);

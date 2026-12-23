@@ -4,22 +4,17 @@
     "dockerfile": "Dockerfile",
     "context": ".."
   },
+  "hostRequirements": {
+    "cpus": 2
+  },
   "remoteUser": "node",
-  "forwardPorts": [
-    3000
-  ],
+  "forwardPorts": [3000],
   "portsAttributes": {
     "3000": {
       "label": "TeVe",
-      "onAutoForward": "notify"
+      "onAutoForward": "notify",
+      "visibility": "private"
     }
   },
-  "postCreateCommand": "npm ci && npx playwright install chromium",
-  "customizations": {
-    "vscode": {
-      "extensions": [
-        "dbaeumer.vscode-eslint"
-      ]
-    }
-  }
+  "postCreateCommand": "bash .devcontainer/setup.sh"
 }

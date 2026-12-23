@@ -2,8 +2,10 @@
 @layer theme, base, components, utilities;
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import "tw-animate-css";
 @source "./ux-app.jsx";
 @source "./programme-views.jsx";
+@source "./settings-menus.jsx";
 @source "./ui";
 @custom-variant dark (&:where([data-dark], [data-dark] *));
 
@@ -103,10 +105,63 @@
   --ring: var(--foreground);
 }
 @layer base {
+  /* Stand-in for preflight, limited to shadcn components, so the EPG keeps its own rules. */
+  [data-slot], [data-slot] * { box-sizing: border-box; border: 0 solid var(--border); }
+  button[data-slot], select[data-slot] { margin: 0; padding: 0; background-color: transparent; color: inherit; font: inherit; }
+  [data-slot="popover-content"] { font-family: system-ui, sans-serif; line-height: 1.35; }
+  [data-slot="popover-content"] :is(button, select):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
   [data-slot="card"], [data-slot="dropdown-menu-content"], [data-slot="button"], [data-slot="badge"] { border-color: var(--border); }
   [data-slot="button"], [data-slot="badge"] { font-family: inherit; }
   [data-slot="button"]:focus-visible, [data-slot^="dropdown-menu-"]:focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
+}
+
+/* Accessibility preferences (set as attributes by web/accessibility.js). */
+html[data-teve-contrast] {
+  --teve-contrast-bg: #fff;
+  --teve-contrast-ink: #000;
+  --teve-contrast-selected: #002d68;
+}
+html[data-teve-contrast][data-dark] {
+  --teve-contrast-bg: #000;
+  --teve-contrast-ink: #fff;
+  --teve-contrast-selected: #142d50;
+}
+html[data-teve-max-contrast] { --teve-contrast-selected: #000 !important; }
+html[data-teve-contrast] body {
+  --mui-palette-background-default: var(--teve-contrast-bg);
+  --mui-palette-background-paper: var(--teve-contrast-bg);
+  --mui-palette-text-primary: var(--teve-contrast-ink);
+  --mui-palette-text-secondary: var(--teve-contrast-ink);
+  --mui-palette-primary-main: var(--teve-contrast-ink);
+  --mui-palette-divider: var(--teve-contrast-ink);
+  background: var(--teve-contrast-bg);
+  color: var(--teve-contrast-ink);
+}
+html[data-teve-contrast] .timeline-scroll {
+  --slot-background: var(--teve-contrast-bg);
+  --live-background: var(--teve-contrast-selected);
+  --live-color: #fff;
+  --live-border: var(--teve-contrast-ink);
+  --now-color: var(--teve-contrast-ink);
+}
+html[data-teve-large-targets] :is(button:not([role="radio"], [role="checkbox"]), select, [data-choice]) { min-height: 52px; }
+html[data-teve-large-targets] :is(.ux-menu-trigger) { min-width: 52px; }
+html[data-teve-focus] :focus-visible {
+  outline: 3px solid #fff !important;
+  outline-offset: -3px !important;
+  box-shadow: inset 0 0 0 6px #000 !important;
+}
+html[data-teve-reduce-motion] *,
+html[data-teve-reduce-motion] *::before,
+html[data-teve-reduce-motion] *::after {
+  animation-duration: .01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: .01ms !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-slot] { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }

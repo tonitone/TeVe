@@ -186,8 +186,6 @@ html[data-teve-contrast] .ux-page .timeline-scroll { --now-color: var(--teve-con
 .ux-page .ux-nav-actions .ux-view-trigger { min-width: 44px; min-height: 44px; }
 .ux-page .ux-nav-actions .ux-view-trigger svg { width: 22px; height: 22px; }
 .ux-page .ux-nav-actions .ux-filter-trigger[data-active="true"] { color: var(--ux-active-ink); background: var(--ux-active); }
-.ux-page .ux-nav-actions teve-settings { gap: 0; }
-.ux-page .ux-nav-actions teve-settings .teve-header-icon { border-radius: 999px; }
 .ux-page button[aria-pressed="true"] { color: var(--ux-active-ink); }
 .ux-page .ux-content { padding-block-start: .25rem; }
 .ux-page .ux-channel { padding: .25rem 0; border: 0; }

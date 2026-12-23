@@ -3,6 +3,8 @@ import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuGroup,
   DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuCheckboxItem,
 } from './ui/dropdown-menu';
+import { ChartGantt, LayoutGrid, List, ListFilter, RotateCw, Smartphone, Star } from 'lucide-react';
+import { AccessibilityMenu, accents, SettingsMenu } from './settings-menus.jsx';
 import { Card } from './ui/card';
 import { Button } from './ui/button';
 import { Progress } from './ui/progress';
@@ -25,14 +27,10 @@ const calendarDay = new Intl.DateTimeFormat('de-DE', { ...berlin, dateStyle: 'sh
 const score = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const filters = { all: 'Alle', movies: 'Filme', series: 'Serien', sport: 'Sport', mensSport: 'Männersport' };
 const views = { auto: 'Automatisch', list: 'Liste', cards: 'Karten', timeline: 'Zeitleiste' };
-const viewPaths = {
-  auto: 'M8 3h8v18H8zM10 17h4',
-  list: 'M4 5h16M4 12h16M4 19h16',
-  cards: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
-  timeline: 'M3 4v16M7 5h8M11 12h10M7 19h6',
-};
+const viewIcons = { auto: Smartphone, list: List, cards: LayoutGrid, timeline: ChartGantt };
 function ViewIcon({ view }) {
-  return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={viewPaths[view]} /></svg>;
+  const Icon = viewIcons[view];
+  return <Icon className="size-[1.375rem]" aria-hidden="true" />;
 }
 const timeRange = programme => `${clock.format(programme.start)}–${clock.format(programme.end)}`;
 
@@ -115,7 +113,7 @@ function Details({ selection, onClose, showRatings }) {
 export function UxApp({ Timeline }) {
   const { guide, error, loading, refresh } = useGuide();
   const wide = useMediaQuery('(min-width: 40rem)');
-  const { setMode } = useColorScheme();
+  const { mode, setMode } = useColorScheme();
   const [view, setView] = useState(() => {
     const saved = readPreferences().flowView;
     return Object.hasOwn(views, saved) ? saved : 'auto';
@@ -143,7 +141,7 @@ export function UxApp({ Timeline }) {
   });
   const [accent, setAccent] = useState(() => {
     const saved = readPreferences().flowAccent;
-    return ['default', 'orange', 'green', 'blue', 'violet', 'rose', 'teal'].includes(saved) ? saved : 'default';
+    return Object.hasOwn(accents, saved) ? saved : 'default';
   });
   useLayoutEffect(() => { document.documentElement.dataset.accent = accent; }, [accent]);
   const [draftTime, setDraftTime] = useState('20:15');
@@ -178,6 +176,16 @@ export function UxApp({ Timeline }) {
       .map(programme => ({ channel, programme }))
   ), [settings.filter, timeline, rows, at, dayEnd]);
 
+  function changeMode(value) {
+    setMode(value);
+    savePreferences({ mode: value });
+  }
+
+  function changeAccent(value) {
+    setAccent(value);
+    savePreferences({ flowAccent: value });
+  }
+
   useEffect(() => {
     const tick = setInterval(() => setNow(Date.now()), 15_000);
     return () => clearInterval(tick);
@@ -189,16 +197,6 @@ export function UxApp({ Timeline }) {
     savePreferences({ [name]: value });
   }
 
-  useEffect(() => {
-    const listener = event => {
-      const { name, value } = event.detail;
-      if (name === 'mode') setMode(value);
-      else if (name === 'flowAccent') setAccent(value);
-      else if (name === 'showPayTv' || name === 'imdbOnly') changeSetting(name, value);
-    };
-    document.addEventListener('teve-setting', listener);
-    return () => document.removeEventListener('teve-setting', listener);
-  }, [setMode]);
   useEffect(() => {
     if (timeline) { setStep({ offset: 0, at: null }); return; }
     return installProgrammeSwipe(content.current, direction => {
@@ -246,7 +244,7 @@ export function UxApp({ Timeline }) {
         <div className="ux-toolbar">
           <a className="teve-home-link ux-brand-name" href="/lab/react/?theme=ux-01" aria-label="TeVe Startseite"><img src="/teve.svg" alt="" width="28" height="28" />TeVe</a>
           <div className="ux-nav-actions">
-            <Button variant="ghost" size="icon" type="button" className="ux-refresh" aria-label="Aktualisieren" title="Aktualisieren" disabled={loading} onClick={refresh}><svg width="22" height="22" aria-hidden="true"><use href="/icons.svg#arrow-clockwise" /></svg></Button>
+            <Button variant="ghost" size="icon" type="button" className="ux-refresh" aria-label="Aktualisieren" title="Aktualisieren" disabled={loading} onClick={refresh}><RotateCw className="size-[1.375rem]" aria-hidden="true" /></Button>
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="ux-view-trigger" aria-label={`Ansicht: ${views[view]}${view === 'auto' ? ' (' + views[activeView] + ')' : ''}`} title={`Ansicht: ${views[view]}`}>
                 <ViewIcon view={activeView} />
@@ -260,7 +258,7 @@ export function UxApp({ Timeline }) {
             </DropdownMenu>
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="ux-filter-trigger" aria-label={filterLabel} title={filterLabel} data-active={settings.filter !== 'all' || settings.imdbOnly}>
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+                <ListFilter className="size-[1.375rem]" aria-hidden="true" />
               </Button></DropdownMenuTrigger>
               <DropdownMenuContent className="ux-filter-menu z-[1500]" align="end" sideOffset={5} collisionPadding={8}>
                 <DropdownMenuGroup>
@@ -272,7 +270,7 @@ export function UxApp({ Timeline }) {
                 <DropdownMenuGroup>
                   <DropdownMenuLabel className="filter-label">IMDb</DropdownMenuLabel>
                   <DropdownMenuCheckboxItem className="filter-item ux-imdb-filter" checked={settings.imdbOnly} onCheckedChange={value => changeSetting('imdbOnly', value)}>
-                    <svg className="size-4 shrink-0" aria-hidden="true"><use href={settings.imdbOnly ? '/icons.svg#star-fill' : '/icons.svg#star'} /></svg>
+                    <Star className="size-4 shrink-0" fill={settings.imdbOnly ? 'currentColor' : 'none'} aria-hidden="true" />
                     Nur mit IMDb
                   </DropdownMenuCheckboxItem>
                 </DropdownMenuGroup>
@@ -281,7 +279,9 @@ export function UxApp({ Timeline }) {
             <Button variant="secondary" type="button" className="ux-time-trigger" aria-label={`Zeit wählen: ${time}`} aria-haspopup="dialog" title="Zeit wählen" onClick={() => { setTimeError(''); setDraftTime(time); setDraftDay(day); setDraftInstant(target.live ? null : anchor.time); timePicker.current.showModal(); }}>
               <span>{time}</span>
             </Button>
-            <teve-settings frontend="ux-01" />
+            <AccessibilityMenu />
+            <SettingsMenu mode={mode ?? 'light'} onMode={changeMode} accent={accent} onAccent={changeAccent}
+              showPayTv={settings.showPayTv} onShowPayTv={value => changeSetting('showPayTv', value)} />
           </div>
         </div>
       </header>

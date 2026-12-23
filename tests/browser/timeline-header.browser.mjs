@@ -61,9 +61,21 @@ after(async () => {
   rmSync(dir, { recursive: true, force: true });
 });
 
+// Menus and popovers animate in and out; measure and reopen only once they are at rest.
+const animationsDone = page => page.evaluate(() => Promise.all(document.getAnimations()
+  .filter(animation => animation.effect?.getTiming().iterations !== Infinity)
+  .map(animation => animation.finished.catch(() => {}))));
+const menuClosed = page => page.getByRole('menu').waitFor({ state: 'detached' });
+// Radix removes menus and popovers, and returns focus, only after the exit animation.
+async function escape(page) {
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('[role="menu"], [data-slot="popover-content"]'));
+}
+
 async function chooseView(page, label) {
   await page.getByRole('button', { name: /^Ansicht:/ }).click();
   await page.getByRole('menuitemradio', { name: label, exact: true }).click();
+  await menuClosed(page);
 }
 
 const settle = page => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -184,7 +196,7 @@ test('Flow cards switch programme images and retain the view on reload', async (
     await grid.waitFor();
     await page.getByRole('button', { name: 'Ansicht: Karten', exact: true }).click();
     assert.equal(await page.getByRole('menuitemradio', { name: 'Karten', exact: true }).getAttribute('aria-checked'), 'true');
-    await page.keyboard.press('Escape');
+    await escape(page);
     await chooseView(page, 'Liste');
     await page.getByRole('list', { name: 'Programm nach Sender' }).waitFor();
     await chooseView(page, 'Automatisch');
@@ -211,11 +223,11 @@ test('Flow is the only theme and the theme selector is disabled', async () => {
       await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
       assert.equal(await page.locator('[name=frontend]').count(), 0);
       assert.equal(await page.locator('[name=flowView]').count(), 0);
-      await page.keyboard.press('Escape');
+      await escape(page);
       await page.getByRole('button', { name: 'Ansicht: Automatisch (Liste)', exact: true }).click();
       assert.equal(await page.getByRole('menuitemradio', { name: 'Automatisch' }).getAttribute('aria-checked'), 'true');
       await page.getByRole('menuitemradio', { name: 'Karten' }).waitFor();
-      await page.keyboard.press('Escape');
+      await escape(page);
       assert.equal(await page.locator('.ux-view-switch').count(), 0);
     }
   } finally { await page.close(); }
@@ -225,24 +237,25 @@ test('Flow Visual orders appearance, accents and Pay-TV and reflows at large tex
   const page = await openLab({ mode: 'dark', flowAccent: 'default' });
   try {
     const trigger = page.getByRole('button', { name: 'Einstellungen', exact: true });
-    const panel = page.getByRole('region', { name: 'Einstellungen', exact: true });
+    const panel = page.getByRole('dialog', { name: 'Einstellungen', exact: true });
     const mode = panel.locator('fieldset').filter({ has: page.getByText('Darstellung', { exact: true }) });
     const accent = panel.locator('fieldset').filter({ has: page.getByText('Akzentfarbe', { exact: true }) });
     const sender = panel.locator('fieldset').filter({ has: page.getByText('Sender', { exact: true }) });
     await trigger.click();
+    await animationsDone(page);
     const [a, b, c, p] = await Promise.all([mode.boundingBox(), accent.boundingBox(), sender.boundingBox(), panel.boundingBox()]);
     assert.equal(await panel.getByRole('group', { name: 'Ansicht' }).count(), 0);
     assert.ok(a.y < b.y && b.y < c.y, 'appearance, accent, Pay-TV in order');
     assert.ok(p.x >= 0 && p.x + p.width <= 390 && p.height < 750, 'settings fit within the viewport');
     assert.equal(await accent.getByRole('radio').count(), 7);
-    assert.ok(await panel.locator('.teve-choice').evaluateAll(rows => rows.every(row => row.getBoundingClientRect().height >= 44)));
+    assert.ok(await panel.locator('[data-choice]').evaluateAll(rows => rows.every(row => row.getBoundingClientRect().height >= 44)));
     await panel.getByRole('radio', { name: 'Violett' }).check();
     await page.waitForFunction(() => document.documentElement.dataset.accent === 'violet');
     await panel.getByRole('checkbox', { name: 'Pay-TV anzeigen' }).check();
-    await page.keyboard.press('Escape');
+    await escape(page);
     await page.getByRole('button', { name: 'Barrierefreiheit', exact: true }).click();
-    await page.getByRole('region', { name: 'Barrierefreiheit' }).getByLabel('Schriftgröße').selectOption('200');
-    await page.keyboard.press('Escape');
+    await page.getByRole('dialog', { name: 'Barrierefreiheit' }).getByLabel('Schriftgröße').selectOption('200');
+    await escape(page);
     await trigger.click();
     const [largeMode, largeAccent] = await Promise.all([mode.boundingBox(), accent.boundingBox()]);
     assert.ok(largeAccent.y >= largeMode.y + largeMode.height, 'large text reflows into a single column');
@@ -297,13 +310,13 @@ test('Flow keeps the selected time and filter when switching to the desktop time
     await page.goto(base + 'lab/react/?theme=ux-01');
     await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
     assert.equal(await page.locator('[name=frontend]').count(), 0);
-    await page.keyboard.press('Escape');
+    await escape(page);
     await page.getByRole('button', { name: /^Zeit wählen:/ }).click();
     await page.getByRole('button', { name: '20:15', exact: true }).click();
     const film = page.getByRole('button', { name: /20:00–21:00 Abendfilm/ });
     await film.click();
     assert.equal(await page.getByRole('dialog', { name: 'Abendfilm' }).count(), 1);
-    await page.keyboard.press('Escape');
+    await escape(page);
     await film.evaluate(button => {
       if (document.activeElement !== button) throw new Error('Film should regain focus');
     });
@@ -328,13 +341,13 @@ test('accessibility settings persist across views and can be reset at 200 percen
   try {
     await page.goto(base + 'lab/react/?theme=ux-01');
     const trigger = page.getByRole('button', { name: 'Barrierefreiheit', exact: true });
-    const dialog = page.getByRole('region', { name: 'Barrierefreiheit', exact: true });
+    const dialog = page.getByRole('dialog', { name: 'Barrierefreiheit', exact: true });
     await trigger.click();
     await dialog.getByLabel('Schriftgröße').selectOption('200');
     await dialog.getByRole('radio', { name: 'Hoch (AAA-Ziel)', exact: true }).check();
     await dialog.getByLabel('Animationen reduzieren').check();
     await dialog.getByLabel('Tastaturfokus hervorheben').check();
-    await page.keyboard.press('Escape');
+    await escape(page);
     assert.equal(await trigger.evaluate(button => button === document.activeElement), true);
 
     await chooseView(page, 'Karten');
@@ -351,7 +364,7 @@ test('accessibility settings persist across views and can be reset at 200 percen
     await dialog.getByRole('button', { name: 'Einstellungen zurücksetzen' }).click();
     assert.equal(await dialog.getByLabel('Schriftgröße').inputValue(), '100');
     assert.equal(await dialog.getByRole('radio', { name: 'Hoch (AAA-Ziel)', exact: true }).isChecked(), false);
-    await page.keyboard.press('Escape');
+    await escape(page);
     await page.reload();
     await trigger.waitFor();
     assert.equal(await page.locator('html').evaluate(root => getComputedStyle(root).fontSize), '16px');
@@ -626,30 +639,31 @@ test('Flow combines the accessible IMDb filter and categories in two columns', a
     assert.ok((await page.locator('.ux-header').boundingBox()).height <= 56);
     await trigger.click();
     await imdb.waitFor();
+    await animationsDone(page);
     const [left, right, menu] = await Promise.all([all.boundingBox(), imdb.boundingBox(), page.getByRole('menu').boundingBox()]);
     assert.ok(left.x < right.x && Math.abs(left.y - right.y) <= 2, 'two aligned columns');
     assert.ok(menu.x >= 0 && menu.x + menu.width <= 390 && right.height >= 44);
     assert.equal(await imdb.getAttribute('aria-checked'), 'false');
-    assert.equal(await imdb.locator('use').getAttribute('href'), '/icons.svg#star');
+    assert.equal(await imdb.locator('svg.lucide-star').getAttribute('fill'), 'none');
     await imdb.press('Enter');
-    await page.getByRole('menu').waitFor({ state: 'hidden' });
+    await menuClosed(page);
     assert.equal(await trigger.getAttribute('data-active'), 'true');
     assert.match(await trigger.getAttribute('aria-label'), /IMDb aktiv/);
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('TeVe-preferences-v1')).imdbOnly), true);
     await page.reload();
     await trigger.click();
     assert.equal(await imdb.getAttribute('aria-checked'), 'true');
-    assert.equal(await imdb.locator('use').getAttribute('href'), '/icons.svg#star-fill');
+    assert.equal(await imdb.locator('svg.lucide-star').getAttribute('fill'), 'currentColor');
     await page.evaluate(() => {
       Storage.prototype.setItem = () => { throw new DOMException('Storage unavailable', 'QuotaExceededError'); };
     });
     await imdb.press('Space');
-    await page.getByRole('menu').waitFor({ state: 'hidden' });
+    await menuClosed(page);
     assert.equal(await trigger.getAttribute('data-active'), 'false');
     await trigger.click();
     assert.equal(await imdb.getAttribute('aria-checked'), 'false');
     await imdb.press('Enter');
-    await page.getByRole('menu').waitFor({ state: 'hidden' });
+    await menuClosed(page);
     assert.equal(await trigger.getAttribute('data-active'), 'true');
     await trigger.click();
     await page.getByRole('menuitemradio', { name: 'Serien', exact: true }).click();
@@ -677,7 +691,7 @@ test('Flow uses rounded live programme surfaces, compact navigation and persiste
     await page.getByRole('radio', { name: 'Dunkel', exact: true }).click();
     await page.waitForFunction(() => document.documentElement.hasAttribute('data-dark'));
     assert.equal(await live.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(183, 245, 75)');
-    await page.keyboard.press('Escape');
+    await escape(page);
     await page.getByRole('button', { name: /^Zeit wählen:/ }).click();
     const dialog = page.getByRole('dialog', { name: 'Zeit wählen' });
     const slider = dialog.getByRole('slider', { name: 'Programmzeit' });
@@ -717,7 +731,7 @@ test('IMDb ratings occupy no space until the filter is active across Flow layout
       await item.waitFor();
       const trigger = page.getByRole('button', { name: /^Filter: / });
       const imdb = page.getByRole('menuitemcheckbox', { name: 'Nur mit IMDb', exact: true });
-      const toggleImdb = async () => { await trigger.click(); await imdb.click(); };
+      const toggleImdb = async () => { await trigger.click(); await imdb.click(); await menuClosed(page); };
       const main = page.locator('main');
       assert.doesNotMatch(await main.innerText(), /IMDb|7,3/, path + view);
       if (view === 'timeline') assert.doesNotMatch(await item.getAttribute('aria-label') || '', /IMDb/);
@@ -781,8 +795,8 @@ test('EPG midnight date does not shift the time baseline in Flow', async () => {
       });
       for (const size of ['100', '200']) {
         await page.getByRole('button', { name: 'Barrierefreiheit', exact: true }).click();
-        await page.getByRole('region', { name: 'Barrierefreiheit', exact: true }).getByLabel('Schriftgröße').selectOption(size);
-        await page.keyboard.press('Escape');
+        await page.getByRole('dialog', { name: 'Barrierefreiheit', exact: true }).getByLabel('Schriftgröße').selectOption(size);
+        await escape(page);
         await page.waitForFunction(size => getComputedStyle(document.documentElement).fontSize === (16 * Number(size) / 100) + 'px', size);
         await settle(page);
         const { positions, date } = await geometry();
@@ -893,5 +907,28 @@ test('Flow navbar view choice overrides automatic layout and cards fit 4–6 col
     await grid.waitFor();
     await page.reload();
     await grid.waitFor();
+  } finally { await page.close(); }
+});
+
+test('Flow settings menus work by keyboard and keep maximum contrast in dark mode', async () => {
+  const page = await openLab({ mode: 'dark', accessibility: { contrastLevel: 'max' } });
+  try {
+    const trigger = page.getByRole('button', { name: 'Einstellungen', exact: true });
+    const panel = page.getByRole('dialog', { name: 'Einstellungen', exact: true });
+    await trigger.focus();
+    await page.keyboard.press('Enter');
+    await panel.waitFor();
+    await animationsDone(page);
+    assert.ok(await panel.evaluate(el => el.contains(document.activeElement)), 'focus moves into the menu');
+    assert.equal(await panel.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(0, 0, 0)');
+    assert.equal(await panel.evaluate(el => getComputedStyle(el).color), 'rgb(255, 255, 255)');
+    // Arrow keys move and select inside a radio group; holding the key mimics a real key press.
+    await panel.getByRole('radio', { name: 'Dunkel', exact: true }).focus();
+    await page.keyboard.press('ArrowRight', { delay: 50 });
+    assert.ok(await panel.getByRole('radio', { name: 'System', exact: true }).isChecked());
+    await escape(page);
+    await panel.waitFor({ state: 'detached' });
+    assert.ok(await trigger.evaluate(el => el === document.activeElement), 'focus returns to the trigger');
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('TeVe-preferences-v1')).mode), 'system');
   } finally { await page.close(); }
 });

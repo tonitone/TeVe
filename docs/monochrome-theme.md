@@ -1,13 +1,9 @@
-# Monochrom (shadcn-inspiriert)
+Flow (`/lab/react/?theme=ux-01`) besteht aus den shadcn/ui-Komponenten (New York v4)
+in `src/lab/react/ui/` mit den semantischen Tokens aus `src/lab/react/shadcn.css`.
+Eigenes CSS in `src/lab/react/app.css` gibt es nur für TV-spezifische Layouts:
+die Zeitleiste `<teve-epg>`, das Kartenraster und das Zeitrad.
 
-Die Route `/lab/react/?theme=shadcn` nutzt die gemeinsame React-Datenquelle und
-das native `<teve-epg>`. Das Filtermenü nutzt Radix Dropdown Menu (die
-Primitive hinter shadcn/ui), die bestehende Auswahl, Einstellungen, Karten und
-Dialoge bleiben zunächst Material UI bzw. native Web Components. Es handelt
-sich nicht um eine vollständige Migration auf shadcn/ui.
-
-Akzentfarben in den Einstellungen gelten nur für das monochrome Theme und werden
-als Präferenz gespeichert. Kontrast der Flächen mit ihrem normalen Text:
+Akzentfarben werden als Präferenz gespeichert. Kontrast der Flächen mit ihrem normalen Text:
 
 | Akzent | Hell | Dunkel |
 | --- | ---: | ---: |

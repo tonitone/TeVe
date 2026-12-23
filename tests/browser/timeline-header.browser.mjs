@@ -975,3 +975,26 @@ test('Flow details return focus to the clicked programme without click focus, as
     } finally { await page.close(); }
   }
 });
+
+test('Flow keeps timeline text metrics, visible data gaps and plain card entries', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const now = Date.parse('2026-12-23T19:00:00Z');
+  await page.clock.setFixedTime(now);
+  await page.addInitScript(() => localStorage.setItem('TeVe-preferences-v1', JSON.stringify({ accessibility: { contrastLevel: 'max' } })));
+  await page.route('**/api/guide', route => route.fulfill({ json: { updated: now, channels: [{ id: 'a', name: 'Test', number: 1, entries: [
+    { title: 'Jetzt', start: now - 3600_000, end: now + 1800_000 },
+    { title: 'Nach der Lücke', start: now + 5400_000, end: now + 9000_000 },
+  ] }] } }));
+  try {
+    await page.goto(base + 'lab/react/?theme=ux-01');
+    const gap = page.locator('.programme-data-gap').first();
+    await gap.waitFor();
+    assert.equal(await gap.evaluate(el => getComputedStyle(el).borderTopColor), 'rgb(0, 0, 0)');
+    assert.equal(await page.locator('.programme-slot-content').first().evaluate(el => getComputedStyle(el).letterSpacing), 'normal');
+    await chooseView(page, 'Karten');
+    const next = page.locator('.ux-cards .ux-next');
+    await next.waitFor();
+    assert.equal(await next.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
+    assert.equal(await next.locator('svg').count(), 0, 'card entries carry no list chevron');
+  } finally { await page.close(); }
+});

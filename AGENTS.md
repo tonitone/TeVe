@@ -25,7 +25,7 @@ Beispiele
   für TV-spezifische Layouts (EPG, Kartenraster, Zeitrad), responsive Abstände
   und nachweislich benötigte Accessibility-Anpassungen.
 - Vor der Übernahme neuer Registry-Komponenten deren Quellcode/Diff prüfen;
-  TeVe nutzt einzelne Radix-Pakete und Tailwind v4 ohne Preflight. Keine
+  TeVe nutzt einzelne Radix-Pakete und Tailwind v4 mit Preflight. Keine
   automatische Überschreibung bestehender UI-Komponenten oder Verlust der
   Accessibility-Einstellungen.
 - Änderungen an Standard-Controls im Hell-/Dunkelmodus, mit hohem Kontrast

@@ -1,33 +1,15 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import createCache from '@emotion/cache';
 import { setNonce } from 'get-nonce';
-import { CacheProvider } from '@emotion/react';
-import CssBaseline from '@mui/material/CssBaseline';
-import { createTheme, ThemeProvider } from '@mui/material/styles';
-import { readPreferences } from '../../web/preferences.js';
 import { defaultFrontend, getFrontend } from '../../web/frontend-variants.js';
 import { UxApp } from './ux-app.jsx';
 import { applyAccessibility } from '../../web/accessibility.js';
 import '../../web/teve-epg.js';
 import '../../web/teve-epg.css';
-import './app.css';
 
 applyAccessibility();
-const savedMode = readPreferences().mode;
-const defaultMode = ['system', 'light', 'dark'].includes(savedMode) ? savedMode : 'light';
-const theme = createTheme({
-  cssVariables: { colorSchemeSelector: 'data' },
-  shape: { borderRadius: 10 },
-  colorSchemes: {
-    light: { palette: { primary: { main: '#242424' }, background: { default: '#fff', paper: '#fff' }, text: { primary: '#171717', secondary: '#484848' } } },
-    dark: { palette: { primary: { main: '#e5e5e5' }, background: { default: '#171717', paper: '#171717' }, text: { primary: '#fafafa', secondary: '#d4d4d4' } } },
-  },
-});
-const nonce = document.querySelector('meta[name="csp-nonce"]').content;
 // Radix dialogs inject a scroll-lock style element; the CSP only allows it with this nonce.
-setNonce(nonce);
-const cache = createCache({ key: 'mui', nonce });
+setNonce(document.querySelector('meta[name="csp-nonce"]').content);
 
 function Timeline({ rows, bounds, now, onOpen, anchor, showGaps = false, showRatings = false }) {
   const scroller = useRef(null);
@@ -53,7 +35,7 @@ function Timeline({ rows, bounds, now, onOpen, anchor, showGaps = false, showRat
   }, [rows, bounds, now, anchor, showGaps, showRatings]);
   return <>
     <teve-epg ref={scroller} class="timeline-scroll" />
-    {atEnd && <p role="status">Ende der verfügbaren Programmdaten</p>}
+    {atEnd && <p role="status" className="my-4">Ende der verfügbaren Programmdaten</p>}
   </>;
 }
 
@@ -69,6 +51,6 @@ if (location.pathname !== canonical.pathname || location.search !== canonical.se
   document.title = 'TeVe · ' + variant.label;
   document.documentElement.dataset.teveTheme = variant.id === 'ux-01' ? 'flow' : variant.id;
   createRoot(document.getElementById('root')).render(
-    <CacheProvider value={cache}><ThemeProvider theme={theme} defaultMode={defaultMode} storageManager={null}><CssBaseline /><Component Timeline={Timeline} /></ThemeProvider></CacheProvider>,
+    <Component Timeline={Timeline} />,
   );
 }

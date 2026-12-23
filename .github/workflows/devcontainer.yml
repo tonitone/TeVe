@@ -17,6 +17,9 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash # enables pipefail, so a failed setup cannot hide behind "tee"
     steps:
       - uses: actions/checkout@v4
       - name: Container bauen und einrichten

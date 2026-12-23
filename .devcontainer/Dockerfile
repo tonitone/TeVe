@@ -30,10 +30,11 @@ COPY .devcontainer/tools/package.json .devcontainer/tools/package-lock.json /opt
 RUN cd /opt/teve-tools && npm ci --no-audit --no-fund && npm cache clean --force
 
 # Chromium and its system libraries, matching the Playwright version of the project.
+# Writable for every user: Dev Containers remaps the UID of "node" to the host user.
 COPY package.json /tmp/teve-package.json
 RUN version="$(node -p "require('/tmp/teve-package.json').devDependencies.playwright")" \
     && npx --yes "playwright@${version}" install --with-deps chromium \
-    && chown -R node:node "$PLAYWRIGHT_BROWSERS_PATH" \
+    && chmod -R a+rwX "$PLAYWRIGHT_BROWSERS_PATH" \
     && rm -rf /tmp/teve-package.json /var/lib/apt/lists/* \
     && npm cache clean --force
 

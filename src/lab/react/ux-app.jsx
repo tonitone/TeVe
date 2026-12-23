@@ -8,7 +8,8 @@ import { AccessibilityMenu, accents, SettingsMenu } from './settings-menus.jsx';
 import { Card } from './ui/card';
 import { Button } from './ui/button';
 import { Progress } from './ui/progress';
-import { TimeWheel } from './time-wheel.jsx';
+import { Details, TimeDialog } from './programme-dialogs.jsx';
+import { calendarDay, clock, score, shortDate, timeRange } from './formats.js';
 import { useColorScheme } from '@mui/material/styles';
 import { canStep, stepRows, installProgrammeSwipe } from '../../web/programme-step.js';
 import useMediaQuery from '@mui/material/useMediaQuery';
@@ -20,11 +21,6 @@ import { ChannelLabel, ProgrammeImage } from './programme-views.jsx';
 import { getTimelineBounds, indexEntries } from './timeline.js';
 import './ux.css';
 
-const berlin = { timeZone: 'Europe/Berlin' };
-const clock = new Intl.DateTimeFormat('de-DE', { ...berlin, hour: '2-digit', minute: '2-digit' });
-const shortDate = new Intl.DateTimeFormat('de-DE', { ...berlin, weekday: 'short', day: 'numeric', month: 'short' });
-const calendarDay = new Intl.DateTimeFormat('de-DE', { ...berlin, dateStyle: 'short' });
-const score = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const filters = { all: 'Alle', movies: 'Filme', series: 'Serien', sport: 'Sport', mensSport: 'Männersport' };
 const views = { auto: 'Automatisch', list: 'Liste', cards: 'Karten', timeline: 'Zeitleiste' };
 const viewIcons = { auto: Smartphone, list: List, cards: LayoutGrid, timeline: ChartGantt };
@@ -32,11 +28,9 @@ function ViewIcon({ view }) {
   const Icon = viewIcons[view];
   return <Icon className="size-[1.375rem]" aria-hidden="true" />;
 }
-const timeRange = programme => `${clock.format(programme.start)}–${clock.format(programme.end)}`;
-
 function ShowButton({ channel, programme, onOpen, next = false, channelLabel = false, reference = programme.start, live = false, showRatings = false, card = false }) {
   return (
-    <Button variant="ghost" className={next ? 'ux-next transition-none' : 'ux-show transition-none'} type="button" aria-current={live ? "time" : undefined} onClick={() => onOpen({ channel, programme })}>
+    <Button variant="ghost" className={next ? 'ux-next transition-none' : 'ux-show transition-none'} type="button" aria-current={live ? "time" : undefined} onClick={event => onOpen({ channel, programme, origin: event.currentTarget })}>
       {card && <ProgrammeImage programme={programme} />}
       <span className="ux-show-time">{next && 'Danach '}{calendarDay.format(reference) !== calendarDay.format(programme.start) && shortDate.format(programme.start) + ' · '}{next ? clock.format(programme.start) : timeRange(programme)}</span>
       <strong>{programme.title}</strong>
@@ -86,33 +80,10 @@ function ShowList({ shows, onOpen, now, showRatings, cards }) {
   );
 }
 
-function Details({ selection, onClose, showRatings }) {
-  const ref = useRef(null);
-  useLayoutEffect(() => {
-    if (selection && !ref.current.open) ref.current.showModal();
-  }, [selection]);
-
-  return (
-    <dialog ref={ref} className="ux-dialog ux-details" aria-labelledby="ux-details-title" onClose={onClose}>
-      {selection && (
-        <>
-          <form method="dialog" className="ux-dialog-head">
-            <h2 id="ux-details-title">{selection.programme.title}</h2>
-            <Button variant="outline" autoFocus>Schließen</Button>
-          </form>
-          <p>{selection.channel.name} · {shortDate.format(selection.programme.start)} · {timeRange(selection.programme)}</p>
-          {showRatings && Number.isFinite(selection.programme.rating) && <p>IMDb {score.format(selection.programme.rating)}</p>}
-          <ProgrammeImage programme={selection.programme} eager />
-          {selection.programme.description && <p>{selection.programme.description}</p>}
-        </>
-      )}
-    </dialog>
-  );
-}
-
 export function UxApp({ Timeline }) {
   const { guide, error, loading, refresh } = useGuide();
   const wide = useMediaQuery('(min-width: 40rem)');
+  const sideSheet = useMediaQuery('(min-width: 54rem)');
   const { mode, setMode } = useColorScheme();
   const [view, setView] = useState(() => {
     const saved = readPreferences().flowView;
@@ -144,9 +115,6 @@ export function UxApp({ Timeline }) {
     return Object.hasOwn(accents, saved) ? saved : 'default';
   });
   useLayoutEffect(() => { document.documentElement.dataset.accent = accent; }, [accent]);
-  const [draftTime, setDraftTime] = useState('20:15');
-  const [draftDay, setDraftDay] = useState(Date.now);
-  const [draftInstant, setDraftInstant] = useState(null);
   const [timeError, setTimeError] = useState('');
   const [target, setTarget] = useState({ live: true });
   const [step, setStep] = useState({ offset: 0, at: null });
@@ -156,7 +124,6 @@ export function UxApp({ Timeline }) {
   const anchor = useMemo(() => target.live ? target : { time: target.instant ?? slotOnDay(target.slot, target.day) }, [target]);
   const at = step.at ?? (anchor.live ? now : anchor.time);
   const dayEnd = slotOnDay('00:00', day, 1);
-  const timePicker = useRef(null);
   const bounds = useMemo(() => guide && getTimelineBounds(guide.channels, guide.updated), [guide]);
   useEffect(() => {
     if (bounds && !target.live && (anchor.time < bounds.start || anchor.time >= bounds.end)) {
@@ -219,20 +186,6 @@ export function UxApp({ Timeline }) {
     return true;
   }
 
-  function moveDay(offset) {
-    setDraftDay(slotOnDay('12:00', draftDay, offset));
-    setDraftInstant(null);
-    setTimeError('');
-  }
-
-  function hasDay(offset) {
-    return bounds && slotOnDay('00:00', draftDay, offset) < bounds.end &&
-      slotOnDay('00:00', draftDay, offset + 1) > bounds.start;
-  }
-
-  const draftSlot = draftTime ? slotOnDay(draftTime, draftDay) : null;
-  const wheelTime = draftInstant ?? (target.live && draftDay === day && draftTime === time ? null : draftSlot);
-  const today = calendarDay.format(draftDay) === calendarDay.format(now);
   const filterLabel = `Filter: ${filters[settings.filter]}${settings.imdbOnly ? ', IMDb aktiv' : ''}`;
   const listEmpty = settings.filter === 'all' || step.offset ? channelRows.length === 0 : shows.length === 0;
   const empty = timeline ? timelineRows.length === 0 || at >= bounds?.end || dayEnd <= bounds?.start : listEmpty;
@@ -244,9 +197,9 @@ export function UxApp({ Timeline }) {
         <div className="ux-toolbar">
           <a className="teve-home-link ux-brand-name" href="/lab/react/?theme=ux-01" aria-label="TeVe Startseite"><img src="/teve.svg" alt="" width="28" height="28" />TeVe</a>
           <div className="ux-nav-actions">
-            <Button variant="ghost" size="icon" type="button" className="ux-refresh" aria-label="Aktualisieren" title="Aktualisieren" disabled={loading} onClick={refresh}><RotateCw className="size-[1.375rem]" aria-hidden="true" /></Button>
+            <Button variant="ghost" size="icon" type="button" className="ux-refresh size-11" aria-label="Aktualisieren" title="Aktualisieren" disabled={loading} onClick={refresh}><RotateCw className="size-[1.375rem]" aria-hidden="true" /></Button>
             <DropdownMenu modal={false}>
-              <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="ux-view-trigger" aria-label={`Ansicht: ${views[view]}${view === 'auto' ? ' (' + views[activeView] + ')' : ''}`} title={`Ansicht: ${views[view]}`}>
+              <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="ux-view-trigger size-11" aria-label={`Ansicht: ${views[view]}${view === 'auto' ? ' (' + views[activeView] + ')' : ''}`} title={`Ansicht: ${views[view]}`}>
                 <ViewIcon view={activeView} />
               </Button></DropdownMenuTrigger>
               <DropdownMenuContent className="ux-filter-menu ux-view-menu z-[1500]" align="end" sideOffset={5} collisionPadding={8}>
@@ -257,7 +210,7 @@ export function UxApp({ Timeline }) {
               </DropdownMenuContent>
             </DropdownMenu>
             <DropdownMenu modal={false}>
-              <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="ux-filter-trigger" aria-label={filterLabel} title={filterLabel} data-active={settings.filter !== 'all' || settings.imdbOnly}>
+              <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="ux-filter-trigger size-11" aria-label={filterLabel} title={filterLabel} data-active={settings.filter !== 'all' || settings.imdbOnly}>
                 <ListFilter className="size-[1.375rem]" aria-hidden="true" />
               </Button></DropdownMenuTrigger>
               <DropdownMenuContent className="ux-filter-menu z-[1500]" align="end" sideOffset={5} collisionPadding={8}>
@@ -276,9 +229,9 @@ export function UxApp({ Timeline }) {
                 </DropdownMenuGroup>
               </DropdownMenuContent>
             </DropdownMenu>
-            <Button variant="secondary" type="button" className="ux-time-trigger" aria-label={`Zeit wählen: ${time}`} aria-haspopup="dialog" title="Zeit wählen" onClick={() => { setTimeError(''); setDraftTime(time); setDraftDay(day); setDraftInstant(target.live ? null : anchor.time); timePicker.current.showModal(); }}>
-              <span>{time}</span>
-            </Button>
+            <TimeDialog bounds={bounds} now={now} target={target} time={time} day={day} anchorTime={anchor.time}
+              error={timeError} onError={setTimeError} onSelect={selectTime}
+              onNow={() => { setStep({ offset: 0, at: null }); setTarget({ live: true }); }} />
             <AccessibilityMenu />
             <SettingsMenu mode={mode ?? 'light'} onMode={changeMode} accent={accent} onAccent={changeAccent}
               showPayTv={settings.showPayTv} onShowPayTv={value => changeSetting('showPayTv', value)} />
@@ -288,11 +241,10 @@ export function UxApp({ Timeline }) {
 
       <main ref={content} className={timeline ? "ux-content" : "ux-content ux-swipe"} id="ux-programme" tabIndex={-1} aria-label="TV-Programm" aria-busy={loading}>
         <h1 className="teve-visually-hidden">TV-Programm</h1>
-        {timeError && !timePicker.current?.open && <p role="status">{timeError}</p>}
         {loading && <p role="status">Programm wird geladen …</p>}
         {(error || guide?.stale) && (
           <p role="status">{error || 'Zuletzt verfügbares Programm.'}{' '}
-            <button type="button" onClick={refresh} disabled={loading}>Aktualisieren</button>
+            <Button variant="outline" type="button" className="min-h-11" onClick={refresh} disabled={loading}>Aktualisieren</Button>
           </p>
         )}
         {guide && empty && <p role="status">Für diese Zeit sind keine passenden Sendungen verfügbar.</p>}
@@ -304,33 +256,7 @@ export function UxApp({ Timeline }) {
             : <ShowList cards={cards} showRatings={settings.imdbOnly} shows={shows} onOpen={setSelection} now={now} />)}
       </main>
 
-      <Details showRatings={settings.imdbOnly} selection={selection} onClose={() => setSelection(null)} />
-      <dialog className="ux-dialog" ref={timePicker} aria-labelledby="ux-time-title">
-        <form method="dialog" onSubmit={event => { event.preventDefault(); if (selectTime(draftTime, draftDay, draftInstant)) timePicker.current.close(); }}>
-          <h2 id="ux-time-title">Zeit wählen</h2>
-          <div className="ux-day" role="group" aria-label="Programmtag">
-            <button type="button" onClick={() => moveDay(-1)} disabled={!hasDay(-1)} aria-label="Vorheriger Tag">‹</button>
-            <span aria-live="polite">{today ? `Heute, ${shortDate.format(draftDay).split(', ').at(-1)}` : shortDate.format(draftDay)}</span>
-            <button type="button" onClick={() => moveDay(1)} disabled={!hasDay(1)} aria-label="Nächster Tag">›</button>
-          </div>
-          {bounds && <TimeWheel bounds={bounds} now={now} value={wheelTime}
-            onChange={instant => {
-              setDraftInstant(instant);
-              setDraftDay(instant);
-              setDraftTime(clock.format(instant));
-              setTimeError('');
-            }}
-            onNow={() => { setStep({ offset: 0, at: null }); setTarget({ live: true }); timePicker.current.close(); }} />}
-          <div className="ux-times"><button type="button" aria-pressed={!target.live && time === '20:15'} onClick={() => { if (selectTime('20:15', draftDay)) timePicker.current.close(); }}>20:15</button></div>
-          <label htmlFor="ux-time">Uhrzeit</label>{' '}
-          <input id="ux-time" type="time" value={draftTime} onChange={event => { setDraftTime(event.target.value); setDraftInstant(null); setTimeError(''); }} required />
-          {timeError && <p role="alert">{timeError}</p>}
-          <div className="ux-dialog-actions">
-            <Button variant="outline" type="button" onClick={() => timePicker.current.close()}>Abbrechen</Button>
-            <Button>Übernehmen</Button>
-          </div>
-        </form>
-      </dialog>
+      <Details showRatings={settings.imdbOnly} selection={selection} onClose={() => setSelection(null)} wide={sideSheet} />
     </div>
   );
 }

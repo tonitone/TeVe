@@ -69,7 +69,7 @@ const menuClosed = page => page.getByRole('menu').waitFor({ state: 'detached' })
 // Radix removes menus and popovers, and returns focus, only after the exit animation.
 async function escape(page) {
   await page.keyboard.press('Escape');
-  await page.waitForFunction(() => !document.querySelector('[role="menu"], [data-slot="popover-content"]'));
+  await page.waitForFunction(() => !document.querySelector('[role="menu"], [data-slot$="-content"]'));
 }
 
 async function chooseView(page, label) {
@@ -145,7 +145,7 @@ test('Flow detail dialog falls back to the next image URL', async () => {
     await page.locator('.ux-show strong').filter({ hasText: /Sendung \d*[13579]$/ }).first().click();
     const image = page.getByRole('dialog').locator('img');
     await image.waitFor();
-    await page.waitForFunction(() => document.querySelector('dialog[open] img')?.naturalWidth > 0);
+    await page.waitForFunction(() => document.querySelector('[role=dialog] img')?.naturalWidth > 0);
     assert.match(await image.getAttribute('src'), /^https:\/\/img\.teve\.test\/ok-\d+-\d+\.png$/);
     assert.equal(await image.getAttribute('referrerpolicy'), 'no-referrer');
   } finally { await page.close(); }
@@ -931,4 +931,47 @@ test('Flow settings menus work by keyboard and keep maximum contrast in dark mod
     assert.ok(await trigger.evaluate(el => el === document.activeElement), 'focus returns to the trigger');
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('TeVe-preferences-v1')).mode), 'system');
   } finally { await page.close(); }
+});
+
+test('Flow dialogs respect the CSP, lock page scrolling and return focus', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const violations = [];
+  page.on('console', message => message.type() === 'error' && /Content Security Policy/.test(message.text()) && violations.push(message.text()));
+  try {
+    await page.goto(base + 'lab/react/?theme=ux-01');
+    const programme = page.locator('.ux-show').first();
+    await programme.focus();
+    await page.keyboard.press('Enter');
+    const details = page.getByRole('dialog');
+    await details.waitFor();
+    await animationsDone(page);
+    assert.ok(await details.getByRole('button', { name: 'Schließen' }).evaluate(el => el === document.activeElement));
+    assert.equal(await page.evaluate(() => getComputedStyle(document.body).overflow), 'hidden');
+    await page.keyboard.press('Escape');
+    await details.waitFor({ state: 'detached' });
+    assert.ok(await programme.evaluate(el => el === document.activeElement));
+
+    const trigger = page.getByRole('button', { name: /^Zeit wählen:/ });
+    await trigger.click();
+    await page.getByRole('dialog', { name: 'Zeit wählen' }).getByRole('button', { name: 'Abbrechen' }).click();
+    await page.getByRole('dialog').waitFor({ state: 'detached' });
+    assert.ok(await trigger.evaluate(el => el === document.activeElement));
+    assert.deepEqual(violations, []);
+  } finally { await page.close(); }
+});
+
+// Safari does not focus a button that is clicked or tapped, so the opener must not be read from focus.
+test('Flow details return focus to the clicked programme without click focus, as in Safari', async () => {
+  for (const [view, selector] of [['list', '.ux-show'], ['cards', '.ux-show'], ['timeline', '.programme-slot-content']]) {
+    const page = await openLab({ flowView: view }, { width: 1280, height: 900 });
+    try {
+      const programme = page.locator(selector).nth(1);
+      await programme.waitFor();
+      await page.evaluate(() => document.addEventListener('mousedown', event => event.preventDefault(), true));
+      await programme.click();
+      await page.getByRole('dialog').waitFor();
+      await escape(page);
+      assert.ok(await programme.evaluate(el => el === document.activeElement), view);
+    } finally { await page.close(); }
+  }
 });

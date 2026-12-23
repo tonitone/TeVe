@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import createCache from '@emotion/cache';
+import { setNonce } from 'get-nonce';
 import { CacheProvider } from '@emotion/react';
 import CssBaseline from '@mui/material/CssBaseline';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
@@ -23,18 +24,26 @@ const theme = createTheme({
     dark: { palette: { primary: { main: '#e5e5e5' }, background: { default: '#171717', paper: '#171717' }, text: { primary: '#fafafa', secondary: '#d4d4d4' } } },
   },
 });
-const cache = createCache({ key: 'mui', nonce: document.querySelector('meta[name="csp-nonce"]').content });
+const nonce = document.querySelector('meta[name="csp-nonce"]').content;
+// Radix dialogs inject a scroll-lock style element; the CSP only allows it with this nonce.
+setNonce(nonce);
+const cache = createCache({ key: 'mui', nonce });
 
 function Timeline({ rows, bounds, now, onOpen, anchor, showGaps = false, showRatings = false }) {
   const scroller = useRef(null);
   const [atEnd, setAtEnd] = useState(false);
   useLayoutEffect(() => {
     const element = scroller.current;
-    const open = event => onOpen(event.detail);
+    // The EPG reports only the programme; remember which of its buttons was activated.
+    let origin = null;
+    const remember = event => { origin = event.target.closest('button'); };
+    const open = event => onOpen({ ...event.detail, origin });
     const endChange = event => setAtEnd(event.detail);
+    element.addEventListener('click', remember, true);
     element.addEventListener('epg-programme-open', open);
     element.addEventListener('epg-end-change', endChange);
     return () => {
+      element.removeEventListener('click', remember, true);
       element.removeEventListener('epg-programme-open', open);
       element.removeEventListener('epg-end-change', endChange);
     };

@@ -18,18 +18,11 @@
 
 .teve-visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 
-.teve-control {
-  display: inline-flex; align-items: center; justify-content: center; gap: .375rem;
-  min-height: 44px; padding: .375rem .75rem; border: 1px solid var(--input);
-  color: inherit; background: transparent; border-radius: .5rem; font: inherit; cursor: pointer;
-}
-.teve-control:disabled { opacity: .5; cursor: default; }
-.teve-control:focus-visible, .wheel-dial:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.wheel-dial:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .filter-item { min-height: 44px; }
 .filter-label { color: var(--muted-foreground); }
-.time-wheel { display: flex; align-items: center; gap: .25rem; margin-inline-start: auto; max-width: 100%; }
-.wheel-step { min-width: 44px; padding: 0; font-size: 1.4rem; }
-.wheel-dial { position: relative; display: grid; place-items: center; min-width: 8rem; min-height: 48px; border: 1px solid var(--input); border-radius: .625rem; touch-action: pan-y; cursor: ew-resize; user-select: none; overflow: hidden; }
+.time-wheel { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; max-width: 100%; }
+.wheel-dial { position: relative; display: grid; place-items: center; flex: 1; min-width: 6rem; min-height: 48px; border: 1px solid var(--input); border-radius: .625rem; touch-action: pan-y; cursor: ew-resize; user-select: none; overflow: hidden; }
 .wheel-readout { display: grid; justify-items: center; line-height: 1.1; padding-block-end: 8px; font-variant-numeric: tabular-nums; }
 .wheel-readout small { font-size: .75rem; }
 .wheel-readout time { font-size: 1rem; font-weight: 650; }

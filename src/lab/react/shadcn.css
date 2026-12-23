@@ -6,6 +6,8 @@
 @source "./ux-app.jsx";
 @source "./programme-views.jsx";
 @source "./settings-menus.jsx";
+@source "./programme-dialogs.jsx";
+@source "./time-wheel.jsx";
 @source "./ui";
 @custom-variant dark (&:where([data-dark], [data-dark] *));
 
@@ -108,7 +110,9 @@
   /* Stand-in for preflight, limited to shadcn components, so the EPG keeps its own rules. */
   [data-slot], [data-slot] * { box-sizing: border-box; border: 0 solid var(--border); }
   button[data-slot], select[data-slot] { margin: 0; padding: 0; background-color: transparent; color: inherit; font: inherit; }
-  [data-slot="popover-content"] { font-family: system-ui, sans-serif; line-height: 1.35; }
+  h2[data-slot], p[data-slot] { margin: 0; }
+  [data-slot="popover-content"], [data-slot="dialog-content"], [data-slot="sheet-content"] { font-family: system-ui, sans-serif; line-height: 1.35; }
+  [data-slot="input"]:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
   [data-slot="popover-content"] :is(button, select):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
   [data-slot="card"], [data-slot="dropdown-menu-content"], [data-slot="button"], [data-slot="badge"] { border-color: var(--border); }
   [data-slot="button"], [data-slot="badge"] { font-family: inherit; }

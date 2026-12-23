@@ -1,0 +1,10 @@
+{
+  "name": "teve-devcontainer-tools",
+  "private": true,
+  "description": "Pinned command line tools for the TeVe development container.",
+  "dependencies": {
+    "@anthropic-ai/claude-code": "2.1.357",
+    "@openai/codex": "0.180.0",
+    "shadcn": "4.24.1"
+  }
+}

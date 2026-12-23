@@ -44,7 +44,7 @@ function Choices({ title, value, options, onChange, swatches = false }) {
     <>
       <DropdownMenuLabel>{title}</DropdownMenuLabel>
       <DropdownMenuRadioGroup aria-label={title} value={String(value)} onValueChange={onChange}>
-        {Object.entries(options).map(([key, option]) => (
+        {(Array.isArray(options) ? options : Object.entries(options)).map(([key, option]) => (
           <DropdownMenuRadioItem key={key} value={key} onSelect={stayOpen}>
             {swatches ? option[0] : option}
             {swatches && <span aria-hidden="true" className="ml-auto size-2.5 shrink-0 rounded-full border border-foreground" style={{ background: option[1] }} />}
@@ -59,7 +59,8 @@ function Toggle({ label, checked, onChange }) {
   return <DropdownMenuCheckboxItem checked={checked} onCheckedChange={value => onChange(value === true)} onSelect={stayOpen}>{label}</DropdownMenuCheckboxItem>;
 }
 
-const textSizes = Object.fromEntries(sizes.map(size => [size, `${String(size).replace('.', ',')} %`]));
+// Entries, not an object: an object would list 112.5 after the integer sizes.
+const textSizes = sizes.map(size => [String(size), `${String(size).replace('.', ',')} %`]);
 
 export function AccessibilityMenu() {
   const [options, setOptions] = useState(loadOptions);

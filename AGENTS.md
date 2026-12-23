@@ -16,7 +16,7 @@ Beispiele
 
 - Für generische UI-Komponenten zuerst den offiziellen shadcn/ui-MCP-Server
   (`.codex/config.toml`) oder die Registry unter https://ui.shadcn.com prüfen.
-  Verwende die New-York-v4-Komponenten in `src/lab/react/ui/` und Lucide-Icons.
+  Verwende die Nova-Komponenten (Radix, `radix-nova`) in `src/lab/react/ui/` und Lucide-Icons.
 - Einstellungen, Filter, Ansicht, Dialoge und Barrierefreiheit sollen die
   gleichen shadcn-Komponenten und semantischen Tokens verwenden. Keine parallelen
   selbstgebauten Varianten für Standard-Controls.

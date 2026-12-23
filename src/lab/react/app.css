@@ -82,7 +82,8 @@ html[data-teve-contrast] .ux-page .timeline-now { background: var(--teve-contras
 /* Maximum and high contrast: every surface needs a visible boundary. */
 html[data-teve-contrast] .ux-page :is(.ux-show, .ux-next, .ux-time-trigger) { outline: 1px solid var(--foreground); outline-offset: -2px; }
 html[data-teve-contrast] .ux-page :is(.ux-show, .ux-next, .ux-time-trigger):focus-visible { outline: 3px solid currentColor; outline-offset: -3px; }
-html[data-teve-contrast] .ux-cards :is([data-slot="progress"], [data-slot="badge"]) { outline: 1px solid var(--foreground); }
+html[data-teve-contrast] :is([data-slot="dropdown-menu-content"], [data-slot="dialog-content"]) { box-shadow: 0 0 0 1px var(--foreground); }
+html[data-teve-contrast] .ux-page :is([data-slot="progress"], [data-slot="badge"]) { outline: 1px solid var(--foreground); }
 
 /* Time wheel: a custom slider, there is no standard component for it. */
 .time-wheel { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; max-width: 100%; }

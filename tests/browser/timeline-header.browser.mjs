@@ -930,6 +930,7 @@ test('Flow settings menus work by keyboard and keep maximum contrast in dark mod
     assert.ok(await panel.evaluate(el => el.contains(document.activeElement)), 'focus moves into the menu');
     assert.equal(await panel.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(0, 0, 0)');
     assert.equal(await panel.evaluate(el => getComputedStyle(el).color), 'rgb(255, 255, 255)');
+    assert.match(await panel.evaluate(el => getComputedStyle(el).boxShadow), /^rgb\(255, 255, 255\) 0px 0px 0px 1px/, 'the menu has a visible edge');
     const indicator = page.locator('[data-slot="progress-indicator"]').first();
     if (await indicator.count()) assert.equal(await indicator.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 255, 255)');
     // Arrow keys move through the menu, Enter selects and the menu stays open.
@@ -944,6 +945,24 @@ test('Flow settings menus work by keyboard and keep maximum contrast in dark mod
     assert.ok(await trigger.evaluate(el => el === document.activeElement), 'focus returns to the trigger');
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('TeVe-preferences-v1')).mode), 'system');
   } finally { await page.close(); }
+});
+
+test('High contrast keeps the chosen accent and stays neutral for Default', async () => {
+  for (const [mode, flowAccent, background, color] of [
+    ['light', 'default', 'rgb(38, 38, 38)', 'rgb(255, 255, 255)'],
+    ['dark', 'default', 'rgb(229, 229, 229)', 'rgb(23, 23, 23)'],
+    ['light', 'green', 'rgb(40, 84, 0)', 'rgb(255, 255, 255)'],
+    ['dark', 'green', 'rgb(183, 245, 75)', 'rgb(23, 23, 23)'],
+  ]) {
+    for (const [width, selector] of [[390, '.ux-show[aria-current="time"]'], [1280, '.programme-slot[data-live]']]) {
+      const page = await openLab({ mode, flowAccent, accessibility: { contrastLevel: 'high' } }, { width, height: 844 });
+      try {
+        const live = page.locator(selector).first();
+        await live.waitFor();
+        assert.deepEqual(await live.evaluate(el => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color]), [background, color], `${mode} ${flowAccent} ${width}`);
+      } finally { await page.close(); }
+    }
+  }
 });
 
 test('Flow dialogs respect the CSP, lock page scrolling and return focus', async () => {
@@ -1014,7 +1033,7 @@ test('Flow keeps timeline text metrics, visible data gaps and plain card entries
 
 test('Flow keeps shadcn sizes for a mouse and finger sized controls on touch screens', async () => {
   const touch = { hasTouch: true, isMobile: true };
-  for (const [options, preferences, expected] of [[{}, undefined, 36], [touch, undefined, 44], [touch, { accessibility: { largeTargets: true } }, 52]]) {
+  for (const [options, preferences, expected] of [[{}, undefined, 32], [touch, undefined, 44], [touch, { accessibility: { largeTargets: true } }, 52]]) {
     const page = await openLab(preferences, { width: 390, height: 844 }, options);
     try {
       const trigger = page.getByRole('button', { name: 'Einstellungen', exact: true });
@@ -1023,7 +1042,7 @@ test('Flow keeps shadcn sizes for a mouse and finger sized controls on touch scr
       await trigger.click();
       await animationsDone(page);
       const item = await radio(page, 'Hell').boundingBox();
-      if (expected > 36) assert.ok(item.height >= expected - 0.5, `menu row ${item.height} for ${expected}`);
+      if (expected > 32) assert.ok(item.height >= expected - 0.5, `menu row ${item.height} for ${expected}`);
       else assert.ok(item.height < 40, `menu row ${item.height}`);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
     } finally { await page.close(); }

@@ -26,7 +26,7 @@ done
 step "GitHub, npm-Registry, shadcn-Registry"
 git ls-remote --exit-code https://github.com/tonitone/TeVe.git HEAD
 npm ping
-curl -fsS https://ui.shadcn.com/r/styles/new-york-v4/button.json | node -e '
+curl -fsS https://ui.shadcn.com/r/styles/radix-nova/button.json | node -e '
   const item = JSON.parse(require("fs").readFileSync(0, "utf8"));
   console.log("shadcn-Registry: " + item.name + " (" + item.files.length + " Datei)");'
 

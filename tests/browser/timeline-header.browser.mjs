@@ -959,3 +959,19 @@ test('Flow dialogs respect the CSP, lock page scrolling and return focus', async
     assert.deepEqual(violations, []);
   } finally { await page.close(); }
 });
+
+// Safari does not focus a button that is clicked or tapped, so the opener must not be read from focus.
+test('Flow details return focus to the clicked programme without click focus, as in Safari', async () => {
+  for (const [view, selector] of [['list', '.ux-show'], ['cards', '.ux-show'], ['timeline', '.programme-slot-content']]) {
+    const page = await openLab({ flowView: view }, { width: 1280, height: 900 });
+    try {
+      const programme = page.locator(selector).nth(1);
+      await programme.waitFor();
+      await page.evaluate(() => document.addEventListener('mousedown', event => event.preventDefault(), true));
+      await programme.click();
+      await page.getByRole('dialog').waitFor();
+      await escape(page);
+      assert.ok(await programme.evaluate(el => el === document.activeElement), view);
+    } finally { await page.close(); }
+  }
+});

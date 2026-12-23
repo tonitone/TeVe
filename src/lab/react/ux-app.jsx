@@ -30,7 +30,7 @@ function ViewIcon({ view }) {
 }
 function ShowButton({ channel, programme, onOpen, next = false, channelLabel = false, reference = programme.start, live = false, showRatings = false, card = false }) {
   return (
-    <Button variant="ghost" className={next ? 'ux-next transition-none' : 'ux-show transition-none'} type="button" aria-current={live ? "time" : undefined} onClick={() => onOpen({ channel, programme })}>
+    <Button variant="ghost" className={next ? 'ux-next transition-none' : 'ux-show transition-none'} type="button" aria-current={live ? "time" : undefined} onClick={event => onOpen({ channel, programme, origin: event.currentTarget })}>
       {card && <ProgrammeImage programme={programme} />}
       <span className="ux-show-time">{next && 'Danach '}{calendarDay.format(reference) !== calendarDay.format(programme.start) && shortDate.format(programme.start) + ' · '}{next ? clock.format(programme.start) : timeRange(programme)}</span>
       <strong>{programme.title}</strong>

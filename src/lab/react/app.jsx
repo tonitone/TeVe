@@ -34,11 +34,16 @@ function Timeline({ rows, bounds, now, onOpen, anchor, showGaps = false, showRat
   const [atEnd, setAtEnd] = useState(false);
   useLayoutEffect(() => {
     const element = scroller.current;
-    const open = event => onOpen(event.detail);
+    // The EPG reports only the programme; remember which of its buttons was activated.
+    let origin = null;
+    const remember = event => { origin = event.target.closest('button'); };
+    const open = event => onOpen({ ...event.detail, origin });
     const endChange = event => setAtEnd(event.detail);
+    element.addEventListener('click', remember, true);
     element.addEventListener('epg-programme-open', open);
     element.addEventListener('epg-end-change', endChange);
     return () => {
+      element.removeEventListener('click', remember, true);
       element.removeEventListener('epg-programme-open', open);
       element.removeEventListener('epg-end-change', endChange);
     };

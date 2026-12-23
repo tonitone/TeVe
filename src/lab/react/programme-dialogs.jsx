@@ -10,10 +10,10 @@ import { TimeWheel } from './time-wheel.jsx';
 import { calendarDay, clock, score, shortDate, timeRange } from './formats.js';
 import { slotOnDay } from '../../web/programme-time.js';
 
-// Programmes are opened from lists and the EPG, not from a DialogTrigger,
-// so the element to return focus to is remembered when the sheet opens.
+// Programmes are opened from lists and the EPG, not from a DialogTrigger, so the
+// selection carries the element to return focus to. Reading document.activeElement
+// would not work: Safari does not focus buttons on click.
 export function Details({ selection, onClose, showRatings, wide }) {
-  const origin = useRef(null);
   const close = useRef(null);
   const last = useRef(selection);
   if (selection) last.current = selection;
@@ -24,8 +24,8 @@ export function Details({ selection, onClose, showRatings, wide }) {
       {shown && (
         <SheetContent side={wide ? 'right' : 'bottom'} showCloseButton={false} aria-describedby={undefined}
           className={'gap-0 overflow-y-auto wrap-anywhere ' + (wide ? 'w-[min(28rem,100%)] sm:max-w-none' : 'max-h-[85dvh] rounded-t-xl pb-[env(safe-area-inset-bottom)]')}
-          onOpenAutoFocus={event => { event.preventDefault(); origin.current = document.activeElement; close.current.focus(); }}
-          onCloseAutoFocus={event => { event.preventDefault(); origin.current?.focus({ preventScroll: true }); }}>
+          onOpenAutoFocus={event => { event.preventDefault(); close.current.focus(); }}
+          onCloseAutoFocus={event => { event.preventDefault(); shown.origin?.focus({ preventScroll: true }); }}>
           <SheetHeader className="flex-row flex-wrap items-start justify-between">
             <SheetTitle className="text-xl">{shown.programme.title}</SheetTitle>
             <SheetClose asChild><Button ref={close} variant="outline" className="min-h-11">Schließen</Button></SheetClose>

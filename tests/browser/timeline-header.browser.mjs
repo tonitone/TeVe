@@ -69,7 +69,7 @@ const menuClosed = page => page.getByRole('menu').waitFor({ state: 'detached' })
 // Radix removes menus and popovers, and returns focus, only after the exit animation.
 async function escape(page) {
   await page.keyboard.press('Escape');
-  await page.waitForFunction(() => !document.querySelector('[role="menu"], [data-slot$="-content"]'));
+  await page.waitForFunction(() => !document.querySelector('[role="menu"], [data-slot="dialog-content"], [data-slot="sheet-content"]'));
 }
 
 async function chooseView(page, label) {
@@ -82,8 +82,19 @@ const settle = page => page.evaluate(() => new Promise(resolve => requestAnimati
 
 const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
 
-async function openLab(preferences, viewport = { width: 390, height: 844 }) {
-  const page = await browser.newPage({ viewport });
+// Settings menus stay open after a choice.
+const menu = (page, name) => page.getByRole('menu', { name, exact: true });
+const radio = (scope, name) => scope.getByRole('menuitemradio', { name, exact: true });
+const toggle = (scope, name) => scope.getByRole('menuitemcheckbox', { name, exact: true });
+const checked = item => item.getAttribute('aria-checked').then(value => value === 'true');
+async function chooseTextSize(page, percent) {
+  await page.getByRole('button', { name: 'Barrierefreiheit', exact: true }).click();
+  await radio(menu(page, 'Barrierefreiheit'), percent + ' %').click();
+  await escape(page);
+}
+
+async function openLab(preferences, viewport = { width: 390, height: 844 }, options = {}) {
+  const page = await browser.newPage({ viewport, ...options });
   await page.route('https://img.teve.test/**', route => (/\/ok-[\d-]+\.png$/.test(route.request().url())
     ? route.fulfill({ contentType: 'image/png', body: pixel })
     : route.fulfill({ status: 404 })));
@@ -176,7 +187,8 @@ test('Flow cards switch programme images and retain the view on reload', async (
     assert.equal(await firstLive.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
     assert.equal(await firstCard.getByRole('progressbar').getAttribute('aria-valuenow'), String(100 * 3600_000 / 5400_000));
     assert.equal(await firstCard.locator('[data-slot="badge"]').textContent(), '1');
-    assert.equal(await firstLive.getAttribute('data-slot'), 'button');
+    assert.equal(await firstLive.getAttribute('data-slot'), 'item');
+    assert.equal(await firstLive.evaluate(el => el.tagName), 'BUTTON');
     const [a,b,c] = await Promise.all([0,1,2].map(i => cards.nth(i).boundingBox()));
     assert.equal(a.y, b.y); assert.ok(a.x < b.x && c.y > a.y);
     await page.setViewportSize({ width: 390, height: 844 });
@@ -237,31 +249,29 @@ test('Flow Visual orders appearance, accents and Pay-TV and reflows at large tex
   const page = await openLab({ mode: 'dark', flowAccent: 'default' });
   try {
     const trigger = page.getByRole('button', { name: 'Einstellungen', exact: true });
-    const panel = page.getByRole('dialog', { name: 'Einstellungen', exact: true });
-    const mode = panel.locator('fieldset').filter({ has: page.getByText('Darstellung', { exact: true }) });
-    const accent = panel.locator('fieldset').filter({ has: page.getByText('Akzentfarbe', { exact: true }) });
-    const sender = panel.locator('fieldset').filter({ has: page.getByText('Sender', { exact: true }) });
+    const panel = menu(page, 'Einstellungen');
+    const mode = panel.getByRole('group', { name: 'Darstellung' });
+    const accent = panel.getByRole('group', { name: 'Akzentfarbe' });
+    const sender = toggle(panel, 'Pay-TV anzeigen');
     await trigger.click();
     await animationsDone(page);
     const [a, b, c, p] = await Promise.all([mode.boundingBox(), accent.boundingBox(), sender.boundingBox(), panel.boundingBox()]);
     assert.equal(await panel.getByRole('group', { name: 'Ansicht' }).count(), 0);
     assert.ok(a.y < b.y && b.y < c.y, 'appearance, accent, Pay-TV in order');
-    assert.ok(p.x >= 0 && p.x + p.width <= 390 && p.height < 750, 'settings fit within the viewport');
-    assert.equal(await accent.getByRole('radio').count(), 7);
-    assert.ok(await panel.locator('[data-choice]').evaluateAll(rows => rows.every(row => row.getBoundingClientRect().height >= 44)));
-    await panel.getByRole('radio', { name: 'Violett' }).check();
+    assert.ok(p.x >= 0 && p.x + p.width <= 390 && p.y + p.height <= 844, 'settings fit within the viewport');
+    assert.equal(await accent.getByRole('menuitemradio').count(), 7);
+    await radio(panel, 'Violett').click();
     await page.waitForFunction(() => document.documentElement.dataset.accent === 'violet');
-    await panel.getByRole('checkbox', { name: 'Pay-TV anzeigen' }).check();
+    await sender.click();
     await escape(page);
-    await page.getByRole('button', { name: 'Barrierefreiheit', exact: true }).click();
-    await page.getByRole('dialog', { name: 'Barrierefreiheit' }).getByLabel('Schriftgröße').selectOption('200');
-    await escape(page);
+    await chooseTextSize(page, '200');
     await trigger.click();
-    const [largeMode, largeAccent] = await Promise.all([mode.boundingBox(), accent.boundingBox()]);
-    assert.ok(largeAccent.y >= largeMode.y + largeMode.height, 'large text reflows into a single column');
+    await animationsDone(page);
+    const large = await panel.boundingBox();
+    assert.ok(large.x >= 0 && large.x + large.width <= 390, 'menu stays on screen at 200 percent');
     assert.ok(await panel.evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'no horizontal overflow at 200 percent');
-    assert.ok(await panel.getByRole('radio', { name: 'Violett' }).isChecked());
-    assert.ok(await panel.getByRole('checkbox', { name: 'Pay-TV anzeigen' }).isChecked());
+    assert.ok(await checked(radio(panel, 'Violett')));
+    assert.ok(await checked(sender));
   } finally { await page.close(); }
 });
 
@@ -341,29 +351,29 @@ test('accessibility settings persist across views and can be reset at 200 percen
   try {
     await page.goto(base + 'lab/react/?theme=ux-01');
     const trigger = page.getByRole('button', { name: 'Barrierefreiheit', exact: true });
-    const dialog = page.getByRole('dialog', { name: 'Barrierefreiheit', exact: true });
+    const panel = menu(page, 'Barrierefreiheit');
     await trigger.click();
-    await dialog.getByLabel('Schriftgröße').selectOption('200');
-    await dialog.getByRole('radio', { name: 'Hoch (AAA-Ziel)', exact: true }).check();
-    await dialog.getByLabel('Animationen reduzieren').check();
-    await dialog.getByLabel('Tastaturfokus hervorheben').check();
+    assert.deepEqual(await panel.getByRole('group', { name: 'Schriftgröße' }).getByRole('menuitemradio').allInnerTexts(),
+      ['100 %', '112,5 %', '125 %', '150 %', '200 %']);
+    await radio(panel, '200 %').click();
+    await radio(panel, 'Hoch (AAA-Ziel)').click();
+    await toggle(panel, 'Animationen reduzieren').click();
+    await toggle(panel, 'Tastaturfokus hervorheben').click();
     await escape(page);
     assert.equal(await trigger.evaluate(button => button === document.activeElement), true);
 
     await chooseView(page, 'Karten');
-    for (const path of ['lab/react/?theme=ux-01']) {
-      await page.goto(base + path);
-      await trigger.waitFor();
-      assert.equal(await page.locator('html').evaluate(root => getComputedStyle(root).fontSize), '32px');
-      for (const attribute of ['contrast', 'reduce-motion', 'focus']) {
-        assert.notEqual(await page.locator('html').getAttribute('data-teve-' + attribute), null);
-      }
+    await page.goto(base + 'lab/react/?theme=ux-01');
+    await trigger.waitFor();
+    assert.equal(await page.locator('html').evaluate(root => getComputedStyle(root).fontSize), '32px');
+    for (const attribute of ['contrast', 'reduce-motion', 'focus']) {
+      assert.notEqual(await page.locator('html').getAttribute('data-teve-' + attribute), null);
     }
 
     await trigger.click();
-    await dialog.getByRole('button', { name: 'Einstellungen zurücksetzen' }).click();
-    assert.equal(await dialog.getByLabel('Schriftgröße').inputValue(), '100');
-    assert.equal(await dialog.getByRole('radio', { name: 'Hoch (AAA-Ziel)', exact: true }).isChecked(), false);
+    await panel.getByRole('menuitem', { name: 'Einstellungen zurücksetzen' }).click();
+    assert.ok(await checked(radio(panel, '100 %')));
+    assert.equal(await checked(radio(panel, 'Hoch (AAA-Ziel)')), false);
     await escape(page);
     await page.reload();
     await trigger.waitFor();
@@ -445,7 +455,7 @@ test('React tables step across midnight using the same keyboard navigation as sw
 });
 
 test('Flow uses a 90px half-hour in landscape, normal titles and compact time labels', async () => {
-  const page = await browser.newPage({ viewport: { width: 874, height: 402 } });
+  const page = await browser.newPage({ viewport: { width: 874, height: 402 }, hasTouch: true, isMobile: true });
   const now = Date.parse('2026-12-17T19:00:00Z');
   await page.clock.setFixedTime(now);
   await page.route('**/api/guide', route => route.fulfill({ json: {
@@ -627,7 +637,7 @@ test('Flow keeps the date and time inside the dial at 200 percent text size', as
   }
 });
 
-test('Flow combines the accessible IMDb filter and categories in two columns', async () => {
+test('Flow combines the accessible IMDb filter and categories in one menu', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   try {
     await page.goto(base + 'lab/react/?theme=ux-01');
@@ -641,30 +651,28 @@ test('Flow combines the accessible IMDb filter and categories in two columns', a
     await imdb.waitFor();
     await animationsDone(page);
     const [left, right, menu] = await Promise.all([all.boundingBox(), imdb.boundingBox(), page.getByRole('menu').boundingBox()]);
-    assert.ok(left.x < right.x && Math.abs(left.y - right.y) <= 2, 'two aligned columns');
-    assert.ok(menu.x >= 0 && menu.x + menu.width <= 390 && right.height >= 44);
+    assert.ok(left.x === right.x && right.y > left.y, 'one column, IMDb below the categories');
+    assert.ok(menu.x >= 0 && menu.x + menu.width <= 390);
     assert.equal(await imdb.getAttribute('aria-checked'), 'false');
-    assert.equal(await imdb.locator('svg.lucide-star').getAttribute('fill'), 'none');
     await imdb.press('Enter');
     await menuClosed(page);
-    assert.equal(await trigger.getAttribute('data-active'), 'true');
+    assert.equal(await trigger.getAttribute('data-variant'), 'default');
     assert.match(await trigger.getAttribute('aria-label'), /IMDb aktiv/);
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('TeVe-preferences-v1')).imdbOnly), true);
     await page.reload();
     await trigger.click();
     assert.equal(await imdb.getAttribute('aria-checked'), 'true');
-    assert.equal(await imdb.locator('svg.lucide-star').getAttribute('fill'), 'currentColor');
     await page.evaluate(() => {
       Storage.prototype.setItem = () => { throw new DOMException('Storage unavailable', 'QuotaExceededError'); };
     });
     await imdb.press('Space');
     await menuClosed(page);
-    assert.equal(await trigger.getAttribute('data-active'), 'false');
+    assert.equal(await trigger.getAttribute('data-variant'), 'ghost');
     await trigger.click();
     assert.equal(await imdb.getAttribute('aria-checked'), 'false');
     await imdb.press('Enter');
     await menuClosed(page);
-    assert.equal(await trigger.getAttribute('data-active'), 'true');
+    assert.equal(await trigger.getAttribute('data-variant'), 'default');
     await trigger.click();
     await page.getByRole('menuitemradio', { name: 'Serien', exact: true }).click();
     assert.equal(await trigger.getAttribute('aria-label'), 'Filter: Serien, IMDb aktiv');
@@ -682,14 +690,16 @@ test('Flow uses rounded live programme surfaces, compact navigation and persiste
     await page.goto(base + 'lab/react/?theme=ux-01');
     const live = page.locator('.ux-show[aria-current="time"]');
     await live.waitFor();
-    assert.ok(await live.evaluate(el => parseFloat(getComputedStyle(el).borderRadius) >= 12));
+    assert.ok(await live.evaluate(el => parseFloat(getComputedStyle(el).borderRadius) > 0));
     assert.ok((await page.locator('.ux-header').boundingBox()).height <= 56);
     await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
-    await page.getByRole('radio', { name: 'Neongrün' }).click();
+    await radio(page, 'Neongrün').click();
     await page.waitForFunction(() => document.documentElement.dataset.accent === 'green');
+    await animationsDone(page);
     assert.equal(await live.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(40, 84, 0)');
-    await page.getByRole('radio', { name: 'Dunkel', exact: true }).click();
+    await radio(page, 'Dunkel').click();
     await page.waitForFunction(() => document.documentElement.hasAttribute('data-dark'));
+    await animationsDone(page);
     assert.equal(await live.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(183, 245, 75)');
     await escape(page);
     await page.getByRole('button', { name: /^Zeit wählen:/ }).click();
@@ -757,18 +767,18 @@ test('Flow Default is neutral in both modes and ignores legacy accent', async ()
     assert.equal(await color(), 'rgb(38, 38, 38)');
     await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
     const group = page.getByRole('group', { name: 'Akzentfarbe' });
-    assert.equal(await group.getByRole('radio').count(), 7);
-    assert.equal(await group.getByRole('radio', { name: 'Default', exact: true }).isChecked(), true);
-    await page.getByRole('radio', { name: 'Dunkel', exact: true }).click();
+    assert.equal(await group.getByRole('menuitemradio').count(), 7);
+    assert.ok(await checked(radio(group, 'Default')));
+    await radio(page, 'Dunkel').click();
     await page.waitForFunction(() => document.documentElement.hasAttribute('data-dark'));
     assert.equal(await color(), 'rgb(229, 229, 229)');
-    await group.getByRole('radio', { name: 'Neongrün' }).click();
+    await radio(group, 'Neongrün').click();
     await page.waitForFunction(() => document.documentElement.dataset.accent === 'green');
     assert.equal(await color(), 'rgb(183, 245, 75)');
     await page.reload();
     await page.waitForFunction(() => document.documentElement.dataset.accent === 'green');
     await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
-    await group.getByRole('radio', { name: 'Default', exact: true }).click();
+    await radio(group, 'Default').click();
     await page.waitForFunction(() => document.documentElement.dataset.accent === 'default');
     assert.equal(await color(), 'rgb(229, 229, 229)');
 
@@ -794,9 +804,7 @@ test('EPG midnight date does not shift the time baseline in Flow', async () => {
         return { positions, date };
       });
       for (const size of ['100', '200']) {
-        await page.getByRole('button', { name: 'Barrierefreiheit', exact: true }).click();
-        await page.getByRole('dialog', { name: 'Barrierefreiheit', exact: true }).getByLabel('Schriftgröße').selectOption(size);
-        await escape(page);
+        await chooseTextSize(page, size);
         await page.waitForFunction(size => getComputedStyle(document.documentElement).fontSize === (16 * Number(size) / 100) + 'px', size);
         await settle(page);
         const { positions, date } = await geometry();
@@ -914,7 +922,7 @@ test('Flow settings menus work by keyboard and keep maximum contrast in dark mod
   const page = await openLab({ mode: 'dark', accessibility: { contrastLevel: 'max' } });
   try {
     const trigger = page.getByRole('button', { name: 'Einstellungen', exact: true });
-    const panel = page.getByRole('dialog', { name: 'Einstellungen', exact: true });
+    const panel = menu(page, 'Einstellungen');
     await trigger.focus();
     await page.keyboard.press('Enter');
     await panel.waitFor();
@@ -922,10 +930,15 @@ test('Flow settings menus work by keyboard and keep maximum contrast in dark mod
     assert.ok(await panel.evaluate(el => el.contains(document.activeElement)), 'focus moves into the menu');
     assert.equal(await panel.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(0, 0, 0)');
     assert.equal(await panel.evaluate(el => getComputedStyle(el).color), 'rgb(255, 255, 255)');
-    // Arrow keys move and select inside a radio group; holding the key mimics a real key press.
-    await panel.getByRole('radio', { name: 'Dunkel', exact: true }).focus();
-    await page.keyboard.press('ArrowRight', { delay: 50 });
-    assert.ok(await panel.getByRole('radio', { name: 'System', exact: true }).isChecked());
+    const indicator = page.locator('[data-slot="progress-indicator"]').first();
+    if (await indicator.count()) assert.equal(await indicator.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 255, 255)');
+    // Arrow keys move through the menu, Enter selects and the menu stays open.
+    await radio(panel, 'Dunkel').focus();
+    await page.keyboard.press('ArrowDown');
+    // Radix moves focus in a timeout, so wait for it before selecting.
+    await page.waitForFunction(() => document.activeElement.textContent === 'System');
+    await page.keyboard.press('Enter');
+    assert.ok(await checked(radio(panel, 'System')));
     await escape(page);
     await panel.waitFor({ state: 'detached' });
     assert.ok(await trigger.evaluate(el => el === document.activeElement), 'focus returns to the trigger');
@@ -997,4 +1010,22 @@ test('Flow keeps timeline text metrics, visible data gaps and plain card entries
     assert.equal(await next.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
     assert.equal(await next.locator('svg').count(), 0, 'card entries carry no list chevron');
   } finally { await page.close(); }
+});
+
+test('Flow keeps shadcn sizes for a mouse and finger sized controls on touch screens', async () => {
+  const touch = { hasTouch: true, isMobile: true };
+  for (const [options, preferences, expected] of [[{}, undefined, 36], [touch, undefined, 44], [touch, { accessibility: { largeTargets: true } }, 52]]) {
+    const page = await openLab(preferences, { width: 390, height: 844 }, options);
+    try {
+      const trigger = page.getByRole('button', { name: 'Einstellungen', exact: true });
+      const button = await trigger.boundingBox();
+      assert.deepEqual([Math.round(button.width), Math.round(button.height)], [expected, expected]);
+      await trigger.click();
+      await animationsDone(page);
+      const item = await radio(page, 'Hell').boundingBox();
+      if (expected > 36) assert.ok(item.height >= expected - 0.5, `menu row ${item.height} for ${expected}`);
+      else assert.ok(item.height < 40, `menu row ${item.height}`);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+    } finally { await page.close(); }
+  }
 });

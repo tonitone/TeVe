@@ -120,11 +120,6 @@
   /* Undo the two preflight defaults that would change the EPG's text metrics. */
   .timeline-scroll small { font-size: smaller; }
   .programme-slot-content { letter-spacing: normal; }
-  [data-slot="popover-content"], [data-slot="dialog-content"], [data-slot="sheet-content"] { line-height: 1.35; }
-  :is([data-slot="button"], [data-slot="input"], [data-slot="native-select"], [data-slot^="dropdown-menu-"], [data-slot="checkbox"], [data-slot="radio-group-item"]):focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 2px;
-  }
 }
 
 /* Accessibility preferences (set as attributes by web/accessibility.js). */
@@ -139,6 +134,8 @@ html[data-teve-contrast][data-dark] {
   --teve-contrast-selected: #142d50;
 }
 html[data-teve-max-contrast] { --teve-contrast-selected: #000 !important; }
+/* The selected colour is black in both modes; on a black page the progress needs the ink colour. */
+html[data-teve-max-contrast][data-dark] [data-slot="progress-indicator"] { background: var(--foreground); }
 html[data-teve-contrast] .timeline-scroll {
   --slot-background: var(--teve-contrast-bg);
   --live-background: var(--teve-contrast-selected);
@@ -146,8 +143,14 @@ html[data-teve-contrast] .timeline-scroll {
   --live-border: var(--teve-contrast-ink);
   --now-color: var(--teve-contrast-ink);
 }
-html[data-teve-large-targets] :is(button:not([role="radio"], [role="checkbox"]), select, [data-choice]) { min-height: 52px; }
-html[data-teve-large-targets] :is(.ux-menu-trigger) { min-width: 52px; }
+/* shadcn sizes suit a mouse. Fingers get at least 44px, the "larger controls" preference 52px. */
+@media (pointer: coarse) {
+  :is(button[data-variant], [data-slot="input"], [role^="menuitem"]) { min-height: 44px; }
+  button[data-size^="icon"] { min-width: 44px; }
+}
+html[data-teve-large-targets] :is(button[data-variant], [data-slot="input"], [role^="menuitem"]) { min-height: 52px; }
+html[data-teve-large-targets] button[data-size^="icon"] { min-width: 52px; }
+html[data-teve-contrast] :focus-visible { outline: 3px solid var(--foreground); outline-offset: 2px; }
 html[data-teve-focus] :focus-visible {
   outline: 3px solid #fff !important;
   outline-offset: -3px !important;

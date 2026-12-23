@@ -79,11 +79,6 @@ html[data-teve-contrast] .ux-page .timeline-now { background: var(--teve-contras
   .ux-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: .375rem; }
 }
 
-/* Channel numbers in lists stay inverted and independent of the accent colour. */
-.ux-page .channel-number { background: var(--foreground); color: var(--background); }
-.ux-page .ux-show[aria-current="time"] .channel-number { background: var(--primary-foreground); color: var(--primary); }
-html[data-teve-contrast] .ux-page .ux-show[aria-current="time"] .channel-number { background: #fff; color: #000; }
-
 /* Maximum and high contrast: every surface needs a visible boundary. */
 html[data-teve-contrast] .ux-page :is(.ux-show, .ux-next, .ux-time-trigger) { outline: 1px solid var(--foreground); outline-offset: -2px; }
 html[data-teve-contrast] .ux-page :is(.ux-show, .ux-next, .ux-time-trigger):focus-visible { outline: 3px solid currentColor; outline-offset: -3px; }
@@ -98,4 +93,3 @@ html[data-teve-contrast] .ux-cards :is([data-slot="progress"], [data-slot="badge
 .wheel-readout time { font-size: 1rem; font-weight: 650; }
 .wheel-ticks { position: absolute; bottom: 0; height: 6px; width: 100%; opacity: .7; background: repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 6px); mask-image: linear-gradient(90deg, transparent, black 30%, black 70%, transparent); }
 .wheel-dial::after { content: ''; position: absolute; bottom: 0; left: 50%; width: 2px; height: 8px; background: var(--primary); }
-html[data-teve-large-targets] :is(.wheel-dial, [role^="menuitem"]) { min-height: 52px; }

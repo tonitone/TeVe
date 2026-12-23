@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from './ui/button';
-import { Dialog, DialogContent, DialogFooter, DialogTitle, DialogTrigger } from './ui/dialog';
+import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
-import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle } from './ui/sheet';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from './ui/sheet';
 import { ProgrammeImage } from './programme-views.jsx';
 import { TimeWheel } from './time-wheel.jsx';
 import { calendarDay, clock, score, shortDate, timeRange } from './formats.js';
@@ -14,7 +14,6 @@ import { slotOnDay } from '../../web/programme-time.js';
 // selection carries the element to return focus to. Reading document.activeElement
 // would not work: Safari does not focus buttons on click.
 export function Details({ selection, onClose, showRatings, wide }) {
-  const close = useRef(null);
   const last = useRef(selection);
   if (selection) last.current = selection;
   const shown = last.current;
@@ -22,15 +21,13 @@ export function Details({ selection, onClose, showRatings, wide }) {
   return (
     <Sheet open={!!selection} onOpenChange={open => !open && onClose()}>
       {shown && (
-        <SheetContent side={wide ? 'right' : 'bottom'} showCloseButton={false} aria-describedby={undefined}
-          className={'gap-0 overflow-y-auto wrap-anywhere ' + (wide ? 'w-[min(28rem,100%)] sm:max-w-none' : 'max-h-[85dvh] rounded-t-xl pb-[env(safe-area-inset-bottom)]')}
-          onOpenAutoFocus={event => { event.preventDefault(); close.current.focus(); }}
+        <SheetContent side={wide ? 'right' : 'bottom'} aria-describedby={undefined}
+          className={'overflow-y-auto wrap-anywhere ' + (wide ? '' : 'max-h-[85dvh] pb-[env(safe-area-inset-bottom)]')}
           onCloseAutoFocus={event => { event.preventDefault(); shown.origin?.focus({ preventScroll: true }); }}>
-          <SheetHeader className="flex-row flex-wrap items-start justify-between">
-            <SheetTitle className="text-xl">{shown.programme.title}</SheetTitle>
-            <SheetClose asChild><Button ref={close} variant="outline" className="min-h-11">Schließen</Button></SheetClose>
+          <SheetHeader className="pr-10">
+            <SheetTitle>{shown.programme.title}</SheetTitle>
           </SheetHeader>
-          <div className="grid gap-3 px-4 pb-4 leading-normal">
+          <div className="grid gap-3 px-4 pb-4 text-sm">
             <p className="m-0">{shown.channel.name} · {shortDate.format(shown.programme.start)} · {timeRange(shown.programme)}</p>
             {showRatings && Number.isFinite(shown.programme.rating) && <p className="m-0">IMDb {score.format(shown.programme.rating)}</p>}
             <ProgrammeImage programme={shown.programme} eager />
@@ -75,17 +72,17 @@ export function TimeDialog({ bounds, now, target, time, day, anchorTime, error, 
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
       <DialogTrigger asChild>
-        <Button variant="secondary" type="button" className="ux-time-trigger min-h-11 rounded-full px-2 tabular-nums" aria-label={`Zeit wählen: ${time}`} title="Zeit wählen">
+        <Button variant="ghost" type="button" className="ux-time-trigger px-2 tabular-nums" aria-label={`Zeit wählen: ${time}`} title="Zeit wählen">
           {time}
         </Button>
       </DialogTrigger>
-      <DialogContent showCloseButton={false} aria-describedby={undefined} className="max-h-[calc(100dvh-1rem)] max-w-[calc(100%-1rem)] overflow-y-auto p-4 wrap-anywhere sm:max-w-md">
-        <form className="grid min-w-0 gap-3" onSubmit={event => { event.preventDefault(); choose(draftTime, draftDay, draftInstant); }}>
-          <DialogTitle>Zeit wählen</DialogTitle>
+      <DialogContent aria-describedby={undefined} className="max-h-[calc(100dvh-1rem)] overflow-y-auto wrap-anywhere">
+        <form className="grid min-w-0 gap-4" onSubmit={event => { event.preventDefault(); choose(draftTime, draftDay, draftInstant); }}>
+          <DialogHeader><DialogTitle>Zeit wählen</DialogTitle></DialogHeader>
           <div className="flex items-center justify-between gap-1 text-center font-semibold" role="group" aria-label="Programmtag">
-            <Button variant="outline" size="icon" type="button" className="size-11" onClick={() => moveDay(-1)} disabled={!hasDay(-1)} aria-label="Vorheriger Tag"><ChevronLeft aria-hidden="true" /></Button>
+            <Button variant="outline" size="icon" type="button" onClick={() => moveDay(-1)} disabled={!hasDay(-1)} aria-label="Vorheriger Tag"><ChevronLeft aria-hidden="true" /></Button>
             <span aria-live="polite">{today ? `Heute, ${shortDate.format(draftDay).split(', ').at(-1)}` : shortDate.format(draftDay)}</span>
-            <Button variant="outline" size="icon" type="button" className="size-11" onClick={() => moveDay(1)} disabled={!hasDay(1)} aria-label="Nächster Tag"><ChevronRight aria-hidden="true" /></Button>
+            <Button variant="outline" size="icon" type="button" onClick={() => moveDay(1)} disabled={!hasDay(1)} aria-label="Nächster Tag"><ChevronRight aria-hidden="true" /></Button>
           </div>
           {bounds && <TimeWheel bounds={bounds} now={now} value={wheelTime}
             onChange={instant => {
@@ -95,17 +92,17 @@ export function TimeDialog({ bounds, now, target, time, day, anchorTime, error, 
               onError('');
             }}
             onNow={() => { onNow(); setOpen(false); }} />}
-          <Button variant={!target.live && time === '20:15' ? 'default' : 'outline'} type="button" className="min-h-11" aria-pressed={!target.live && time === '20:15'}
+          <Button variant={!target.live && time === '20:15' ? 'default' : 'outline'} type="button" aria-pressed={!target.live && time === '20:15'}
             onClick={() => choose('20:15', draftDay)}>20:15</Button>
           <div className="flex flex-wrap items-center gap-2">
-            <Label htmlFor="ux-time" className="text-base">Uhrzeit</Label>
-            <Input id="ux-time" type="time" className="h-11 w-auto max-w-full" value={draftTime} required
+            <Label htmlFor="ux-time">Uhrzeit</Label>
+            <Input id="ux-time" type="time" className="w-auto max-w-full" value={draftTime} required
               onChange={event => { setDraftTime(event.target.value); setDraftInstant(null); onError(''); }} />
           </div>
           {error && <p role="alert" className="m-0 text-destructive">{error}</p>}
-          <DialogFooter className="flex-row flex-wrap justify-end">
-            <Button variant="outline" type="button" className="min-h-11" onClick={() => setOpen(false)}>Abbrechen</Button>
-            <Button className="min-h-11">Übernehmen</Button>
+          <DialogFooter>
+            <DialogClose asChild><Button variant="outline" type="button">Abbrechen</Button></DialogClose>
+            <Button>Übernehmen</Button>
           </DialogFooter>
         </form>
       </DialogContent>

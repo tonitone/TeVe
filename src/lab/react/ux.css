@@ -15,20 +15,7 @@
 }
 
 
-.ux-page button:where(:not([data-slot="button"])), .ux-page input { font: inherit; }
 .ux-page [data-slot="button"] { min-height: 44px; min-width: 44px; }
-.ux-page button:where(:not([data-slot="button"])) {
-  min-height: 44px;
-  min-width: 44px;
-  padding: .3em .65em;
-  border: 1px solid var(--ux-line);
-  border-radius: .5rem;
-  background: var(--ux-paper);
-  color: var(--ux-ink);
-  cursor: pointer;
-}
-.ux-page button:where(:not([data-slot="button"])):disabled { opacity: .6; cursor: default; }
-.ux-page button[aria-pressed="true"] { background: var(--ux-active); color: #fff; border-color: var(--ux-active); }
 .ux-page :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 
 .ux-skip:not(:focus) { position: absolute; clip-path: inset(50%); }
@@ -46,14 +33,10 @@
   padding-inline: max(.75rem, env(safe-area-inset-left)) max(.75rem, env(safe-area-inset-right));
 }
 .ux-toolbar { display: grid; gap: .375rem .75rem; padding-block: .375rem; }
-.ux-brand, .ux-day, .ux-times, .ux-filters { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem; }
+.ux-brand, .ux-filters { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem; }
 .ux-brand { justify-content: space-between; gap: .5rem; }
 .ux-brand-name { margin: 0; font-size: 1.55rem; font-weight: 780; letter-spacing: -.05em; }
-.ux-brand button { font-size: .875rem; }
-.ux-day { flex-wrap: nowrap; justify-content: space-between; text-align: center; font-weight: 650; }
-.ux-day button { font-size: 1.25rem; }
-.ux-times, .ux-filters { font-size: .875rem; }
-.ux-times button, .ux-filters button { flex: 1 1 auto; }
+.ux-filters { font-size: .875rem; }
 .ux-content { padding-block: .5rem 1rem; }
 .ux-list { max-width: 44rem; margin: 0 auto; padding: 0; list-style: none; }
 .ux-channel { padding: .65rem .15rem; border-bottom: 1px solid var(--ux-line); }
@@ -83,36 +66,6 @@
 .ux-next strong { font-size: .875rem; }
 .ux-channel [data-slot="progress"] { display: block; width: 100%; height: .3rem; margin: .3rem 0; accent-color: var(--ux-active); }
 
-.ux-dialog {
-  width: min(28rem, calc(100% - 1rem));
-  max-width: none;
-  max-height: calc(100dvh - 1rem);
-  padding: 1rem;
-  border: 1px solid var(--ux-line);
-  border-radius: .85rem;
-  color: var(--ux-ink);
-  background: var(--ux-paper);
-  overflow: auto;
-  overflow-wrap: anywhere;
-}
-.ux-dialog::backdrop { background: rgb(0 0 0 / .55); }
-.ux-dialog h2 { margin: 0 0 .5em; font-size: 1.2rem; }
-.ux-dialog p { line-height: 1.5; }
-.ux-dialog input[type="time"] { max-width: 100%; min-height: 44px; }
-.ux-dialog-head, .ux-dialog-actions { display: flex; align-items: start; flex-wrap: wrap; gap: .5rem; }
-.ux-dialog-head { justify-content: space-between; }
-.ux-dialog-actions { justify-content: end; margin-top: .75rem; }
-.ux-settings { display: grid; }
-.ux-settings label { display: flex; align-items: center; gap: .5em; min-height: 44px; }
-.ux-settings input { inline-size: 1em; block-size: 1em; flex: none; margin: 0; }
-.ux-details {
-  width: 100%;
-  max-height: 85dvh;
-  margin: auto auto 0;
-  padding-bottom: max(1rem, env(safe-area-inset-bottom));
-  border-radius: 1rem 1rem 0 0;
-}
-
 .ux-page .timeline-scroll { margin-top: 0; --now-color: #9c3d03; }
 .ux-page .programme-slot-content {
   min-width: min(100%, 2.75rem);
@@ -125,18 +78,9 @@
   border: 0;
 }
 .ux-page .programme-slot-content > * { max-width: 100%; }
+/* The timeline keeps the inherited font and line height. */
+.ux-page button.programme-slot-content { font: inherit; }
 [data-dark] .ux-page .timeline-scroll { --now-color: #ffb86b; }
-
-@media (min-width: 54rem) {
-  .ux-details {
-    inset: 0 0 0 auto;
-    width: min(28rem, 100%);
-    height: 100dvh;
-    max-height: none;
-    margin: 0;
-    border-radius: 0;
-  }
-}
 
 @media (max-width: 35rem) {
   html { scroll-padding-bottom: 8rem; }
@@ -161,8 +105,6 @@ html[data-teve-contrast] .ux-page .timeline-scroll { --now-color: var(--teve-con
 @media (orientation: landscape) and (min-width: 600px), (min-width: 54rem) {
   .ux-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .625rem; }
   .ux-brand { flex: 1 0 100%; }
-  .ux-day, .ux-times, .ux-filters { max-width: 100%; flex-wrap: wrap; justify-content: start; }
-  .ux-times button, .ux-filters button { flex: none; }
   .ux-filters { margin-inline-start: auto; }
   .ux-content { padding-block: .25rem; }
   .ux-page .programme-slot-content { padding-inline: .25rem; min-width: 0; }
@@ -182,11 +124,8 @@ html[data-teve-contrast] .ux-page .timeline-scroll { --now-color: var(--teve-con
 .ux-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .125rem .375rem; padding-block: .25rem; }
 .ux-nav-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0; margin-inline-start: auto; }
 .ux-page .ux-nav-actions > button { border: 0; border-radius: 999px; background: transparent; padding: 0 .4rem; display: grid; place-items: center; }
-.ux-page .ux-nav-actions .ux-time-trigger { font-variant-numeric: tabular-nums; background: var(--ux-cell); padding: 0 .55rem; }
-.ux-page .ux-nav-actions .ux-view-trigger { min-width: 44px; min-height: 44px; }
-.ux-page .ux-nav-actions .ux-view-trigger svg { width: 22px; height: 22px; }
+.ux-page .ux-nav-actions .ux-time-trigger { background: var(--ux-cell); padding: 0 .55rem; }
 .ux-page .ux-nav-actions .ux-filter-trigger[data-active="true"] { color: var(--ux-active-ink); background: var(--ux-active); }
-.ux-page button[aria-pressed="true"] { color: var(--ux-active-ink); }
 .ux-page .ux-content { padding-block-start: .25rem; }
 .ux-page .ux-channel { padding: .25rem 0; border: 0; }
 .ux-page .ux-channel h2 { margin: 0 0 .25rem .25rem; line-height: 1.15; }
@@ -194,10 +133,6 @@ html[data-teve-contrast] .ux-page .timeline-scroll { --now-color: var(--teve-con
 .ux-page .ux-channel .ux-show[aria-current="time"] { background: var(--ux-active); color: var(--ux-active-ink); }
 .ux-page .ux-show[aria-current="time"] .ux-show-time { color: inherit; }
 .ux-page .ux-channel [data-slot="progress"] { height: .2rem; margin: .125rem .25rem .25rem; width: calc(100% - .5rem); }
-.ux-page .ux-dialog { border-radius: 1rem; }
-.ux-page .ux-dialog .time-wheel { margin: .75rem 0; flex-wrap: wrap; }
-.ux-page .ux-dialog .wheel-dial { flex: 1; min-width: 6rem; }
-.ux-page .ux-dialog .ux-times { margin-block: .5rem; }
 .ux-page .timeline-scroll {
   --channel-width: 7rem;
   --timeline-row-height: 3.5rem;

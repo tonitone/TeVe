@@ -97,11 +97,16 @@
   --muted-foreground: var(--foreground);
   --accent: var(--background);
   --accent-foreground: var(--foreground);
-  --primary: var(--teve-contrast-selected);
-  --primary-foreground: #fff;
   --border: var(--foreground);
-  --input: var(--foreground);
+  /* Also the track of a switched-off Switch, so it must differ from the foreground. */
+  --input: #595959;
   --ring: var(--foreground);
+}
+:root[data-teve-contrast][data-dark] { --input: #a6a6a6; }
+/* High contrast keeps the chosen accent, which reaches 7:1. Maximum contrast overrides it. */
+:root[data-teve-max-contrast] {
+  --primary: var(--foreground) !important;
+  --primary-foreground: var(--background) !important;
 }
 :root { color-scheme: light; }
 :root[data-dark] { color-scheme: dark; }
@@ -126,35 +131,35 @@
 html[data-teve-contrast] {
   --teve-contrast-bg: #fff;
   --teve-contrast-ink: #000;
-  --teve-contrast-selected: #002d68;
 }
 html[data-teve-contrast][data-dark] {
   --teve-contrast-bg: #000;
   --teve-contrast-ink: #fff;
-  --teve-contrast-selected: #142d50;
 }
-html[data-teve-max-contrast] { --teve-contrast-selected: #000 !important; }
-/* The selected colour is black in both modes; on a black page the progress needs the ink colour. */
-html[data-teve-max-contrast][data-dark] [data-slot="progress-indicator"] { background: var(--foreground); }
 html[data-teve-contrast] .timeline-scroll {
   --slot-background: var(--teve-contrast-bg);
-  --live-background: var(--teve-contrast-selected);
-  --live-color: #fff;
+  --live-background: var(--primary);
+  --live-color: var(--primary-foreground);
   --live-border: var(--teve-contrast-ink);
   --now-color: var(--teve-contrast-ink);
 }
 /* shadcn sizes suit a mouse. Fingers get at least 44px, the "larger controls" preference 52px. */
 @media (pointer: coarse) {
-  :is(button[data-variant], [data-slot="input"], [role^="menuitem"]) { min-height: 44px; }
+  :is(button[data-variant], [data-slot="input"], [data-slot="field-label"], [role^="menuitem"]) { min-height: 44px; }
   button[data-size^="icon"] { min-width: 44px; }
 }
-html[data-teve-large-targets] :is(button[data-variant], [data-slot="input"], [role^="menuitem"]) { min-height: 52px; }
+html[data-teve-large-targets] :is(button[data-variant], [data-slot="input"], [data-slot="field-label"], [role^="menuitem"]) { min-height: 52px; }
 html[data-teve-large-targets] button[data-size^="icon"] { min-width: 52px; }
 html[data-teve-contrast] :focus-visible { outline: 3px solid var(--foreground); outline-offset: 2px; }
 html[data-teve-focus] :focus-visible {
   outline: 3px solid #fff !important;
   outline-offset: -3px !important;
   box-shadow: inset 0 0 0 6px #000 !important;
+}
+/* An inset ring would cover these small controls. */
+html[data-teve-focus] :is([data-slot="radio-group-item"], [data-slot="switch"]):focus-visible {
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 3px #000 !important;
 }
 html[data-teve-reduce-motion] *,
 html[data-teve-reduce-motion] *::before,

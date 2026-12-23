@@ -4,7 +4,7 @@ import {
   DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuCheckboxItem,
 } from './ui/dropdown-menu';
 import { ChartGantt, ChevronRight, LayoutGrid, List, ListFilter, RotateCw, Smartphone } from 'lucide-react';
-import { AccessibilitySettings, accents, AppSettings } from './settings-sheets.jsx';
+import { AccessibilityMenu, accents, SettingsMenu } from './settings-menus.jsx';
 import { Alert, AlertDescription } from './ui/alert';
 import { Card, CardContent, CardHeader } from './ui/card';
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from './ui/empty';
@@ -243,8 +243,8 @@ export function UxApp({ Timeline }) {
             <TimeDialog bounds={bounds} now={now} target={target} time={time} day={day} anchorTime={anchor.time}
               error={timeError} onError={setTimeError} onSelect={selectTime}
               onNow={() => { setStep({ offset: 0, at: null }); setTarget({ live: true }); }} />
-            <AccessibilitySettings />
-            <AppSettings mode={mode} onMode={changeMode} accent={accent} onAccent={changeAccent}
+            <AccessibilityMenu />
+            <SettingsMenu mode={mode} onMode={changeMode} accent={accent} onAccent={changeAccent}
               showPayTv={settings.showPayTv} onShowPayTv={value => changeSetting('showPayTv', value)} />
           </div>
         </div>

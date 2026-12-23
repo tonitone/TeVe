@@ -66,6 +66,11 @@ const animationsDone = page => page.evaluate(() => Promise.all(document.getAnima
   .filter(animation => animation.effect?.getTiming().iterations !== Infinity)
   .map(animation => animation.finished.catch(() => {}))));
 const menuClosed = page => page.getByRole('menu').waitFor({ state: 'detached' });
+// Radix removes menus and popovers, and returns focus, only after the exit animation.
+async function escape(page) {
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('[role="menu"], [data-slot="popover-content"]'));
+}
 
 async function chooseView(page, label) {
   await page.getByRole('button', { name: /^Ansicht:/ }).click();
@@ -191,8 +196,7 @@ test('Flow cards switch programme images and retain the view on reload', async (
     await grid.waitFor();
     await page.getByRole('button', { name: 'Ansicht: Karten', exact: true }).click();
     assert.equal(await page.getByRole('menuitemradio', { name: 'Karten', exact: true }).getAttribute('aria-checked'), 'true');
-    await page.keyboard.press('Escape');
-    await menuClosed(page);
+    await escape(page);
     await chooseView(page, 'Liste');
     await page.getByRole('list', { name: 'Programm nach Sender' }).waitFor();
     await chooseView(page, 'Automatisch');
@@ -219,11 +223,11 @@ test('Flow is the only theme and the theme selector is disabled', async () => {
       await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
       assert.equal(await page.locator('[name=frontend]').count(), 0);
       assert.equal(await page.locator('[name=flowView]').count(), 0);
-      await page.keyboard.press('Escape');
+      await escape(page);
       await page.getByRole('button', { name: 'Ansicht: Automatisch (Liste)', exact: true }).click();
       assert.equal(await page.getByRole('menuitemradio', { name: 'Automatisch' }).getAttribute('aria-checked'), 'true');
       await page.getByRole('menuitemradio', { name: 'Karten' }).waitFor();
-      await page.keyboard.press('Escape');
+      await escape(page);
       assert.equal(await page.locator('.ux-view-switch').count(), 0);
     }
   } finally { await page.close(); }
@@ -248,10 +252,10 @@ test('Flow Visual orders appearance, accents and Pay-TV and reflows at large tex
     await panel.getByRole('radio', { name: 'Violett' }).check();
     await page.waitForFunction(() => document.documentElement.dataset.accent === 'violet');
     await panel.getByRole('checkbox', { name: 'Pay-TV anzeigen' }).check();
-    await page.keyboard.press('Escape');
+    await escape(page);
     await page.getByRole('button', { name: 'Barrierefreiheit', exact: true }).click();
     await page.getByRole('dialog', { name: 'Barrierefreiheit' }).getByLabel('Schriftgröße').selectOption('200');
-    await page.keyboard.press('Escape');
+    await escape(page);
     await trigger.click();
     const [largeMode, largeAccent] = await Promise.all([mode.boundingBox(), accent.boundingBox()]);
     assert.ok(largeAccent.y >= largeMode.y + largeMode.height, 'large text reflows into a single column');
@@ -306,13 +310,13 @@ test('Flow keeps the selected time and filter when switching to the desktop time
     await page.goto(base + 'lab/react/?theme=ux-01');
     await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
     assert.equal(await page.locator('[name=frontend]').count(), 0);
-    await page.keyboard.press('Escape');
+    await escape(page);
     await page.getByRole('button', { name: /^Zeit wählen:/ }).click();
     await page.getByRole('button', { name: '20:15', exact: true }).click();
     const film = page.getByRole('button', { name: /20:00–21:00 Abendfilm/ });
     await film.click();
     assert.equal(await page.getByRole('dialog', { name: 'Abendfilm' }).count(), 1);
-    await page.keyboard.press('Escape');
+    await escape(page);
     await film.evaluate(button => {
       if (document.activeElement !== button) throw new Error('Film should regain focus');
     });
@@ -343,7 +347,7 @@ test('accessibility settings persist across views and can be reset at 200 percen
     await dialog.getByRole('radio', { name: 'Hoch (AAA-Ziel)', exact: true }).check();
     await dialog.getByLabel('Animationen reduzieren').check();
     await dialog.getByLabel('Tastaturfokus hervorheben').check();
-    await page.keyboard.press('Escape');
+    await escape(page);
     assert.equal(await trigger.evaluate(button => button === document.activeElement), true);
 
     await chooseView(page, 'Karten');
@@ -360,7 +364,7 @@ test('accessibility settings persist across views and can be reset at 200 percen
     await dialog.getByRole('button', { name: 'Einstellungen zurücksetzen' }).click();
     assert.equal(await dialog.getByLabel('Schriftgröße').inputValue(), '100');
     assert.equal(await dialog.getByRole('radio', { name: 'Hoch (AAA-Ziel)', exact: true }).isChecked(), false);
-    await page.keyboard.press('Escape');
+    await escape(page);
     await page.reload();
     await trigger.waitFor();
     assert.equal(await page.locator('html').evaluate(root => getComputedStyle(root).fontSize), '16px');
@@ -687,7 +691,7 @@ test('Flow uses rounded live programme surfaces, compact navigation and persiste
     await page.getByRole('radio', { name: 'Dunkel', exact: true }).click();
     await page.waitForFunction(() => document.documentElement.hasAttribute('data-dark'));
     assert.equal(await live.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(183, 245, 75)');
-    await page.keyboard.press('Escape');
+    await escape(page);
     await page.getByRole('button', { name: /^Zeit wählen:/ }).click();
     const dialog = page.getByRole('dialog', { name: 'Zeit wählen' });
     const slider = dialog.getByRole('slider', { name: 'Programmzeit' });
@@ -792,7 +796,7 @@ test('EPG midnight date does not shift the time baseline in Flow', async () => {
       for (const size of ['100', '200']) {
         await page.getByRole('button', { name: 'Barrierefreiheit', exact: true }).click();
         await page.getByRole('dialog', { name: 'Barrierefreiheit', exact: true }).getByLabel('Schriftgröße').selectOption(size);
-        await page.keyboard.press('Escape');
+        await escape(page);
         await page.waitForFunction(size => getComputedStyle(document.documentElement).fontSize === (16 * Number(size) / 100) + 'px', size);
         await settle(page);
         const { positions, date } = await geometry();
@@ -922,7 +926,7 @@ test('Flow settings menus work by keyboard and keep maximum contrast in dark mod
     await panel.getByRole('radio', { name: 'Dunkel', exact: true }).focus();
     await page.keyboard.press('ArrowRight', { delay: 50 });
     assert.ok(await panel.getByRole('radio', { name: 'System', exact: true }).isChecked());
-    await page.keyboard.press('Escape');
+    await escape(page);
     await panel.waitFor({ state: 'detached' });
     assert.ok(await trigger.evaluate(el => el === document.activeElement), 'focus returns to the trigger');
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('TeVe-preferences-v1')).mode), 'system');

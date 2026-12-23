@@ -3,63 +3,75 @@ import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuGroup,
   DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuCheckboxItem,
 } from './ui/dropdown-menu';
-import { ChartGantt, LayoutGrid, List, ListFilter, RotateCw, Smartphone, Star } from 'lucide-react';
+import { ChartGantt, ChevronRight, LayoutGrid, List, ListFilter, RotateCw, Smartphone, Star } from 'lucide-react';
 import { AccessibilityMenu, accents, SettingsMenu } from './settings-menus.jsx';
+import { Alert, AlertDescription } from './ui/alert';
 import { Card } from './ui/card';
 import { Button } from './ui/button';
+import { cn } from './ui/utils';
 import { Progress } from './ui/progress';
 import { Details, TimeDialog } from './programme-dialogs.jsx';
 import { calendarDay, clock, score, shortDate, timeRange } from './formats.js';
-import { useColorScheme } from '@mui/material/styles';
 import { canStep, stepRows, installProgrammeSwipe } from '../../web/programme-step.js';
-import useMediaQuery from '@mui/material/useMediaQuery';
+import { useColorMode, useMediaQuery } from './hooks.js';
 import { useGuide } from '../use-guide.js';
 import { readPreferences, savePreferences } from '../../web/preferences.js';
 import { getProgrammeRows, programmeFilters } from '../../web/programme-filters.js';
 import { slotOnDay } from '../../web/programme-time.js';
 import { ChannelLabel, ProgrammeImage } from './programme-views.jsx';
 import { getTimelineBounds, indexEntries } from './timeline.js';
-import './ux.css';
+// Imported here so that it precedes teve-epg.css, which wins ties for the timeline.
+import './app.css';
 
 const filters = { all: 'Alle', movies: 'Filme', series: 'Serien', sport: 'Sport', mensSport: 'Männersport' };
 const views = { auto: 'Automatisch', list: 'Liste', cards: 'Karten', timeline: 'Zeitleiste' };
+const menuItem = 'min-h-11';
 const viewIcons = { auto: Smartphone, list: List, cards: LayoutGrid, timeline: ChartGantt };
 function ViewIcon({ view }) {
   const Icon = viewIcons[view];
   return <Icon className="size-[1.375rem]" aria-hidden="true" />;
 }
+const note = 'text-[0.8rem] tabular-nums opacity-90';
+
+// Lists use the standard button variants; inside cards the entries are plain ghost buttons.
 function ShowButton({ channel, programme, onOpen, next = false, channelLabel = false, reference = programme.start, live = false, showRatings = false, card = false }) {
   return (
-    <Button variant="ghost" className={next ? 'ux-next transition-none' : 'ux-show transition-none'} type="button" aria-current={live ? "time" : undefined} onClick={event => onOpen({ channel, programme, origin: event.currentTarget })}>
-      {card && <ProgrammeImage programme={programme} />}
-      <span className="ux-show-time">{next && 'Danach '}{calendarDay.format(reference) !== calendarDay.format(programme.start) && shortDate.format(programme.start) + ' · '}{next ? clock.format(programme.start) : timeRange(programme)}</span>
-      <strong>{programme.title}</strong>
-      {channelLabel && <span className="ux-show-time"><ChannelLabel channel={channel} badge={card} /></span>}
-      {showRatings && Number.isFinite(programme.rating) && <span className="ux-show-time">IMDb {score.format(programme.rating)}</span>}
-      <span className="ux-chevron" aria-hidden="true">›</span>
+    <Button variant={card ? 'ghost' : live && !next ? 'default' : 'secondary'} type="button" aria-current={live ? 'time' : undefined} onClick={event => onOpen({ channel, programme, origin: event.currentTarget })}
+      className={cn(next ? 'ux-next' : 'ux-show', 'grid h-auto min-h-11 w-full grid-cols-[minmax(0,1fr)_auto] content-start items-center gap-x-2 gap-y-0.5 text-start text-base font-normal whitespace-normal transition-none wrap-anywhere *:col-start-1',
+        card ? 'grid-cols-1 rounded-md p-1' : 'mb-1 rounded-xl px-3 py-1.5',
+        card && next && 'min-h-15 rounded-none border-t', card && !next && 'flex-1')}>
+      {card && !next && <ProgrammeImage programme={programme} />}
+      <span className={cn(note, card && 'text-muted-foreground')}>{next && 'Danach '}{calendarDay.format(reference) !== calendarDay.format(programme.start) && shortDate.format(programme.start) + ' · '}{next ? clock.format(programme.start) : timeRange(programme)}</span>
+      <strong className={cn('leading-snug font-normal', card && !next && 'font-semibold', next && 'text-sm')}>{programme.title}</strong>
+      {channelLabel && <span className={note}><ChannelLabel channel={channel} badge={card} /></span>}
+      {showRatings && Number.isFinite(programme.rating) && <span className={note}>IMDb {score.format(programme.rating)}</span>}
+      {!card && <ChevronRight className="col-start-2! row-span-3 row-start-1" aria-hidden="true" />}
     </Button>
   );
 }
 
 function ProgrammeCard({ cards, children }) {
-  return cards ? <Card className="gap-2 p-2 min-w-0">{children}</Card> : children;
+  return cards ? <Card className="h-full min-w-0 gap-1 p-2">{children}</Card> : children;
 }
+
+const listClass = cards => cn('m-0 list-none p-0', cards ? 'ux-list ux-cards grid w-full gap-2' : 'ux-list mx-auto max-w-[44rem]');
+const itemClass = cards => cn('ux-channel', cards ? 'min-w-0 wrap-anywhere' : 'py-1');
 
 function ChannelList({ rows, at, now, live, onOpen, showRatings, cards }) {
   return (
-    <ul className={cards ? "ux-list ux-cards" : "ux-list"} aria-label={cards ? "TV-Programm als Karten" : "Programm nach Sender"}>
+    <ul className={listClass(cards)} aria-label={cards ? "TV-Programm als Karten" : "Programm nach Sender"}>
       {rows.map(({ channel, entries, program }) => {
         const next = entries.find(entry => entry.start >= (program?.end ?? at));
         const elapsed = program && 100 * (now - program.start) / (program.end - program.start);
         return (
-          <li className="ux-channel" key={channel.id}>
+          <li className={itemClass(cards)} key={channel.id}>
             <ProgrammeCard cards={cards}>
-            <h2><ChannelLabel channel={channel} badge={cards} /></h2>
+            <h2 className={cn('text-sm leading-tight font-bold', !cards && 'mx-1 mb-1')}><ChannelLabel channel={channel} badge={cards} /></h2>
             {program
               ? <ShowButton card={cards} showRatings={showRatings} channel={channel} programme={program} reference={at} onOpen={onOpen} live={program.start <= now && now < program.end} />
-              : <p className="ux-show-time">Zu dieser Zeit ist keine Sendung eingetragen.</p>}
-            {live && program && <Progress className="h-1" aria-label={`Fortschritt von ${program.title}`} value={Math.max(0, Math.min(100, elapsed))} max={100} />}
-            {next && <ShowButton showRatings={showRatings} channel={channel} programme={next} reference={program?.start ?? at} onOpen={onOpen} next />}
+              : <p className="text-[0.8rem] text-muted-foreground">Zu dieser Zeit ist keine Sendung eingetragen.</p>}
+            {live && program && <Progress className={cn('shrink-0', cards ? 'h-1' : 'mx-1 mb-1 h-[0.2rem] w-[calc(100%-0.5rem)]')} aria-label={`Fortschritt von ${program.title}`} value={Math.max(0, Math.min(100, elapsed))} max={100} />}
+            {next && <ShowButton card={cards} showRatings={showRatings} channel={channel} programme={next} reference={program?.start ?? at} onOpen={onOpen} next />}
             </ProgrammeCard>
           </li>
         );
@@ -70,9 +82,9 @@ function ChannelList({ rows, at, now, live, onOpen, showRatings, cards }) {
 
 function ShowList({ shows, onOpen, now, showRatings, cards }) {
   return (
-    <ol className={cards ? "ux-list ux-cards" : "ux-list"} aria-label={cards ? "TV-Programm als Karten" : "Passende Sendungen nach Sender"}>
+    <ol className={listClass(cards)} aria-label={cards ? "TV-Programm als Karten" : "Passende Sendungen nach Sender"}>
       {shows.map(({ channel, programme }) => (
-        <li className="ux-channel" key={`${channel.id}-${programme.start}-${programme.title}`}>
+        <li className={itemClass(cards)} key={`${channel.id}-${programme.start}-${programme.title}`}>
           <ProgrammeCard cards={cards}><ShowButton card={cards} showRatings={showRatings} channel={channel} programme={programme} onOpen={onOpen} channelLabel live={programme.start <= now && now < programme.end} /></ProgrammeCard>
         </li>
       ))}
@@ -84,7 +96,7 @@ export function UxApp({ Timeline }) {
   const { guide, error, loading, refresh } = useGuide();
   const wide = useMediaQuery('(min-width: 40rem)');
   const sideSheet = useMediaQuery('(min-width: 54rem)');
-  const { mode, setMode } = useColorScheme();
+  const [mode, changeMode] = useColorMode();
   const [view, setView] = useState(() => {
     const saved = readPreferences().flowView;
     return Object.hasOwn(views, saved) ? saved : 'auto';
@@ -143,11 +155,6 @@ export function UxApp({ Timeline }) {
       .map(programme => ({ channel, programme }))
   ), [settings.filter, timeline, rows, at, dayEnd]);
 
-  function changeMode(value) {
-    setMode(value);
-    savePreferences({ mode: value });
-  }
-
   function changeAccent(value) {
     setAccent(value);
     savePreferences({ flowAccent: value });
@@ -192,37 +199,37 @@ export function UxApp({ Timeline }) {
 
   return (
     <div className="ux-page">
-      <a className="ux-skip" href="#ux-programme">Zum TV-Programm</a>
-      <header className="ux-header">
-        <div className="ux-toolbar">
-          <a className="teve-home-link ux-brand-name" href="/lab/react/?theme=ux-01" aria-label="TeVe Startseite"><img src="/teve.svg" alt="" width="28" height="28" />TeVe</a>
-          <div className="ux-nav-actions">
-            <Button variant="ghost" size="icon" type="button" className="ux-refresh size-11" aria-label="Aktualisieren" title="Aktualisieren" disabled={loading} onClick={refresh}><RotateCw className="size-[1.375rem]" aria-hidden="true" /></Button>
+      <a className="sr-only rounded-md bg-card focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-40 focus:p-2" href="#ux-programme">Zum TV-Programm</a>
+      <header className="ux-header sticky top-0 z-10 bg-card [@media(max-height:31rem)]:static">
+        <div className="ux-toolbar mx-auto flex w-full max-w-[94rem] flex-wrap items-center justify-between gap-x-1.5 gap-y-0.5 py-1 pr-[max(.75rem,env(safe-area-inset-right))] pl-[max(.75rem,env(safe-area-inset-left))] max-[391px]:px-1">
+          <a className="inline-flex items-center gap-1.5 rounded-md text-[1.55rem] font-extrabold tracking-tighter no-underline hover:underline max-[391px]:gap-1 max-[391px]:text-xl" href="/lab/react/?theme=ux-01" aria-label="TeVe Startseite"><img className="shrink-0 max-[391px]:size-[24px]" src="/teve.svg" alt="" width="28" height="28" />TeVe</a>
+          <div className="ux-nav-actions ms-auto flex flex-wrap items-center justify-end">
+            <Button variant="ghost" size="icon" type="button" className="ux-refresh size-11 rounded-full" aria-label="Aktualisieren" title="Aktualisieren" disabled={loading} onClick={refresh}><RotateCw className="size-[1.375rem]" aria-hidden="true" /></Button>
             <DropdownMenu modal={false}>
-              <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="ux-view-trigger size-11" aria-label={`Ansicht: ${views[view]}${view === 'auto' ? ' (' + views[activeView] + ')' : ''}`} title={`Ansicht: ${views[view]}`}>
+              <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="ux-view-trigger size-11 rounded-full" aria-label={`Ansicht: ${views[view]}${view === 'auto' ? ' (' + views[activeView] + ')' : ''}`} title={`Ansicht: ${views[view]}`}>
                 <ViewIcon view={activeView} />
               </Button></DropdownMenuTrigger>
-              <DropdownMenuContent className="ux-filter-menu ux-view-menu z-[1500]" align="end" sideOffset={5} collisionPadding={8}>
-                <DropdownMenuLabel className="filter-label">Ansicht</DropdownMenuLabel>
+              <DropdownMenuContent className="z-30 w-[min(13rem,calc(100vw-16px))] min-w-0" align="end" sideOffset={5} collisionPadding={8}>
+                <DropdownMenuLabel className="text-muted-foreground">Ansicht</DropdownMenuLabel>
                 <DropdownMenuRadioGroup aria-label="Ansicht" value={view} onValueChange={changeView}>
-                  {Object.entries(views).map(([key, label]) => <DropdownMenuRadioItem key={key} value={key} className="filter-item"><ViewIcon view={key} />{label}</DropdownMenuRadioItem>)}
+                  {Object.entries(views).map(([key, label]) => <DropdownMenuRadioItem key={key} value={key} className={menuItem}><ViewIcon view={key} />{label}</DropdownMenuRadioItem>)}
                 </DropdownMenuRadioGroup>
               </DropdownMenuContent>
             </DropdownMenu>
             <DropdownMenu modal={false}>
-              <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="ux-filter-trigger size-11" aria-label={filterLabel} title={filterLabel} data-active={settings.filter !== 'all' || settings.imdbOnly}>
+              <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="ux-filter-trigger size-11 rounded-full data-[active=true]:bg-primary data-[active=true]:text-primary-foreground" aria-label={filterLabel} title={filterLabel} data-active={settings.filter !== 'all' || settings.imdbOnly}>
                 <ListFilter className="size-[1.375rem]" aria-hidden="true" />
               </Button></DropdownMenuTrigger>
-              <DropdownMenuContent className="ux-filter-menu z-[1500]" align="end" sideOffset={5} collisionPadding={8}>
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel className="filter-label">Sendungskategorie</DropdownMenuLabel>
+              <DropdownMenuContent className="ux-filter-menu z-30 grid w-[min(22rem,calc(100vw-16px),var(--radix-dropdown-menu-content-available-width,100vw))] min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,8.5em),1fr))] items-start gap-1" align="end" sideOffset={5} collisionPadding={8}>
+                <DropdownMenuGroup className="min-w-0 wrap-anywhere">
+                  <DropdownMenuLabel className="text-muted-foreground">Sendungskategorie</DropdownMenuLabel>
                   <DropdownMenuRadioGroup aria-label="Sendungskategorie" value={settings.filter} onValueChange={value => changeSetting('filter', value)}>
-                    {programmeFilters.map(filter => <DropdownMenuRadioItem className="filter-item" key={filter} value={filter}>{filters[filter]}</DropdownMenuRadioItem>)}
+                    {programmeFilters.map(filter => <DropdownMenuRadioItem className={menuItem} key={filter} value={filter}>{filters[filter]}</DropdownMenuRadioItem>)}
                   </DropdownMenuRadioGroup>
                 </DropdownMenuGroup>
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel className="filter-label">IMDb</DropdownMenuLabel>
-                  <DropdownMenuCheckboxItem className="filter-item ux-imdb-filter" checked={settings.imdbOnly} onCheckedChange={value => changeSetting('imdbOnly', value)}>
+                <DropdownMenuGroup className="min-w-0 wrap-anywhere">
+                  <DropdownMenuLabel className="text-muted-foreground">IMDb</DropdownMenuLabel>
+                  <DropdownMenuCheckboxItem className={cn(menuItem, 'data-[state=checked]:bg-accent')} checked={settings.imdbOnly} onCheckedChange={value => changeSetting('imdbOnly', value)}>
                     <Star className="size-4 shrink-0" fill={settings.imdbOnly ? 'currentColor' : 'none'} aria-hidden="true" />
                     Nur mit IMDb
                   </DropdownMenuCheckboxItem>
@@ -233,22 +240,24 @@ export function UxApp({ Timeline }) {
               error={timeError} onError={setTimeError} onSelect={selectTime}
               onNow={() => { setStep({ offset: 0, at: null }); setTarget({ live: true }); }} />
             <AccessibilityMenu />
-            <SettingsMenu mode={mode ?? 'light'} onMode={changeMode} accent={accent} onAccent={changeAccent}
+            <SettingsMenu mode={mode} onMode={changeMode} accent={accent} onAccent={changeAccent}
               showPayTv={settings.showPayTv} onShowPayTv={value => changeSetting('showPayTv', value)} />
           </div>
         </div>
       </header>
 
-      <main ref={content} className={timeline ? "ux-content" : "ux-content ux-swipe"} id="ux-programme" tabIndex={-1} aria-label="TV-Programm" aria-busy={loading}>
-        <h1 className="teve-visually-hidden">TV-Programm</h1>
-        {loading && <p role="status">Programm wird geladen …</p>}
+      <main ref={content} className={cn('ux-content mx-auto w-full max-w-[94rem] pt-1 pr-[max(.75rem,env(safe-area-inset-right))] pb-4 pl-[max(.75rem,env(safe-area-inset-left))] landscape:pb-1', !timeline && 'touch-pan-y')} id="ux-programme" tabIndex={-1} aria-label="TV-Programm" aria-busy={loading}>
+        <h1 className="sr-only">TV-Programm</h1>
+        {loading && <p role="status" className="my-2">Programm wird geladen …</p>}
         {(error || guide?.stale) && (
-          <p role="status">{error || 'Zuletzt verfügbares Programm.'}{' '}
-            <Button variant="outline" type="button" className="min-h-11" onClick={refresh} disabled={loading}>Aktualisieren</Button>
-          </p>
+          <Alert role="status" className="my-2">
+            <AlertDescription className="flex flex-wrap items-center gap-2 text-foreground">{error || 'Zuletzt verfügbares Programm.'}
+              <Button variant="outline" type="button" className="min-h-11" onClick={refresh} disabled={loading}>Aktualisieren</Button>
+            </AlertDescription>
+          </Alert>
         )}
-        {guide && empty && <p role="status">Für diese Zeit sind keine passenden Sendungen verfügbar.</p>}
-        {!!step.offset && !timeline && <p role="status">{step.offset > 0 ? 'Spätere' : 'Frühere'} Sendungen ({step.offset > 0 ? '+' : ''}{step.offset})</p>}
+        {guide && empty && <p role="status" className="my-2">Für diese Zeit sind keine passenden Sendungen verfügbar.</p>}
+        {!!step.offset && !timeline && <p role="status" className="my-2">{step.offset > 0 ? 'Spätere' : 'Frühere'} Sendungen ({step.offset > 0 ? '+' : ''}{step.offset})</p>}
         {guide && !empty && (timeline
           ? <Timeline rows={timelineRows} bounds={bounds} now={now} onOpen={setSelection} anchor={anchor} showRatings={settings.imdbOnly} showGaps={settings.filter === 'all' && !settings.imdbOnly} />
           : settings.filter === 'all' || step.offset

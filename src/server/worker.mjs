@@ -40,7 +40,7 @@ export function makeWorker(assets, index, downloadGuide) {
       const responseHeaders = { ...headers, 'Content-Type': type, 'Cache-Control': 'no-cache' };
       let body = type === 'image/png' ? Uint8Array.from(atob(content), char => char.charCodeAt(0)) : content;
       if (assetPath === '/lab/react/') {
-        // Emotion uses this nonce for the Material UI style elements it inserts at runtime.
+        // Radix uses this nonce for the style element that locks page scrolling behind dialogs.
         const nonce = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
         responseHeaders['Content-Security-Policy'] += `; style-src 'self' 'nonce-${nonce}'`;
         responseHeaders['Cache-Control'] = 'no-store';

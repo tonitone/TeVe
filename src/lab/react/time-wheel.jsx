@@ -21,7 +21,7 @@ export function TimeWheel({ bounds, now, value, onChange, onNow }) {
     setPreview(null);
   }
   return <div className="time-wheel" role="group" aria-label="Zeitnavigation">
-    <Button variant="outline" size="icon" type="button" className="size-11" aria-label="15 Minuten früher" disabled={selected <= bounds.start} onClick={() => adjust(-15)}><ChevronLeft aria-hidden="true" /></Button>
+    <Button variant="outline" size="icon" type="button" aria-label="15 Minuten früher" disabled={selected <= bounds.start} onClick={() => adjust(-15)}><ChevronLeft aria-hidden="true" /></Button>
     <div className="wheel-dial" role="slider" tabIndex={0} aria-label="Programmzeit" aria-valuemin={Math.ceil(bounds.start / minute)}
       aria-valuemax={Math.floor((bounds.end - minute) / minute)} aria-valuenow={Math.floor(shown / minute)} aria-valuetext={describe(shown)}
       onKeyDown={event => {
@@ -46,7 +46,7 @@ export function TimeWheel({ bounds, now, value, onChange, onNow }) {
       <span className="wheel-readout"><small>{date.format(shown)}</small><time>{clock.format(shown)}</time></span>
       <span className="wheel-ticks" aria-hidden="true" style={{ backgroundPositionX: -(shown / minute % 30) * .4 + 'px' }} />
     </div>
-    <Button variant="outline" size="icon" type="button" className="size-11" aria-label="15 Minuten später" disabled={selected >= bounds.end - minute} onClick={() => adjust(15)}><ChevronRight aria-hidden="true" /></Button>
-    <Button variant="outline" type="button" className="min-h-11" onClick={onNow}>Jetzt</Button>
+    <Button variant="outline" size="icon" type="button" aria-label="15 Minuten später" disabled={selected >= bounds.end - minute} onClick={() => adjust(15)}><ChevronRight aria-hidden="true" /></Button>
+    <Button variant="outline" type="button" onClick={onNow}>Jetzt</Button>
   </div>;
 }

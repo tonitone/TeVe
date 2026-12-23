@@ -1,12 +1,15 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuGroup,
+  DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuSeparator,
   DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuCheckboxItem,
 } from './ui/dropdown-menu';
-import { ChartGantt, ChevronRight, LayoutGrid, List, ListFilter, RotateCw, Smartphone, Star } from 'lucide-react';
+import { ChartGantt, ChevronRight, LayoutGrid, List, ListFilter, RotateCw, Smartphone } from 'lucide-react';
 import { AccessibilityMenu, accents, SettingsMenu } from './settings-menus.jsx';
 import { Alert, AlertDescription } from './ui/alert';
-import { Card } from './ui/card';
+import { Card, CardContent, CardHeader } from './ui/card';
+import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from './ui/empty';
+import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from './ui/item';
+import { Spinner } from './ui/spinner';
 import { Button } from './ui/button';
 import { cn } from './ui/utils';
 import { Progress } from './ui/progress';
@@ -25,33 +28,41 @@ import './app.css';
 
 const filters = { all: 'Alle', movies: 'Filme', series: 'Serien', sport: 'Sport', mensSport: 'Männersport' };
 const views = { auto: 'Automatisch', list: 'Liste', cards: 'Karten', timeline: 'Zeitleiste' };
-const menuItem = 'min-h-11';
 const viewIcons = { auto: Smartphone, list: List, cards: LayoutGrid, timeline: ChartGantt };
 function ViewIcon({ view }) {
   const Icon = viewIcons[view];
-  return <Icon className="size-[1.375rem]" aria-hidden="true" />;
+  return <Icon aria-hidden="true" />;
 }
-const note = 'text-[0.8rem] tabular-nums opacity-90';
-
-// Lists use the standard button variants; inside cards the entries are plain ghost buttons.
-function ShowButton({ channel, programme, onOpen, next = false, channelLabel = false, reference = programme.start, live = false, showRatings = false, card = false }) {
+// Programme entries are shadcn Items. The running programme uses the primary token, so the accent applies.
+function ShowItem({ channel, programme, onOpen, next = false, channelLabel = false, reference = programme.start, live = false, showRatings = false, card = false }) {
+  const current = live && !next && !card;
+  const muted = current ? 'text-primary-foreground' : undefined;
   return (
-    <Button variant={card ? 'ghost' : live && !next ? 'default' : 'secondary'} type="button" aria-current={live ? 'time' : undefined} onClick={event => onOpen({ channel, programme, origin: event.currentTarget })}
-      className={cn(next ? 'ux-next' : 'ux-show', 'grid h-auto min-h-11 w-full grid-cols-[minmax(0,1fr)_auto] content-start items-center gap-x-2 gap-y-0.5 text-start text-base font-normal whitespace-normal transition-none wrap-anywhere *:col-start-1',
-        card ? 'grid-cols-1 rounded-md p-1' : 'mb-1 rounded-xl px-3 py-1.5',
-        card && next && 'min-h-15 rounded-none border-t', card && !next && 'flex-1')}>
-      {card && !next && <ProgrammeImage programme={programme} />}
-      <span className={cn(note, card && 'text-muted-foreground')}>{next && 'Danach '}{calendarDay.format(reference) !== calendarDay.format(programme.start) && shortDate.format(programme.start) + ' · '}{next ? clock.format(programme.start) : timeRange(programme)}</span>
-      <strong className={cn('leading-snug font-normal', card && !next && 'font-semibold', next && 'text-sm')}>{programme.title}</strong>
-      {channelLabel && <span className={note}><ChannelLabel channel={channel} badge={card} /></span>}
-      {showRatings && Number.isFinite(programme.rating) && <span className={note}>IMDb {score.format(programme.rating)}</span>}
-      {!card && <ChevronRight className="col-start-2! row-span-3 row-start-1" aria-hidden="true" />}
-    </Button>
+    <Item asChild size="sm" variant={card ? 'default' : next ? 'outline' : 'muted'}
+      className={cn(next ? 'ux-next' : 'ux-show', 'w-full flex-nowrap text-left wrap-anywhere', card ? 'px-1 py-2' : 'mb-1', current && 'bg-primary text-primary-foreground')}>
+      <button type="button" aria-current={live ? 'time' : undefined} onClick={event => onOpen({ channel, programme, origin: event.currentTarget })}>
+        <ItemContent className="min-w-0">
+          {card && !next && <ProgrammeImage programme={programme} />}
+          <ItemDescription className={muted}>{next && 'Danach '}{calendarDay.format(reference) !== calendarDay.format(programme.start) && shortDate.format(programme.start) + ' · '}{next ? clock.format(programme.start) : timeRange(programme)}</ItemDescription>
+          <ItemTitle><strong className="font-medium">{programme.title}</strong></ItemTitle>
+          {channelLabel && <ChannelLabel channel={channel} />}
+          {showRatings && Number.isFinite(programme.rating) && <ItemDescription className={muted}>IMDb {score.format(programme.rating)}</ItemDescription>}
+        </ItemContent>
+        {!card && <ItemActions><ChevronRight className="size-4" aria-hidden="true" /></ItemActions>}
+      </button>
+    </Item>
   );
 }
 
-function ProgrammeCard({ cards, children }) {
-  return cards ? <Card className="h-full min-w-0 gap-1 p-2">{children}</Card> : children;
+// The card grid is narrow (two columns on a phone), so the card paddings are reduced.
+function ProgrammeCard({ cards, title, children }) {
+  if (!cards) return <>{title && <h2 className="mx-1 mb-1 text-sm">{title}</h2>}{children}</>;
+  return (
+    <Card className="h-full min-w-0 gap-2 py-3">
+      {title && <CardHeader className="px-3"><h2 className="text-sm leading-none font-semibold">{title}</h2></CardHeader>}
+      <CardContent className="flex flex-1 flex-col gap-1 px-2">{children}</CardContent>
+    </Card>
+  );
 }
 
 const listClass = cards => cn('m-0 list-none p-0', cards ? 'ux-list ux-cards grid w-full gap-2' : 'ux-list mx-auto max-w-[44rem]');
@@ -65,13 +76,12 @@ function ChannelList({ rows, at, now, live, onOpen, showRatings, cards }) {
         const elapsed = program && 100 * (now - program.start) / (program.end - program.start);
         return (
           <li className={itemClass(cards)} key={channel.id}>
-            <ProgrammeCard cards={cards}>
-            <h2 className={cn('text-sm leading-tight font-bold', !cards && 'mx-1 mb-1')}><ChannelLabel channel={channel} badge={cards} /></h2>
-            {program
-              ? <ShowButton card={cards} showRatings={showRatings} channel={channel} programme={program} reference={at} onOpen={onOpen} live={program.start <= now && now < program.end} />
-              : <p className="text-[0.8rem] text-muted-foreground">Zu dieser Zeit ist keine Sendung eingetragen.</p>}
-            {live && program && <Progress className={cn('shrink-0', cards ? 'h-1' : 'mx-1 mb-1 h-[0.2rem] w-[calc(100%-0.5rem)]')} aria-label={`Fortschritt von ${program.title}`} value={Math.max(0, Math.min(100, elapsed))} max={100} />}
-            {next && <ShowButton card={cards} showRatings={showRatings} channel={channel} programme={next} reference={program?.start ?? at} onOpen={onOpen} next />}
+            <ProgrammeCard cards={cards} title={<ChannelLabel channel={channel} />}>
+              {program
+                ? <ShowItem card={cards} showRatings={showRatings} channel={channel} programme={program} reference={at} onOpen={onOpen} live={program.start <= now && now < program.end} />
+                : <p className="text-sm text-muted-foreground">Zu dieser Zeit ist keine Sendung eingetragen.</p>}
+              {live && program && <Progress className={cn('shrink-0', !cards && 'mb-1')} aria-label={`Fortschritt von ${program.title}`} value={Math.max(0, Math.min(100, elapsed))} max={100} />}
+              {next && <ShowItem card={cards} showRatings={showRatings} channel={channel} programme={next} reference={program?.start ?? at} onOpen={onOpen} next />}
             </ProgrammeCard>
           </li>
         );
@@ -85,7 +95,7 @@ function ShowList({ shows, onOpen, now, showRatings, cards }) {
     <ol className={listClass(cards)} aria-label={cards ? "TV-Programm als Karten" : "Passende Sendungen nach Sender"}>
       {shows.map(({ channel, programme }) => (
         <li className={itemClass(cards)} key={`${channel.id}-${programme.start}-${programme.title}`}>
-          <ProgrammeCard cards={cards}><ShowButton card={cards} showRatings={showRatings} channel={channel} programme={programme} onOpen={onOpen} channelLabel live={programme.start <= now && now < programme.end} /></ProgrammeCard>
+          <ProgrammeCard cards={cards}><ShowItem card={cards} showRatings={showRatings} channel={channel} programme={programme} onOpen={onOpen} channelLabel live={programme.start <= now && now < programme.end} /></ProgrammeCard>
         </li>
       ))}
     </ol>
@@ -204,36 +214,30 @@ export function UxApp({ Timeline }) {
         <div className="ux-toolbar mx-auto flex w-full max-w-[94rem] flex-wrap items-center justify-between gap-x-1.5 gap-y-0.5 py-1 pr-[max(.75rem,env(safe-area-inset-right))] pl-[max(.75rem,env(safe-area-inset-left))] max-[391px]:px-1">
           <a className="inline-flex items-center gap-1.5 rounded-md text-[1.55rem] font-extrabold tracking-tighter no-underline hover:underline max-[391px]:gap-1 max-[391px]:text-xl" href="/lab/react/?theme=ux-01" aria-label="TeVe Startseite"><img className="shrink-0 max-[391px]:size-[24px]" src="/teve.svg" alt="" width="28" height="28" />TeVe</a>
           <div className="ux-nav-actions ms-auto flex flex-wrap items-center justify-end">
-            <Button variant="ghost" size="icon" type="button" className="ux-refresh size-11 rounded-full" aria-label="Aktualisieren" title="Aktualisieren" disabled={loading} onClick={refresh}><RotateCw className="size-[1.375rem]" aria-hidden="true" /></Button>
-            <DropdownMenu modal={false}>
-              <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="ux-view-trigger size-11 rounded-full" aria-label={`Ansicht: ${views[view]}${view === 'auto' ? ' (' + views[activeView] + ')' : ''}`} title={`Ansicht: ${views[view]}`}>
+            <Button variant="ghost" size="icon" type="button" className="ux-refresh" aria-label="Aktualisieren" title="Aktualisieren" disabled={loading} onClick={refresh}><RotateCw aria-hidden="true" /></Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="ux-view-trigger" aria-label={`Ansicht: ${views[view]}${view === 'auto' ? ' (' + views[activeView] + ')' : ''}`} title={`Ansicht: ${views[view]}`}>
                 <ViewIcon view={activeView} />
               </Button></DropdownMenuTrigger>
-              <DropdownMenuContent className="z-30 w-[min(13rem,calc(100vw-16px))] min-w-0" align="end" sideOffset={5} collisionPadding={8}>
-                <DropdownMenuLabel className="text-muted-foreground">Ansicht</DropdownMenuLabel>
+              <DropdownMenuContent className="w-56 max-w-[calc(100vw-1rem)]" align="end" collisionPadding={8}>
+                <DropdownMenuLabel>Ansicht</DropdownMenuLabel>
                 <DropdownMenuRadioGroup aria-label="Ansicht" value={view} onValueChange={changeView}>
-                  {Object.entries(views).map(([key, label]) => <DropdownMenuRadioItem key={key} value={key} className={menuItem}><ViewIcon view={key} />{label}</DropdownMenuRadioItem>)}
+                  {Object.entries(views).map(([key, label]) => <DropdownMenuRadioItem key={key} value={key}><ViewIcon view={key} />{label}</DropdownMenuRadioItem>)}
                 </DropdownMenuRadioGroup>
               </DropdownMenuContent>
             </DropdownMenu>
-            <DropdownMenu modal={false}>
-              <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="ux-filter-trigger size-11 rounded-full data-[active=true]:bg-primary data-[active=true]:text-primary-foreground" aria-label={filterLabel} title={filterLabel} data-active={settings.filter !== 'all' || settings.imdbOnly}>
-                <ListFilter className="size-[1.375rem]" aria-hidden="true" />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild><Button variant={settings.filter !== 'all' || settings.imdbOnly ? 'default' : 'ghost'} size="icon" className="ux-filter-trigger" aria-label={filterLabel} title={filterLabel}>
+                <ListFilter aria-hidden="true" />
               </Button></DropdownMenuTrigger>
-              <DropdownMenuContent className="ux-filter-menu z-30 grid w-[min(22rem,calc(100vw-16px),var(--radix-dropdown-menu-content-available-width,100vw))] min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,8.5em),1fr))] items-start gap-1" align="end" sideOffset={5} collisionPadding={8}>
-                <DropdownMenuGroup className="min-w-0 wrap-anywhere">
-                  <DropdownMenuLabel className="text-muted-foreground">Sendungskategorie</DropdownMenuLabel>
-                  <DropdownMenuRadioGroup aria-label="Sendungskategorie" value={settings.filter} onValueChange={value => changeSetting('filter', value)}>
-                    {programmeFilters.map(filter => <DropdownMenuRadioItem className={menuItem} key={filter} value={filter}>{filters[filter]}</DropdownMenuRadioItem>)}
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuGroup>
-                <DropdownMenuGroup className="min-w-0 wrap-anywhere">
-                  <DropdownMenuLabel className="text-muted-foreground">IMDb</DropdownMenuLabel>
-                  <DropdownMenuCheckboxItem className={cn(menuItem, 'data-[state=checked]:bg-accent')} checked={settings.imdbOnly} onCheckedChange={value => changeSetting('imdbOnly', value)}>
-                    <Star className="size-4 shrink-0" fill={settings.imdbOnly ? 'currentColor' : 'none'} aria-hidden="true" />
-                    Nur mit IMDb
-                  </DropdownMenuCheckboxItem>
-                </DropdownMenuGroup>
+              <DropdownMenuContent className="ux-filter-menu w-56 max-w-[calc(100vw-1rem)]" align="end" collisionPadding={8}>
+                <DropdownMenuLabel>Sendungskategorie</DropdownMenuLabel>
+                <DropdownMenuRadioGroup aria-label="Sendungskategorie" value={settings.filter} onValueChange={value => changeSetting('filter', value)}>
+                  {programmeFilters.map(filter => <DropdownMenuRadioItem key={filter} value={filter}>{filters[filter]}</DropdownMenuRadioItem>)}
+                </DropdownMenuRadioGroup>
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel>IMDb</DropdownMenuLabel>
+                <DropdownMenuCheckboxItem checked={settings.imdbOnly} onCheckedChange={value => changeSetting('imdbOnly', value)}>Nur mit IMDb</DropdownMenuCheckboxItem>
               </DropdownMenuContent>
             </DropdownMenu>
             <TimeDialog bounds={bounds} now={now} target={target} time={time} day={day} anchorTime={anchor.time}
@@ -248,15 +252,17 @@ export function UxApp({ Timeline }) {
 
       <main ref={content} className={cn('ux-content mx-auto w-full max-w-[94rem] pt-1 pr-[max(.75rem,env(safe-area-inset-right))] pb-4 pl-[max(.75rem,env(safe-area-inset-left))] landscape:pb-1', !timeline && 'touch-pan-y')} id="ux-programme" tabIndex={-1} aria-label="TV-Programm" aria-busy={loading}>
         <h1 className="sr-only">TV-Programm</h1>
-        {loading && <p role="status" className="my-2">Programm wird geladen …</p>}
+        {loading && (guide
+          ? <p role="status" className="my-2 flex items-center gap-2 text-sm"><Spinner role="presentation" aria-hidden="true" />Programm wird geladen …</p>
+          : <Empty role="status"><EmptyHeader><EmptyMedia variant="icon"><Spinner role="presentation" aria-hidden="true" /></EmptyMedia><EmptyTitle>Programm wird geladen …</EmptyTitle></EmptyHeader></Empty>)}
         {(error || guide?.stale) && (
           <Alert role="status" className="my-2">
             <AlertDescription className="flex flex-wrap items-center gap-2 text-foreground">{error || 'Zuletzt verfügbares Programm.'}
-              <Button variant="outline" type="button" className="min-h-11" onClick={refresh} disabled={loading}>Aktualisieren</Button>
+              <Button variant="outline" size="sm" type="button" onClick={refresh} disabled={loading}>Aktualisieren</Button>
             </AlertDescription>
           </Alert>
         )}
-        {guide && empty && <p role="status" className="my-2">Für diese Zeit sind keine passenden Sendungen verfügbar.</p>}
+        {guide && empty && <Empty role="status"><EmptyHeader><EmptyTitle>Für diese Zeit sind keine passenden Sendungen verfügbar.</EmptyTitle></EmptyHeader></Empty>}
         {!!step.offset && !timeline && <p role="status" className="my-2">{step.offset > 0 ? 'Spätere' : 'Frühere'} Sendungen ({step.offset > 0 ? '+' : ''}{step.offset})</p>}
         {guide && !empty && (timeline
           ? <Timeline rows={timelineRows} bounds={bounds} now={now} onOpen={setSelection} anchor={anchor} showRatings={settings.imdbOnly} showGaps={settings.filter === 'all' && !settings.imdbOnly} />

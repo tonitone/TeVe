@@ -7,10 +7,12 @@ import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { readPreferences } from '../../web/preferences.js';
 import { defaultFrontend, getFrontend } from '../../web/frontend-variants.js';
 import { UxApp } from './ux-app.jsx';
+import { applyAccessibility } from '../../web/accessibility.js';
 import '../../web/teve-epg.js';
 import '../../web/teve-epg.css';
 import './app.css';
 
+applyAccessibility();
 const savedMode = readPreferences().mode;
 const defaultMode = ['system', 'light', 'dark'].includes(savedMode) ? savedMode : 'light';
 const theme = createTheme({

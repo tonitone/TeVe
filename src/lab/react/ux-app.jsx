@@ -33,9 +33,10 @@ function ViewIcon({ view }) {
   const Icon = viewIcons[view];
   return <Icon aria-hidden="true" />;
 }
-// Entries on another day than the reference carry their date.
+// Entries on another day than the reference carry their date, unless they are running at it.
 function startLabel(programme, reference, next) {
-  const day = calendarDay.format(reference) !== calendarDay.format(programme.start) ? shortDate.format(programme.start) + ' · ' : '';
+  const running = programme.start <= reference && reference < programme.end;
+  const day = !running && calendarDay.format(reference) !== calendarDay.format(programme.start) ? shortDate.format(programme.start) + ' · ' : '';
   return (next ? 'Danach ' : '') + day + (next ? clock.format(programme.start) : timeRange(programme));
 }
 const hasRating = (programme, showRatings) => showRatings && Number.isFinite(programme.rating);
@@ -90,7 +91,7 @@ function ProgrammeCard({ channel, programme, next, reference = programme?.start,
       {next && (
         <CardFooter className={cn('relative p-0', !(progress && programme) && 'mt-auto')}>
           <button type="button" className="ux-next grid w-full p-(--card-spacing) text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset" onClick={open(next)}>
-            <span className="text-muted-foreground">{startLabel(next, programme?.start ?? reference, true)}</span>
+            <span className="text-muted-foreground">{startLabel(next, reference, true)}</span>
             <span className="font-medium">{next.title}</span>
             {hasRating(next, showRatings) && <span className="text-muted-foreground">IMDb {score.format(next.rating)}</span>}
           </button>
@@ -118,7 +119,7 @@ function ChannelList({ rows, at, now, live, onOpen, showRatings, cards }) {
                   ? <ShowItem showRatings={showRatings} channel={channel} programme={program} reference={at} onOpen={onOpen} live={isLive(program, now)} />
                   : <p className="text-sm text-muted-foreground">Zu dieser Zeit ist keine Sendung eingetragen.</p>}
                 {live && program && <ProgrammeProgress className="mb-1 shrink-0" programme={program} now={now} />}
-                {next && <ShowItem showRatings={showRatings} channel={channel} programme={next} reference={program?.start ?? at} onOpen={onOpen} next />}
+                {next && <ShowItem showRatings={showRatings} channel={channel} programme={next} reference={at} onOpen={onOpen} next />}
               </>}
           </li>
         );
@@ -150,16 +151,12 @@ export function UxApp({ Timeline }) {
     const saved = readPreferences().flowView;
     return Object.hasOwn(views, saved) ? saved : 'auto';
   });
-  const [compactView, setCompactView] = useState(() => readPreferences().flowCompactView === 'cards' ? 'cards' : 'list');
-  const activeView = view === 'auto' ? (wide ? 'timeline' : compactView) : view;
+  const activeView = view === 'auto' ? (wide ? 'timeline' : 'list') : view;
   const cards = activeView === 'cards';
   const timeline = activeView === 'timeline';
   function changeView(next) {
     setView(next);
-    if (next === 'list' || next === 'cards') {
-      setCompactView(next);
-      savePreferences({ flowView: next, flowCompactView: next });
-    } else savePreferences({ flowView: next });
+    savePreferences({ flowView: next });
   }
   const [now, setNow] = useState(Date.now);
   const [selection, setSelection] = useState(null);

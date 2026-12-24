@@ -23,7 +23,6 @@ const migrations = [
   (preferences) => {
     // The old 'current' mode already changed between list and timeline.
     if (preferences.flowView === 'current') preferences.flowView = 'auto';
-    if (preferences.flowView === 'cards') preferences.flowCompactView = 'cards';
   },
 ];
 

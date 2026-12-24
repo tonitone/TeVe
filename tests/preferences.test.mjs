@@ -25,7 +25,6 @@ test('legacy Flow view settings retain their meaning after migration', () => {
     assert.equal(readPreferences().flowView, 'auto');
     saved = JSON.stringify({ version: 4, flowView: 'cards' });
     assert.equal(readPreferences().flowView, 'cards');
-    assert.equal(readPreferences().flowCompactView, 'cards');
     savePreferences({ flowView: 'timeline' });
     assert.equal(readPreferences().flowView, 'timeline');
   } finally { delete globalThis.localStorage; }

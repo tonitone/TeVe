@@ -1,7 +1,7 @@
 Flow (`/lab/react/?theme=ux-01`) besteht aus den shadcn/ui-Komponenten (Nova)
 in `src/lab/react/ui/` mit den semantischen Tokens aus `src/lab/react/shadcn.css`.
 Eigenes CSS in `src/lab/react/app.css` gibt es nur für TV-spezifische Layouts:
-die Zeitleiste `<teve-epg>`, das Kartenraster und das Zeitrad.
+die Zeitleiste `<teve-epg>` und das Kartenraster.
 
 Akzentfarben werden als Präferenz gespeichert. Kontrast der Flächen mit ihrem normalen Text:
 

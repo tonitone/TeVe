@@ -22,7 +22,7 @@ Beispiele
   selbstgebauten Varianten für Standard-Controls.
 - Farben, Typografie, Radien, Fokus und Zustände über die bestehenden
   semantischen Tokens in `src/lab/react/shadcn.css` steuern. Eigenes CSS nur
-  für TV-spezifische Layouts (EPG, Kartenraster, Zeitrad), responsive Abstände
+  für TV-spezifische Layouts (EPG, Kartenraster), responsive Abstände
   und nachweislich benötigte Accessibility-Anpassungen.
 - Vor der Übernahme neuer Registry-Komponenten deren Quellcode/Diff prüfen;
   TeVe nutzt einzelne Radix-Pakete und Tailwind v4 mit Preflight. Keine

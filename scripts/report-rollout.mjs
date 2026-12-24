@@ -9,7 +9,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import { setTimeout as wait } from 'node:timers/promises';
 
-const { RELEASEOPS_URL, RELEASEOPS_TOKEN } = process.env;
+const { RELEASEOPS_URL } = process.env;
+const token = process.env.RELEASEOPS_TOKEN?.trim();
 const [stage, error] = process.argv.slice(2);
 const at = new Date().toISOString();
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8', stdio: 'pipe' }).trim();
@@ -25,7 +26,7 @@ function attemptId() {
 async function send(report) {
   const response = await fetch(new URL('/api/events', RELEASEOPS_URL), {
     method: 'POST',
-    headers: { Authorization: `Bearer ${RELEASEOPS_TOKEN}`, 'Content-Type': 'application/json' },
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(report),
     signal: AbortSignal.timeout(10_000),
   });
@@ -33,7 +34,9 @@ async function send(report) {
 }
 
 try {
-  if (!RELEASEOPS_URL || !RELEASEOPS_TOKEN) throw new Error('RELEASEOPS_URL und RELEASEOPS_TOKEN sind nicht gesetzt.');
+  if (!RELEASEOPS_URL || !token) throw new Error('RELEASEOPS_URL und RELEASEOPS_TOKEN sind nicht gesetzt.');
+  // Node quotes an invalid header in its error message, and the token must not end up in a log.
+  if (!/^[\x21-\x7e]+$/.test(token)) throw new Error('RELEASEOPS_TOKEN enthält ungültige Zeichen, zum Beispiel einen Zeilenumbruch.');
   // Cloud environments send HTTPS through a proxy, which Node only uses on request.
   http.setGlobalProxyFromEnv?.();
   const report = { commit: git('rev-parse', 'HEAD'), attempt: attemptId(), stage, at, error };
@@ -43,6 +46,8 @@ try {
     await wait(pause);
   }
   console.log(`ReleaseOps: ${stage} für ${report.commit.slice(0, 7)} gemeldet`);
-} catch (problem) {
-  console.warn(`ReleaseOps: ${stage} nicht gemeldet, der Rollout läuft weiter. ${problem.message}`);
+} catch ({ message, cause }) {
+  // fetch() only says "fetch failed". The reason, such as an untrusted certificate, is in the cause.
+  const reason = cause ? `${message}: ${cause.code ?? cause.message}` : message;
+  console.warn(`ReleaseOps: ${stage} nicht gemeldet, der Rollout läuft weiter. ${reason}`);
 }

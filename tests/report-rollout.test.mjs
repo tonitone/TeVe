@@ -61,6 +61,23 @@ test('a failed report is repeated unchanged', async () => {
   assert.deepEqual(received[0].body, received[1].body);
 });
 
+test('an unusable token is not printed', async () => {
+  const output = await report(['building'], { RELEASEOPS_TOKEN: 'secret\nremainder' });
+  assert.match(output, /RELEASEOPS_TOKEN enthält ungültige Zeichen/);
+  assert.doesNotMatch(output, /secret|remainder/);
+  assert.equal(received.length, 0);
+  await report(['building'], { RELEASEOPS_TOKEN: token + '\n' });
+  assert.equal(received[0].authorization, `Bearer ${token}`, 'a copied line break at the end does no harm');
+});
+
+test('the warning names the reason if ReleaseOps cannot be reached', async () => {
+  const closed = createServer();
+  await new Promise(resolve => closed.listen(0, '127.0.0.1', resolve));
+  const RELEASEOPS_URL = `http://127.0.0.1:${closed.address().port}`;
+  await new Promise(resolve => closed.close(resolve));
+  assert.match(await report(['building'], { RELEASEOPS_URL }), /nicht gemeldet, der Rollout läuft weiter\. fetch failed: ECONNREFUSED/);
+});
+
 test('a missing configuration only prints a warning', async () => {
   assert.match(await report(['building'], { RELEASEOPS_URL: '' }), /nicht gemeldet, der Rollout läuft weiter\. RELEASEOPS_URL/);
   assert.equal(received.length, 0);

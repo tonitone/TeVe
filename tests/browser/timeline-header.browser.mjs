@@ -621,7 +621,8 @@ test('Flow time slider sets the time field, names its value and fits at 200 perc
     await animationsDone(page);
     assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'no horizontal overflow');
     await field.fill('20:20');
-    assert.equal(await slider.getAttribute('aria-valuetext'), '20:20 Uhr');
+    assert.equal(await slider.getAttribute('aria-valuetext'), '20:15 Uhr');
+    assert.equal(await field.inputValue(), '20:20', 'the field keeps the exact time');
     await slider.press('ArrowRight');
     assert.equal(await field.inputValue(), '20:30');
     await slider.press('Home');
@@ -635,9 +636,15 @@ test('Flow time slider sets the time field, names its value and fits at 200 perc
     await page.mouse.click(box.x + box.width / 2, box.y + 4);
     assert.equal(await field.inputValue(), '12:00');
     assert.match(await dialog.locator('[data-slot="slider-track"]').evaluate(el => getComputedStyle(el).outline), /rgb\(0, 0, 0\) solid 1px|1px solid rgb\(0, 0, 0\)/);
+    await field.fill('23:59');
+    assert.deepEqual(await slider.evaluate(el => ['aria-valuenow', 'aria-valuemax', 'aria-valuetext'].map(name => el.getAttribute(name))), ['1425', '1425', '23:45 Uhr']);
+    assert.equal(await field.inputValue(), '23:59');
     await field.fill('');
     await slider.press('ArrowLeft');
     assert.match(await field.inputValue(), /^\d\d:\d\d$/, 'an empty field does not break the slider');
+    await field.fill('23:59');
+    await dialog.getByRole('button', { name: 'Übernehmen' }).click();
+    await page.getByRole('button', { name: 'Zeit wählen: 23:59' }).waitFor();
   } finally { await page.close(); }
 });
 

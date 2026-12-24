@@ -41,7 +41,8 @@ export function Details({ selection, onClose, showRatings, wide }) {
 
 // The slider covers one day in quarter hours; the time field takes exact times.
 const step = 15;
-const minutes = slot => { const [hour, minute] = slot.split(':').map(Number); return hour * 60 + minute; };
+// The quarter hour a time falls in, so that 23:59 stays within the slider's range.
+const quarter = slot => { const [hour, minute] = slot.split(':').map(Number); return hour * 60 + minute - minute % step; };
 const slotAt = value => [Math.floor(value / 60), value % 60].map(part => String(part).padStart(2, '0')).join(':');
 
 export function TimeDialog({ bounds, now, target, time, day, anchorTime, error, onError, onSelect, onNow }) {
@@ -75,6 +76,7 @@ export function TimeDialog({ bounds, now, target, time, day, anchorTime, error, 
   const hasDay = offset => bounds && slotOnDay('00:00', draftDay, offset) < bounds.end &&
     slotOnDay('00:00', draftDay, offset + 1) > bounds.start;
 
+  const sliderValue = quarter(draftTime || time);
   const today = calendarDay.format(draftDay) === calendarDay.format(now);
 
   return (
@@ -98,8 +100,8 @@ export function TimeDialog({ bounds, now, target, time, day, anchorTime, error, 
               onChange={event => changeTime(event.target.value)} />
           </div>
           <div className="grid">
-            <Slider className="min-h-11" min={0} max={24 * 60 - step} step={step} value={[minutes(draftTime || time)]}
-              aria-label="Programmzeit" aria-valuetext={`${draftTime || time} Uhr`}
+            <Slider className="min-h-11" min={0} max={24 * 60 - step} step={step} value={[sliderValue]}
+              aria-label="Programmzeit" aria-valuetext={`${slotAt(sliderValue)} Uhr`}
               onValueChange={([value]) => changeTime(slotAt(value))} />
             <div className="flex justify-between text-xs text-muted-foreground tabular-nums" aria-hidden="true">
               {[0, 6, 12, 18, 24].map(hour => <span key={hour}>{hour}</span>)}

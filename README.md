@@ -13,7 +13,7 @@ In der Ansicht „Zeitleiste“ bleibt die Senderliste beim horizontalen Scrolle
 | `src/web/teve-epg.js`, `teve-epg.css`, `epg-model.js` | Native, virtualisierte EPG-Web-Component mit gemeinsamem Modell |
 | `src/server/` | Worker, XMLTV-Import und IMDb-Zuordnung |
 | `data/` | Lokal erzeugter IMDb-Index |
-| `scripts/` | Build und lokaler Entwicklungsserver |
+| `scripts/` | Build, lokaler Entwicklungsserver und Rollout-Meldungen |
 | `scripts/data/` | Werkzeug zur Aktualisierung des IMDb-Index |
 | `tests/` | Automatisierte Tests |
 | `third-party/` | Lizenzhinweise zu eingebundenen Komponenten |
@@ -39,6 +39,14 @@ Flow ist das einzige installierte Theme. Auf der Startseite kann zwischen „Akt
 Für Änderungen an gespeicherten Einstellungen ergänzt `src/web/preferences.js` eine Migration pro Version. Eine Migration kann einzelne Felder entfernen, etwa mit `delete preferences.filter`, damit beim nächsten Start deren neuer Standardwert gilt. Die übrigen Einstellungen werden übernommen.
 
 Der Build erzeugt den Worker unter `dist/server/index.js`. `TEVE_FEED_FILE` kann bei lokaler Entwicklung auf eine heruntergeladene XMLTV-Gzip-Datei zeigen.
+
+## Rollout und Release-Status
+
+TeVe wird außerhalb von GitHub über ChatGPT Sites veröffentlicht. ReleaseOps, ein eigener Dienst in einem privaten Repository, verfolgt jeden Merge nach `main` und prüft, ob die Produktion den Commit wirklich ausliefert.
+
+- **`/api/version`** nennt Commit und Bauzeit der laufenden Version. Der Build übernimmt den Commit aus Git, aber nur, wenn `src/`, `scripts/build.mjs`, `package.json` und `package-lock.json` unverändert sind. Sonst ist `commit` `null`, und ReleaseOps kann den Rollout nicht bestätigen.
+- **`node scripts/report-rollout.mjs building|deploying|deployed|failed [Fehlertext]`** meldet den Fortschritt an ReleaseOps. Das Skript ist für die Automatisierung gedacht, die TeVe veröffentlicht, und braucht `RELEASEOPS_URL` und `RELEASEOPS_TOKEN`. Ihre Anweisungen stehen in [AGENTS.md](AGENTS.md#rollout). Eine fehlgeschlagene Meldung hält den Rollout nicht auf.
+- **Der Dialog „Release-Status“** zeigt auf Geräten mit Maus das letzte Release und den Stand der Produktion. Er erscheint in der Navigationsleiste, sobald `RELEASEOPS_URL` in den Einstellungen der Site gesetzt ist, und liest den öffentlichen Status über `/api/release-status`. Lokal: `RELEASEOPS_URL=http://localhost:8787 npm run dev`.
 
 ## IMDb-Index lokal erstellen oder aktualisieren
 

@@ -30,3 +30,15 @@ Beispiele
   Accessibility-Einstellungen.
 - Änderungen an Standard-Controls im Hell-/Dunkelmodus, mit hohem Kontrast
   und 200 % Schriftgröße sowie im Hoch- und Querformat testen.
+
+## Rollout
+
+Gilt nur für die Automatisierung, die TeVe nach einem Merge auf ChatGPT Sites veröffentlicht.
+
+- Baue in einem sauberen, unveränderten Checkout des neuesten Commits auf `main`. Kopiere die Dateien vor dem Build nicht in ein anderes Repository, sonst kennt der Build seinen Commit nicht.
+- Melde den Fortschritt aus diesem Checkout an ReleaseOps:
+  1. vor `npm ci`: `node scripts/report-rollout.mjs building`
+  2. nach erfolgreichem `npm run build`, bevor du die Version speicherst und veröffentlichst: `node scripts/report-rollout.mjs deploying`
+  3. sobald der Deployment-Status den Erfolg bestätigt: `node scripts/report-rollout.mjs deployed`
+  4. wenn ein Schritt scheitert: `node scripts/report-rollout.mjs failed "<Fehler in einem Satz>"`. Der Status ist öffentlich, also ohne Geheimnisse und persönliche Daten.
+- Eine fehlgeschlagene Meldung gibt nur eine Warnung aus. Setze den Rollout dann fort.

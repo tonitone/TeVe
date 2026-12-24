@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { readCommit } from './version.mjs';
 
 const web = new URL('../src/web/', import.meta.url);
 const dist = new URL('../dist/', import.meta.url);
@@ -73,12 +74,13 @@ const [guide, worker, index, lineup, programmeFilters] = await Promise.all([
   readFile(new URL('../src/server/channels.json', import.meta.url), 'utf8'),
   readFile(new URL('../src/web/programme-filters.js', import.meta.url), 'utf8'),
 ]);
+const version = { commit: readCommit(new URL('..', import.meta.url)), builtAt: new Date().toISOString() };
 const entry = [
   `const lineup = ${JSON.stringify(JSON.parse(lineup))};`,
   programmeFilters,
   guide.replace("import lineup from './channels.json' with { type: 'json' };", '').replace("import { classifySport } from '../web/programme-filters.js';", ''),
   worker,
-  `export default makeWorker(${JSON.stringify(assets)}, ${JSON.stringify(index)}, downloadGuide);\n`,
+  `export default makeWorker(${JSON.stringify(assets)}, ${JSON.stringify(index)}, downloadGuide, ${JSON.stringify(version)});\n`,
 ].join('\n');
 
 await Promise.all([

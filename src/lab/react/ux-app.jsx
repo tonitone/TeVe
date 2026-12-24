@@ -14,6 +14,7 @@ import { Button } from './ui/button';
 import { cn } from './ui/utils';
 import { Progress } from './ui/progress';
 import { Details, TimeDialog } from './programme-dialogs.jsx';
+import { ReleaseDialog } from './release-dialog.jsx';
 import { calendarDay, clock, score, shortDate, timeRange } from './formats.js';
 import { canStep, stepRows, installProgrammeSwipe } from '../../web/programme-step.js';
 import { useColorMode, useMediaQuery } from './hooks.js';
@@ -250,6 +251,7 @@ export function UxApp({ Timeline }) {
         <div className="ux-toolbar mx-auto flex w-full max-w-[94rem] flex-wrap items-center justify-between gap-x-1.5 gap-y-0.5 py-1 pr-[max(.75rem,env(safe-area-inset-right))] pl-[max(.75rem,env(safe-area-inset-left))] max-[391px]:px-1">
           <a className="inline-flex items-center gap-1.5 rounded-md text-[1.55rem] font-extrabold tracking-tighter no-underline hover:underline max-[391px]:gap-1 max-[391px]:text-xl" href="/lab/react/?theme=ux-01" aria-label="TeVe Startseite"><img className="shrink-0 max-[391px]:size-[24px]" src="/teve.svg" alt="" width="28" height="28" />TeVe</a>
           <div className="ux-nav-actions ms-auto flex flex-wrap items-center justify-end">
+            <ReleaseDialog />
             <Button variant="ghost" size="icon" type="button" className="ux-refresh" aria-label="Aktualisieren" title="Aktualisieren" disabled={loading} onClick={refresh}><RotateCw aria-hidden="true" /></Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="ux-view-trigger" aria-label={`Ansicht: ${views[view]}${view === 'auto' ? ' (' + views[activeView] + ')' : ''}`} title={`Ansicht: ${views[view]}`}>

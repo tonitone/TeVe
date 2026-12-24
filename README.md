@@ -40,6 +40,12 @@ Für Änderungen an gespeicherten Einstellungen ergänzt `src/web/preferences.js
 
 Der Build erzeugt den Worker unter `dist/server/index.js`. `TEVE_FEED_FILE` kann bei lokaler Entwicklung auf eine heruntergeladene XMLTV-Gzip-Datei zeigen.
 
+## Rollout und Release-Status
+
+TeVe wird außerhalb von GitHub über ChatGPT Sites veröffentlicht. [ReleaseOps](https://github.com/tonitone/releaseops) verfolgt jeden Merge nach `main` und prüft, ob die Produktion den Commit wirklich ausliefert.
+
+- **`/api/version`** nennt Commit und Bauzeit der laufenden Version. Der Build übernimmt den Commit aus Git, aber nur, wenn `src/`, `scripts/build.mjs`, `package.json` und `package-lock.json` unverändert sind. Sonst ist `commit` `null`, und ReleaseOps kann den Rollout nicht bestätigen.
+
 ## IMDb-Index lokal erstellen oder aktualisieren
 
 Die TV-Zeiten werden zur Laufzeit geladen. Ein frischer Checkout baut und läuft ohne IMDb-Index. Für die IMDb-Wertungen lässt sich der Index lokal erzeugen. Der IMDb-Index wird aus den offiziellen Datensätzen für die Titel im jeweils heruntergeladenen Guide erzeugt. Er deckt außerdem wiederkehrende Titel ab. Neue Titel können bis zum nächsten Index-Update ohne Wertung erscheinen.

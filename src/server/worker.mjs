@@ -3,7 +3,7 @@ const headers = {
   'Referrer-Policy': 'no-referrer',
   'Content-Security-Policy': "default-src 'self'; img-src 'self' https: data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
 };
-export function makeWorker(assets, index, downloadGuide) {
+export function makeWorker(assets, index, downloadGuide, version) {
   let lastGuide;
 
   async function guideResponse(env) {
@@ -32,6 +32,7 @@ export function makeWorker(assets, index, downloadGuide) {
       const path = new URL(request.url).pathname;
       if (/^\/(?:abend|lab\/designs|raster|bootstrap|index\.html)\/?$/.test(path)) return Response.redirect(new URL('/', request.url), 302);
       if (path === '/api/guide') return guideResponse(env);
+      if (path === '/api/version') return Response.json(version, { headers: { ...headers, 'Cache-Control': 'no-store' } });
       const assetPath = path === '/' ? '/start.html' : Object.hasOwn(assets, path + '/') ? path + '/' : path;
       if (!Object.hasOwn(assets, assetPath)) {
         return new Response('Seite nicht gefunden', { status: 404, headers });

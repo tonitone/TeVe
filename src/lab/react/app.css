@@ -61,11 +61,15 @@ html[data-teve-contrast] .ux-page .timeline-now { background: var(--teve-contras
 @media (orientation: landscape) {
   .ux-page .programme-slot-content { padding-inline: .25rem; }
 }
+/* The timeline fills the rest of the screen below the header. */
+.ux-page:has(.timeline-scroll) { height: 100dvh; display: flex; flex-direction: column; }
+.ux-page:has(.timeline-scroll) .ux-content { min-height: 0; flex: 1; display: flex; flex-direction: column; padding-bottom: max(.75rem, env(safe-area-inset-bottom)); }
+.ux-page .timeline-scroll { flex: 1; min-height: 14rem; height: auto; }
 @media (min-width: 54rem), (orientation: landscape) and (min-width: 600px) {
-  .ux-page:has(.timeline-scroll) { height: 100dvh; display: flex; flex-direction: column; }
-  .ux-page .ux-content { min-height: 0; flex: 1; display: flex; flex-direction: column; }
-  .ux-page .timeline-scroll { flex: 1; min-height: 0; height: auto; }
   .ux-page .programme-slot-content { min-width: 0; }
+}
+@media (orientation: landscape) {
+  .ux-page:has(.timeline-scroll) .ux-content { padding-bottom: max(.25rem, env(safe-area-inset-bottom)); }
 }
 .ux-content { scroll-margin-block-start: 4rem; }
 

@@ -932,9 +932,14 @@ test('Flow navbar view choice overrides automatic layout and cards fit 4–6 col
     await chooseView(page, 'Automatisch');
     await timeline.waitFor();
     await page.setViewportSize({ width: 390, height: 844 });
-    await grid.waitFor();
+    await list.waitFor();
     await page.reload();
-    await grid.waitFor();
+    await list.waitFor();
+    // The portrait timeline reaches the bottom of the screen.
+    await chooseView(page, 'Zeitleiste');
+    await timeline.waitFor();
+    const gap = await timeline.evaluate(el => innerHeight - el.getBoundingClientRect().bottom);
+    assert.ok(gap >= 0 && gap <= 16, `${gap}px below the timeline`);
   } finally { await page.close(); }
 });
 

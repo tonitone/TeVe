@@ -13,7 +13,7 @@ import { useMediaQuery } from './hooks.js';
 const releaseOps = document.querySelector('meta[name="releaseops"]').content;
 
 const states = {
-  queued: ['Wartet auf Rollout', Clock, 'Der Rollout hat noch nicht begonnen.'],
+  queued: ['Wartet auf Rollout', Clock, 'Der Beginn des Rollouts wurde noch nicht gemeldet.'],
   building: ['Wird gebaut', Spinner, 'Der Rollout baut diese Version.'],
   deploying: ['Wird veröffentlicht', Spinner, 'Der Rollout veröffentlicht diese Version.'],
   verifying: ['Wird geprüft', Spinner, 'Es wird geprüft, ob die Produktion diesen Commit ausliefert und funktioniert.'],

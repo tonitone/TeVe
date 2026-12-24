@@ -97,7 +97,7 @@ test('the dialog shows the latest release and production, and loads nothing befo
 test('the dialog explains every outcome in words', async () => {
   const { page, api, dialog } = await open(status());
   for (const [release, production, expected] of [
-    [{ status: 'queued' }, {}, /Wartet auf Rollout .* Der Rollout hat noch nicht begonnen\./],
+    [{ status: 'queued' }, {}, /Wartet auf Rollout .* Der Beginn des Rollouts wurde noch nicht gemeldet\./],
     [{ status: 'building' }, {}, /Wird gebaut .* Der Rollout baut diese Version\./],
     [{ status: 'verifying' }, { commit: sha('2') }, /Wird geprüft .* ob die Produktion diesen Commit ausliefert/],
     [{ status: 'succeeded' }, { commit: sha('2') }, /Live .* hat die Prüfung bestanden\. .* neuester Stand/],

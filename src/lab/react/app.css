@@ -80,8 +80,8 @@ html[data-teve-contrast] .ux-page .timeline-now { background: var(--teve-contras
 }
 
 /* Maximum and high contrast: every surface needs a visible boundary. */
-html[data-teve-contrast] .ux-page :is(.ux-show, .ux-next, .ux-time-trigger) { outline: 1px solid var(--foreground); outline-offset: -2px; }
+html[data-teve-contrast] .ux-page :is(.ux-list:not(.ux-cards) .ux-show, .ux-list:not(.ux-cards) .ux-next, .ux-time-trigger) { outline: 1px solid var(--foreground); outline-offset: -2px; }
 html[data-teve-contrast] .ux-page :is(.ux-show, .ux-next, .ux-time-trigger):focus-visible { outline: 3px solid currentColor; outline-offset: -3px; }
-html[data-teve-contrast] :is([data-slot="dropdown-menu-content"], [data-slot="dialog-content"]) { box-shadow: 0 0 0 1px var(--foreground); }
+html[data-teve-contrast] :is([data-slot="card"], [data-slot="dropdown-menu-content"], [data-slot="dialog-content"]) { box-shadow: 0 0 0 1px var(--foreground); }
 html[data-teve-contrast] :is([data-slot="slider-track"], [data-variant="secondary"]):not(:focus-visible) { outline: 1px solid var(--foreground); }
-html[data-teve-contrast] .ux-page :is([data-slot="progress"], [data-slot="badge"]) { outline: 1px solid var(--foreground); }
+html[data-teve-contrast] .ux-page [data-slot="progress"] { outline: 1px solid var(--foreground); }

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuSeparator,
   DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuCheckboxItem,
@@ -6,7 +6,7 @@ import {
 import { ChartGantt, ChevronRight, LayoutGrid, List, ListFilter, RotateCw, Smartphone } from 'lucide-react';
 import { AccessibilityMenu, accents, SettingsMenu } from './settings-menus.jsx';
 import { Alert, AlertDescription } from './ui/alert';
-import { Card, CardContent, CardHeader } from './ui/card';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from './ui/card';
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from './ui/empty';
 import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from './ui/item';
 import { Spinner } from './ui/spinner';
@@ -33,34 +33,69 @@ function ViewIcon({ view }) {
   const Icon = viewIcons[view];
   return <Icon aria-hidden="true" />;
 }
+// Entries on another day than the reference carry their date.
+function startLabel(programme, reference, next) {
+  const day = calendarDay.format(reference) !== calendarDay.format(programme.start) ? shortDate.format(programme.start) + ' · ' : '';
+  return (next ? 'Danach ' : '') + day + (next ? clock.format(programme.start) : timeRange(programme));
+}
+const hasRating = (programme, showRatings) => showRatings && Number.isFinite(programme.rating);
+const isLive = (programme, now) => programme.start <= now && now < programme.end;
+
 // Programme entries are shadcn Items. The running programme uses the primary token, so the accent applies.
-function ShowItem({ channel, programme, onOpen, next = false, channelLabel = false, reference = programme.start, live = false, showRatings = false, card = false }) {
-  const current = live && !next && !card;
+function ShowItem({ channel, programme, onOpen, next = false, channelLabel = false, reference = programme.start, live = false, showRatings = false }) {
+  const current = live && !next;
   const muted = current ? 'text-primary-foreground' : undefined;
   return (
-    <Item asChild size="sm" variant={card ? 'default' : next ? 'outline' : 'muted'}
-      className={cn(next ? 'ux-next' : 'ux-show', 'w-full flex-nowrap text-left wrap-anywhere', card ? 'px-1 py-2' : 'mb-1', current && 'bg-primary text-primary-foreground')}>
+    <Item asChild size="sm" variant={next ? 'outline' : 'muted'}
+      className={cn(next ? 'ux-next' : 'ux-show', 'mb-1 w-full flex-nowrap text-left wrap-anywhere', current && 'bg-primary text-primary-foreground')}>
       <button type="button" aria-current={live ? 'time' : undefined} onClick={event => onOpen({ channel, programme, origin: event.currentTarget })}>
         <ItemContent className="min-w-0">
-          {card && !next && <ProgrammeImage programme={programme} />}
-          <ItemDescription className={muted}>{next && 'Danach '}{calendarDay.format(reference) !== calendarDay.format(programme.start) && shortDate.format(programme.start) + ' · '}{next ? clock.format(programme.start) : timeRange(programme)}</ItemDescription>
+          <ItemDescription className={muted}>{startLabel(programme, reference, next)}</ItemDescription>
           <ItemTitle><strong className="font-medium">{programme.title}</strong></ItemTitle>
           {channelLabel && <ChannelLabel channel={channel} />}
-          {showRatings && Number.isFinite(programme.rating) && <ItemDescription className={muted}>IMDb {score.format(programme.rating)}</ItemDescription>}
+          {hasRating(programme, showRatings) && <ItemDescription className={muted}>IMDb {score.format(programme.rating)}</ItemDescription>}
         </ItemContent>
-        {!card && <ItemActions><ChevronRight className="size-4" aria-hidden="true" /></ItemActions>}
+        <ItemActions><ChevronRight className="size-4" aria-hidden="true" /></ItemActions>
       </button>
     </Item>
   );
 }
 
-// The card grid is narrow (two columns on a phone), so the card paddings are reduced.
-function ProgrammeCard({ cards, title, children }) {
-  if (!cards) return <>{title && <h2 className="mx-1 mb-1 text-sm">{title}</h2>}{children}</>;
+function ProgrammeProgress({ programme, now, className }) {
+  const elapsed = 100 * (now - programme.start) / (programme.end - programme.start);
+  return <Progress className={className} aria-label={`Fortschritt von ${programme.title}`} value={Math.max(0, Math.min(100, elapsed))} max={100} />;
+}
+
+// Composed like the "Image" card in the shadcn docs: image, header, footer. The title button
+// is stretched over the card, so the image and the header open the programme as well. Its name
+// includes time and channel, because the same title can appear in several cards.
+function ProgrammeCard({ channel, programme, next, reference = programme?.start, now, progress = false, onOpen, showRatings }) {
+  const id = useId();
+  const open = shown => event => onOpen({ channel, programme: shown, origin: event.currentTarget });
   return (
-    <Card className="h-full min-w-0 gap-2 py-3">
-      {title && <CardHeader className="px-3"><h2 className="text-sm leading-none font-semibold">{title}</h2></CardHeader>}
-      <CardContent className="flex flex-1 flex-col gap-1 px-2">{children}</CardContent>
+    <Card size="sm" className="relative h-full min-w-0">
+      {programme && <ProgrammeImage programme={programme} className="aspect-video w-full object-cover" />}
+      <CardHeader>
+        <CardDescription><h2 id={id + 'channel'}><ChannelLabel channel={channel} /></h2></CardDescription>
+        {programme ? <>
+          <CardTitle>
+            <button type="button" className="ux-show -m-1.5 rounded-lg p-1.5 text-left outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
+              aria-current={isLive(programme, now) ? 'time' : undefined} aria-labelledby={`${id}title ${id}time ${id}channel`} onClick={open(programme)}><strong id={id + 'title'} className="font-medium">{programme.title}</strong></button>
+          </CardTitle>
+          <CardDescription id={id + 'time'}>{startLabel(programme, reference)}</CardDescription>
+          {hasRating(programme, showRatings) && <CardDescription>IMDb {score.format(programme.rating)}</CardDescription>}
+        </> : <CardDescription>Zu dieser Zeit ist keine Sendung eingetragen.</CardDescription>}
+      </CardHeader>
+      {progress && programme && <CardContent className="mt-auto"><ProgrammeProgress programme={programme} now={now} /></CardContent>}
+      {next && (
+        <CardFooter className={cn('relative p-0', !(progress && programme) && 'mt-auto')}>
+          <button type="button" className="ux-next grid w-full p-(--card-spacing) text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset" onClick={open(next)}>
+            <span className="text-muted-foreground">{startLabel(next, programme?.start ?? reference, true)}</span>
+            <span className="font-medium">{next.title}</span>
+            {hasRating(next, showRatings) && <span className="text-muted-foreground">IMDb {score.format(next.rating)}</span>}
+          </button>
+        </CardFooter>
+      )}
     </Card>
   );
 }
@@ -73,16 +108,18 @@ function ChannelList({ rows, at, now, live, onOpen, showRatings, cards }) {
     <ul className={listClass(cards)} aria-label={cards ? "TV-Programm als Karten" : "Programm nach Sender"}>
       {rows.map(({ channel, entries, program }) => {
         const next = entries.find(entry => entry.start >= (program?.end ?? at));
-        const elapsed = program && 100 * (now - program.start) / (program.end - program.start);
         return (
           <li className={itemClass(cards)} key={channel.id}>
-            <ProgrammeCard cards={cards} title={<ChannelLabel channel={channel} />}>
-              {program
-                ? <ShowItem card={cards} showRatings={showRatings} channel={channel} programme={program} reference={at} onOpen={onOpen} live={program.start <= now && now < program.end} />
-                : <p className="text-sm text-muted-foreground">Zu dieser Zeit ist keine Sendung eingetragen.</p>}
-              {live && program && <Progress className={cn('shrink-0', !cards && 'mb-1')} aria-label={`Fortschritt von ${program.title}`} value={Math.max(0, Math.min(100, elapsed))} max={100} />}
-              {next && <ShowItem card={cards} showRatings={showRatings} channel={channel} programme={next} reference={program?.start ?? at} onOpen={onOpen} next />}
-            </ProgrammeCard>
+            {cards
+              ? <ProgrammeCard channel={channel} programme={program} next={next} reference={at} now={now} progress={live} onOpen={onOpen} showRatings={showRatings} />
+              : <>
+                <h2 className="mx-1 mb-1 text-sm"><ChannelLabel channel={channel} /></h2>
+                {program
+                  ? <ShowItem showRatings={showRatings} channel={channel} programme={program} reference={at} onOpen={onOpen} live={isLive(program, now)} />
+                  : <p className="text-sm text-muted-foreground">Zu dieser Zeit ist keine Sendung eingetragen.</p>}
+                {live && program && <ProgrammeProgress className="mb-1 shrink-0" programme={program} now={now} />}
+                {next && <ShowItem showRatings={showRatings} channel={channel} programme={next} reference={program?.start ?? at} onOpen={onOpen} next />}
+              </>}
           </li>
         );
       })}
@@ -95,7 +132,9 @@ function ShowList({ shows, onOpen, now, showRatings, cards }) {
     <ol className={listClass(cards)} aria-label={cards ? "TV-Programm als Karten" : "Passende Sendungen nach Sender"}>
       {shows.map(({ channel, programme }) => (
         <li className={itemClass(cards)} key={`${channel.id}-${programme.start}-${programme.title}`}>
-          <ProgrammeCard cards={cards}><ShowItem card={cards} showRatings={showRatings} channel={channel} programme={programme} onOpen={onOpen} channelLabel live={programme.start <= now && now < programme.end} /></ProgrammeCard>
+          {cards
+            ? <ProgrammeCard channel={channel} programme={programme} now={now} onOpen={onOpen} showRatings={showRatings} />
+            : <ShowItem showRatings={showRatings} channel={channel} programme={programme} onOpen={onOpen} channelLabel live={isLive(programme, now)} />}
         </li>
       ))}
     </ol>

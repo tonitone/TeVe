@@ -6,10 +6,10 @@ export function ProgrammeImage(props) {
   return <ImageCandidates key={urls.join(' ')} urls={urls} {...props} />;
 }
 
-function ImageCandidates({ urls, eager = false }) {
+function ImageCandidates({ urls, eager = false, className = 'mb-1 aspect-video w-full rounded-md object-cover' }) {
   const [index, setIndex] = useState(0);
   if (index >= urls.length) return null;
-  return <img className="programme-image mb-1 aspect-video w-full rounded-md object-cover" alt="" decoding="async" loading={eager ? 'eager' : 'lazy'} referrerPolicy="no-referrer" key={urls[index]} src={urls[index]} onError={() => setIndex(index + 1)} />;
+  return <img className={className} alt="" decoding="async" loading={eager ? 'eager' : 'lazy'} referrerPolicy="no-referrer" key={urls[index]} src={urls[index]} onError={() => setIndex(index + 1)} />;
 }
 
 export function ChannelLabel({ channel }) {

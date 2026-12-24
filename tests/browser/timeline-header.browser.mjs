@@ -187,8 +187,17 @@ test('Flow cards switch programme images and retain the view on reload', async (
     assert.equal(await firstLive.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
     assert.equal(await firstCard.getByRole('progressbar').getAttribute('aria-valuenow'), String(100 * 3600_000 / 5400_000));
     assert.equal(await firstCard.locator('[data-slot="badge"]').textContent(), '1');
-    assert.equal(await firstLive.getAttribute('data-slot'), 'item');
+    // As in the shadcn docs: the image is the card's first child and reaches its edges.
+    assert.ok(await firstCard.evaluate(el => el.firstElementChild.tagName === 'IMG' && el.firstElementChild.offsetWidth === el.clientWidth && getComputedStyle(el).paddingTop === '0px'));
     assert.equal(await firstLive.evaluate(el => el.tagName), 'BUTTON');
+    const corner = await firstCard.boundingBox();
+    await page.mouse.click(corner.x + 40, corner.y + 40);
+    await page.getByRole('dialog', { name: 'Jetzt 0' }).waitFor();
+    await escape(page);
+    assert.ok(await firstLive.evaluate(el => el === document.activeElement), 'the image opens the programme and focus returns to its title');
+    await firstCard.locator('.ux-next').click();
+    await page.getByRole('dialog', { name: 'Später 0' }).waitFor();
+    await escape(page);
     const [a,b,c] = await Promise.all([0,1,2].map(i => cards.nth(i).boundingBox()));
     assert.equal(a.y, b.y); assert.ok(a.x < b.x && c.y > a.y);
     await page.setViewportSize({ width: 390, height: 844 });
@@ -1039,6 +1048,26 @@ test('Flow keeps timeline text metrics, visible data gaps and plain card entries
     await next.waitFor();
     assert.equal(await next.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
     assert.equal(await next.locator('svg').count(), 0, 'card entries carry no list chevron');
+    const card = page.locator('.ux-cards [data-slot="card"]').first();
+    assert.match(await card.evaluate(el => getComputedStyle(el).boxShadow), /^rgb\(0, 0, 0\) 0px 0px 0px 1px/, 'the card has one visible edge');
+    assert.equal(await card.locator('.ux-show').evaluate(el => getComputedStyle(el).outlineStyle), 'none', 'entries have no frame of their own');
+  } finally { await page.close(); }
+});
+
+test('Flow cards name equal titles by time and channel', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const now = Date.parse('2026-12-23T19:00:00Z');
+  await page.clock.setFixedTime(now);
+  await page.addInitScript(() => localStorage.setItem('TeVe-preferences-v1', JSON.stringify({ flowView: 'cards', filter: 'series' })));
+  await page.route('**/api/guide', route => route.fulfill({ json: { updated: now, channels: ['Eins', 'Zwei'].map((name, index) => ({
+    id: name, name, number: index + 1, entries: [{ title: 'Gleicher Titel', genre: 'Serie', start: now, end: now + 3600_000 }],
+  })) } }));
+  try {
+    await page.goto(base + 'lab/react/?theme=ux-01');
+    await page.getByRole('button', { name: 'Filter: Serien' }).waitFor();
+    for (const channel of ['1 Eins', '2 Zwei']) {
+      await page.getByRole('button', { name: `Gleicher Titel 20:00–21:00 ${channel}`, exact: true }).waitFor();
+    }
   } finally { await page.close(); }
 });
 

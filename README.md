@@ -13,7 +13,7 @@ In der Ansicht „Zeitleiste“ bleibt die Senderliste beim horizontalen Scrolle
 | `src/web/teve-epg.js`, `teve-epg.css`, `epg-model.js` | Native, virtualisierte EPG-Web-Component mit gemeinsamem Modell |
 | `src/server/` | Worker, XMLTV-Import und IMDb-Zuordnung |
 | `data/` | Lokal erzeugter IMDb-Index |
-| `scripts/` | Build und lokaler Entwicklungsserver |
+| `scripts/` | Build, lokaler Entwicklungsserver und Rollout-Meldungen |
 | `scripts/data/` | Werkzeug zur Aktualisierung des IMDb-Index |
 | `tests/` | Automatisierte Tests |
 | `third-party/` | Lizenzhinweise zu eingebundenen Komponenten |
@@ -45,6 +45,7 @@ Der Build erzeugt den Worker unter `dist/server/index.js`. `TEVE_FEED_FILE` kann
 TeVe wird außerhalb von GitHub über ChatGPT Sites veröffentlicht. [ReleaseOps](https://github.com/tonitone/releaseops) verfolgt jeden Merge nach `main` und prüft, ob die Produktion den Commit wirklich ausliefert.
 
 - **`/api/version`** nennt Commit und Bauzeit der laufenden Version. Der Build übernimmt den Commit aus Git, aber nur, wenn `src/`, `scripts/build.mjs`, `package.json` und `package-lock.json` unverändert sind. Sonst ist `commit` `null`, und ReleaseOps kann den Rollout nicht bestätigen.
+- **`node scripts/report-rollout.mjs building|deploying|deployed|failed [Fehlertext]`** meldet den Fortschritt an ReleaseOps. Das Skript ist für die Automatisierung gedacht, die TeVe veröffentlicht, und braucht `RELEASEOPS_URL` und `RELEASEOPS_TOKEN`. Eine fehlgeschlagene Meldung hält den Rollout nicht auf.
 
 ## IMDb-Index lokal erstellen oder aktualisieren
 

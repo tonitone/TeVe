@@ -5,9 +5,9 @@ import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogT
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from './ui/sheet';
+import { Slider } from './ui/slider';
 import { ProgrammeImage } from './programme-views.jsx';
-import { TimeWheel } from './time-wheel.jsx';
-import { calendarDay, clock, score, shortDate, timeRange } from './formats.js';
+import { calendarDay, score, shortDate, timeRange } from './formats.js';
 import { slotOnDay } from '../../web/programme-time.js';
 
 // Programmes are opened from lists and the EPG, not from a DialogTrigger, so the
@@ -39,6 +39,12 @@ export function Details({ selection, onClose, showRatings, wide }) {
   );
 }
 
+// The slider covers one day in quarter hours; the time field takes exact times.
+const step = 15;
+// The quarter hour a time falls in, so that 23:59 stays within the slider's range.
+const quarter = slot => { const [hour, minute] = slot.split(':').map(Number); return hour * 60 + minute - minute % step; };
+const slotAt = value => [Math.floor(value / 60), value % 60].map(part => String(part).padStart(2, '0')).join(':');
+
 export function TimeDialog({ bounds, now, target, time, day, anchorTime, error, onError, onSelect, onNow }) {
   const [open, setOpen] = useState(false);
   const [draftTime, setDraftTime] = useState('20:15');
@@ -57,6 +63,11 @@ export function TimeDialog({ bounds, now, target, time, day, anchorTime, error, 
   function choose(slot, selectedDay, instant) {
     if (onSelect(slot, selectedDay, instant)) setOpen(false);
   }
+  function changeTime(slot) {
+    setDraftTime(slot);
+    setDraftInstant(null);
+    onError('');
+  }
   function moveDay(offset) {
     setDraftDay(slotOnDay('12:00', draftDay, offset));
     setDraftInstant(null);
@@ -65,8 +76,7 @@ export function TimeDialog({ bounds, now, target, time, day, anchorTime, error, 
   const hasDay = offset => bounds && slotOnDay('00:00', draftDay, offset) < bounds.end &&
     slotOnDay('00:00', draftDay, offset + 1) > bounds.start;
 
-  const draftSlot = draftTime ? slotOnDay(draftTime, draftDay) : null;
-  const wheelTime = draftInstant ?? (target.live && draftDay === day && draftTime === time ? null : draftSlot);
+  const sliderValue = quarter(draftTime || time);
   const today = calendarDay.format(draftDay) === calendarDay.format(now);
 
   return (
@@ -84,20 +94,25 @@ export function TimeDialog({ bounds, now, target, time, day, anchorTime, error, 
             <span aria-live="polite">{today ? `Heute, ${shortDate.format(draftDay).split(', ').at(-1)}` : shortDate.format(draftDay)}</span>
             <Button variant="outline" size="icon" type="button" onClick={() => moveDay(1)} disabled={!hasDay(1)} aria-label="Nächster Tag"><ChevronRight aria-hidden="true" /></Button>
           </div>
-          {bounds && <TimeWheel bounds={bounds} now={now} value={wheelTime}
-            onChange={instant => {
-              setDraftInstant(instant);
-              setDraftDay(instant);
-              setDraftTime(clock.format(instant));
-              onError('');
-            }}
-            onNow={() => { onNow(); setOpen(false); }} />}
-          <Button variant={!target.live && time === '20:15' ? 'default' : 'outline'} type="button" aria-pressed={!target.live && time === '20:15'}
-            onClick={() => choose('20:15', draftDay)}>20:15</Button>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <Label htmlFor="ux-time">Uhrzeit</Label>
             <Input id="ux-time" type="time" className="w-auto max-w-full" value={draftTime} required
-              onChange={event => { setDraftTime(event.target.value); setDraftInstant(null); onError(''); }} />
+              onChange={event => changeTime(event.target.value)} />
+          </div>
+          <div className="grid">
+            <Slider className="min-h-11" min={0} max={24 * 60 - step} step={step} value={[sliderValue]}
+              aria-label="Programmzeit" aria-valuetext={`${slotAt(sliderValue)} Uhr`}
+              onValueChange={([value]) => changeTime(slotAt(value))} />
+            <div className="flex justify-between text-xs text-muted-foreground tabular-nums" aria-hidden="true">
+              {[0, 6, 12, 18, 24].map(hour => <span key={hour}>{hour}</span>)}
+            </div>
+          </div>
+          {/* These apply at once and close the dialog, so they are set apart from the fields above. */}
+          <div className="grid grid-cols-2 gap-2" role="group" aria-labelledby="ux-time-shortcuts">
+            <p id="ux-time-shortcuts" className="col-span-2 text-sm font-medium">Direkt springen zu</p>
+            <Button variant="secondary" type="button" onClick={() => { onNow(); setOpen(false); }}>Jetzt</Button>
+            <Button variant={!target.live && time === '20:15' ? 'default' : 'secondary'} type="button" aria-pressed={!target.live && time === '20:15'}
+              onClick={() => choose('20:15', draftDay)}>20:15</Button>
           </div>
           {error && <p role="alert" className="m-0 text-destructive">{error}</p>}
           <DialogFooter>

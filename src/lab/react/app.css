@@ -1,4 +1,4 @@
-/* Only TV-specific layout: EPG timeline, programme card grid and time wheel.
+/* Only TV-specific layout: EPG timeline and programme card grid.
    Everything else is shadcn components and Tailwind utilities. */
 
 /* Timeline theming. teve-epg.css is shared and still reads these variables. */
@@ -83,14 +83,5 @@ html[data-teve-contrast] .ux-page .timeline-now { background: var(--teve-contras
 html[data-teve-contrast] .ux-page :is(.ux-show, .ux-next, .ux-time-trigger) { outline: 1px solid var(--foreground); outline-offset: -2px; }
 html[data-teve-contrast] .ux-page :is(.ux-show, .ux-next, .ux-time-trigger):focus-visible { outline: 3px solid currentColor; outline-offset: -3px; }
 html[data-teve-contrast] :is([data-slot="dropdown-menu-content"], [data-slot="dialog-content"]) { box-shadow: 0 0 0 1px var(--foreground); }
+html[data-teve-contrast] :is([data-slot="slider-track"], [data-variant="secondary"]):not(:focus-visible) { outline: 1px solid var(--foreground); }
 html[data-teve-contrast] .ux-page :is([data-slot="progress"], [data-slot="badge"]) { outline: 1px solid var(--foreground); }
-
-/* Time wheel: a custom slider, there is no standard component for it. */
-.time-wheel { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; max-width: 100%; }
-.wheel-dial { position: relative; display: grid; place-items: center; flex: 1; min-width: 6rem; min-height: 48px; border: 1px solid var(--input); border-radius: .625rem; touch-action: pan-y; cursor: ew-resize; user-select: none; overflow: hidden; }
-.wheel-dial:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-.wheel-readout { display: grid; justify-items: center; line-height: 1.1; padding-block-end: 8px; font-variant-numeric: tabular-nums; }
-.wheel-readout small { font-size: .75rem; }
-.wheel-readout time { font-size: 1rem; font-weight: 650; }
-.wheel-ticks { position: absolute; bottom: 0; height: 6px; width: 100%; opacity: .7; background: repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 6px); mask-image: linear-gradient(90deg, transparent, black 30%, black 70%, transparent); }
-.wheel-dial::after { content: ''; position: absolute; bottom: 0; left: 50%; width: 2px; height: 8px; background: var(--primary); }

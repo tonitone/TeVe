@@ -611,30 +611,41 @@ test('EPG preserves focused programme on refresh and opens the updated record', 
   } finally { await page.close(); }
 });
 
-test('Flow keeps the date and time inside the dial at 200 percent text size', async () => {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+test('Flow time slider sets the time field, names its value and fits at 200 percent text size', async () => {
+  const page = await openLab({ accessibility: { textSize: 200, contrastLevel: 'high' } });
   try {
-    await page.addInitScript(() => localStorage.setItem('TeVe-preferences-v1',
-      JSON.stringify({ accessibility: { textSize: 200 } })));
-    for (const path of ['lab/react/?theme=ux-01']) {
-      await page.goto(base + path);
-      await page.getByRole('button', { name: /^Zeit wählen:/ }).click();
-      const dial = page.locator('.wheel-dial');
-      await dial.waitFor();
-      await page.waitForFunction(() => getComputedStyle(document.documentElement).fontSize === '32px');
-      const fits = await dial.evaluate(element => {
-        const bounds = element.getBoundingClientRect();
-        const labels = element.querySelectorAll('.wheel-readout :is(small, time)');
-        return labels.length === 2 && Array.from(labels).every(label => {
-          const box = label.getBoundingClientRect();
-          return box.height > 0 && box.top >= bounds.top && box.bottom <= bounds.bottom - 8;
-        });
-      });
-      assert.ok(fits, path + ' should show both lines above the scale');
-    }
-  } finally {
-    await page.close();
-  }
+    await page.getByRole('button', { name: /^Zeit wählen:/ }).click();
+    const dialog = page.getByRole('dialog', { name: 'Zeit wählen' });
+    const slider = dialog.getByRole('slider', { name: 'Programmzeit' });
+    const field = dialog.getByLabel('Uhrzeit');
+    await animationsDone(page);
+    assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'no horizontal overflow');
+    await field.fill('20:20');
+    assert.equal(await slider.getAttribute('aria-valuetext'), '20:15 Uhr');
+    assert.equal(await field.inputValue(), '20:20', 'the field keeps the exact time');
+    await slider.press('ArrowRight');
+    assert.equal(await field.inputValue(), '20:30');
+    await slider.press('Home');
+    assert.equal(await field.inputValue(), '00:00');
+    await slider.press('End');
+    assert.equal(await field.inputValue(), '23:45');
+    const track = dialog.locator('[data-slot="slider"]');
+    await track.scrollIntoViewIfNeeded();
+    const box = await track.boundingBox();
+    assert.ok(box.height >= 44, 'the whole row accepts a finger');
+    await page.mouse.click(box.x + box.width / 2, box.y + 4);
+    assert.equal(await field.inputValue(), '12:00');
+    assert.match(await dialog.locator('[data-slot="slider-track"]').evaluate(el => getComputedStyle(el).outline), /rgb\(0, 0, 0\) solid 1px|1px solid rgb\(0, 0, 0\)/);
+    await field.fill('23:59');
+    assert.deepEqual(await slider.evaluate(el => ['aria-valuenow', 'aria-valuemax', 'aria-valuetext'].map(name => el.getAttribute(name))), ['1425', '1425', '23:45 Uhr']);
+    assert.equal(await field.inputValue(), '23:59');
+    await field.fill('');
+    await slider.press('ArrowLeft');
+    assert.match(await field.inputValue(), /^\d\d:\d\d$/, 'an empty field does not break the slider');
+    await field.fill('23:59');
+    await dialog.getByRole('button', { name: 'Übernehmen' }).click();
+    await page.getByRole('button', { name: 'Zeit wählen: 23:59' }).waitFor();
+  } finally { await page.close(); }
 });
 
 test('Flow combines the accessible IMDb filter and categories in one menu', async () => {

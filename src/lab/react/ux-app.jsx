@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuSeparator,
   DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuCheckboxItem,
@@ -67,20 +67,22 @@ function ProgrammeProgress({ programme, now, className }) {
 }
 
 // Composed like the "Image" card in the shadcn docs: image, header, footer. The title button
-// is stretched over the card, so the image and the header open the programme as well.
+// is stretched over the card, so the image and the header open the programme as well. Its name
+// includes time and channel, because the same title can appear in several cards.
 function ProgrammeCard({ channel, programme, next, reference = programme?.start, now, progress = false, onOpen, showRatings }) {
+  const id = useId();
   const open = shown => event => onOpen({ channel, programme: shown, origin: event.currentTarget });
   return (
     <Card size="sm" className="relative h-full min-w-0">
       {programme && <ProgrammeImage programme={programme} className="aspect-video w-full object-cover" />}
       <CardHeader>
-        <CardDescription><h2><ChannelLabel channel={channel} /></h2></CardDescription>
+        <CardDescription><h2 id={id + 'channel'}><ChannelLabel channel={channel} /></h2></CardDescription>
         {programme ? <>
           <CardTitle>
             <button type="button" className="ux-show -m-1.5 rounded-lg p-1.5 text-left outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
-              aria-current={isLive(programme, now) ? 'time' : undefined} onClick={open(programme)}><strong className="font-medium">{programme.title}</strong></button>
+              aria-current={isLive(programme, now) ? 'time' : undefined} aria-labelledby={`${id}title ${id}time ${id}channel`} onClick={open(programme)}><strong id={id + 'title'} className="font-medium">{programme.title}</strong></button>
           </CardTitle>
-          <CardDescription>{startLabel(programme, reference)}</CardDescription>
+          <CardDescription id={id + 'time'}>{startLabel(programme, reference)}</CardDescription>
           {hasRating(programme, showRatings) && <CardDescription>IMDb {score.format(programme.rating)}</CardDescription>}
         </> : <CardDescription>Zu dieser Zeit ist keine Sendung eingetragen.</CardDescription>}
       </CardHeader>

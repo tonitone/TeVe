@@ -1054,6 +1054,23 @@ test('Flow keeps timeline text metrics, visible data gaps and plain card entries
   } finally { await page.close(); }
 });
 
+test('Flow cards name equal titles by time and channel', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const now = Date.parse('2026-12-23T19:00:00Z');
+  await page.clock.setFixedTime(now);
+  await page.addInitScript(() => localStorage.setItem('TeVe-preferences-v1', JSON.stringify({ flowView: 'cards', filter: 'series' })));
+  await page.route('**/api/guide', route => route.fulfill({ json: { updated: now, channels: ['Eins', 'Zwei'].map((name, index) => ({
+    id: name, name, number: index + 1, entries: [{ title: 'Gleicher Titel', genre: 'Serie', start: now, end: now + 3600_000 }],
+  })) } }));
+  try {
+    await page.goto(base + 'lab/react/?theme=ux-01');
+    await page.getByRole('button', { name: 'Filter: Serien' }).waitFor();
+    for (const channel of ['1 Eins', '2 Zwei']) {
+      await page.getByRole('button', { name: `Gleicher Titel 20:00–21:00 ${channel}`, exact: true }).waitFor();
+    }
+  } finally { await page.close(); }
+});
+
 test('Flow keeps shadcn sizes for a mouse and finger sized controls on touch screens', async () => {
   const touch = { hasTouch: true, isMobile: true };
   for (const [options, preferences, expected] of [[{}, undefined, 32], [touch, undefined, 44], [touch, { accessibility: { largeTargets: true } }, 52]]) {

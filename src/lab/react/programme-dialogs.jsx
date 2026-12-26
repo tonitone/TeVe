@@ -26,7 +26,7 @@ function ProgrammeCredits({ programme, active }) {
       .catch(() => { if (!controller.signal.aborted) setResult({ id, data: null }); });
     return () => controller.abort();
   }, [active, id, needsLookup]);
-  const remote = result?.id === id ? result.data : null;
+  const remote = result && result.id === id ? result.data : null;
   const feedActors = programme.actors?.length ? programme.actors : null;
   const feedDirectors = programme.directors?.length ? programme.directors : null;
   const actors = feedActors ?? remote?.actors;

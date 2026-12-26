@@ -20,8 +20,52 @@ async function releaseStatusResponse(origin) {
   }
 }
 
+// Only exact IMDb identifiers are accepted; never guess people from a programme title.
+async function lookupCredits(imdbId, fetcher) {
+  const query = `SELECT DISTINCT ?role ?personLabel WHERE {
+    ?work wdt:P345 "${imdbId}".
+    VALUES ?role { wdt:P161 wdt:P57 }
+    ?work ?role ?person.
+    SERVICE wikibase:label { bd:serviceParam wikibase:language "de,en". }
+  } ORDER BY ?role ?personLabel`;
+  const url = new URL('https://query.wikidata.org/sparql');
+  url.searchParams.set('query', query);
+  url.searchParams.set('format', 'json');
+  const response = await fetcher(url.href, {
+    headers: { Accept: 'application/sparql-results+json', 'User-Agent': 'TeVe (https://github.com/tonitone/TeVe)' },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) throw new Error('Wikidata HTTP ' + response.status);
+  const { results } = await response.json();
+  const names = role => [...new Set(results.bindings
+    .filter(row => row.role?.value === 'http://www.wikidata.org/prop/direct/' + role)
+    .map(row => row.personLabel?.value)
+    .filter(name => typeof name === 'string' && name.trim() && !/^Q\d+$/.test(name)))];
+  return { actors: names('P161'), directors: names('P57') };
+}
+
 export function makeWorker(assets, index, downloadGuide, version) {
   let lastGuide;
+  const creditsCache = new Map();
+
+  async function creditsResponse(url, env) {
+    const id = url.searchParams.get('imdb');
+    const respond = (body, status = 200) => Response.json(body, { status, headers: {
+      ...headers, 'Cache-Control': status === 200 ? 'private, max-age=3600' : 'no-store',
+    } });
+    if (!/^tt[0-9]{7,12}$/.test(id ?? '')) return respond({ error: 'Ungültige IMDb-ID.' }, 400);
+    const cached = creditsCache.get(id);
+    if (cached && cached.expires > Date.now()) return respond(cached.data);
+    try {
+      const data = await lookupCredits(id, env?.FETCH_CREDITS || fetch);
+      if (creditsCache.size >= 256) creditsCache.delete(creditsCache.keys().next().value);
+      creditsCache.set(id, { data, expires: Date.now() + 6 * 3600000 });
+      return respond(data);
+    } catch (error) {
+      console.error('Wikidata:', error.message);
+      return respond({ error: 'Besetzungsdaten gerade nicht verfügbar.' }, 502);
+    }
+  }
 
   async function guideResponse(env) {
     const now = Date.now();
@@ -46,9 +90,11 @@ export function makeWorker(assets, index, downloadGuide, version) {
       if (!['GET', 'HEAD'].includes(request.method)) {
         return new Response(null, { status: 405, headers: { ...headers, Allow: 'GET, HEAD' } });
       }
-      const path = new URL(request.url).pathname;
+      const url = new URL(request.url);
+      const path = url.pathname;
       if (/^\/(?:abend|lab\/designs|raster|bootstrap|index\.html)\/?$/.test(path)) return Response.redirect(new URL('/', request.url), 302);
       if (path === '/api/guide') return guideResponse(env);
+      if (path === '/api/credits') return creditsResponse(url, env);
       if (path === '/api/version') return Response.json(version, { headers: { ...headers, 'Cache-Control': 'no-store' } });
       if (path === '/api/release-status') return releaseStatusResponse(releaseOpsOrigin(env));
       const assetPath = path === '/' ? '/start.html' : Object.hasOwn(assets, path + '/') ? path + '/' : path;

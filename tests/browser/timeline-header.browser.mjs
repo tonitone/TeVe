@@ -109,11 +109,14 @@ test('Flow keeps the title and time range visible and omits IMDb when disabled',
   await page.clock.setFixedTime(now);
   await page.route('**/api/guide', route => route.fulfill({ json: { updated: now, channels: [{
     id: 'zdf', name: 'ZDF', number: 2, entries: [
-      { start: now - 50 * 60_000, end: now + 35 * 60_000, title: 'Volle Kanne', rating: 4.2 },
+      { start: now - 50 * 60_000, end: now + 35 * 60_000, title: 'Volle Kanne', rating: 4.2, imdbId: 'tt0133093', directors: ['Regie Beispiel'] },
       { start: now + 35 * 60_000, end: now + 60 * 60_000, title: 'Notruf' },
     ],
   }] } }));
   try {
+    await page.route('**/api/credits?imdb=tt0133093', route => route.fulfill({ json: {
+      actors: ['Schauspieler Beispiel'], directors: ['Nicht die Sendungsregie'],
+    } }));
     await page.goto(base);
     const button = page.locator('.programme-slot[data-live] button');
     await button.waitFor();
@@ -125,7 +128,11 @@ test('Flow keeps the title and time range visible and omits IMDb when disabled',
     }));
     assert.ok((await geometry()).label >= (await geometry()).sender - 2);
     await button.click();
-    await page.getByRole('dialog', { name: 'Volle Kanne' }).waitFor();
+    const details = page.getByRole('dialog', { name: 'Volle Kanne' });
+    await details.getByText('Regie Beispiel', { exact: true }).waitFor();
+    await details.getByText('Schauspieler Beispiel', { exact: true }).waitFor();
+    assert.equal(await details.getByText('Nicht die Sendungsregie').count(), 0);
+    assert.equal(await details.getByText('IMDb 4,2').count(), 0);
   } finally { await page.close(); }
 });
 

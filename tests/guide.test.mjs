@@ -8,7 +8,8 @@ const inputs = `<?xml version="1.0" encoding="UTF-8"?><tv>
 <programme start="20261129200000 +0100" stop="20261129210000 +0100" channel="DasErste.de@SD">
 <title lang="de">Ärger &amp; Freude</title><date>20220101</date>
 <icon src="http://images.example.org/current.jpg"/><image>https://images.example.org/current.jpg</image>
-<episode-num system="onscreen">S01E02</episode-num><url>https://www.imdb.com/title/tt1234/</url>
+<credits><actor role="Hauptrolle">Anna &amp; Ben</actor><actor>Anna &amp; Ben</actor><actor> Clara </actor><director>Regie Eins</director><director>Regie Zwei</director><producer>Not an actor</producer></credits>
+ <episode-num system="onscreen">S01E02</episode-num><url>https://www.imdb.com/title/tt1234/</url>
 </programme>
 <programme start="20261129210000 +0100" stop="20261129220000 +0100" channel="DasErste.de@SD">
 <title>Der doppelte Titel</title><date>20220101</date><category>100-Spielfilm</category>
@@ -41,6 +42,11 @@ test('streaming XML keeps upcoming programmes, links exact episodes, and omits a
   assert.equal(current.title, 'Ärger & Freude');
   assert.deepEqual(current.images, ['https://images.example.org/current.jpg']);
   assert.deepEqual([current.rating, current.ratingType, current.imdbId], [8.6, 'Folge', 'tt4321']);
+  assert.deepEqual(current.actors, ['Anna & Ben', 'Clara']);
+  assert.deepEqual(current.directors, ['Regie Eins', 'Regie Zwei']);
+  assert.equal(current.castImdbId, 'tt1234');
+  assert.equal(next.actors, undefined);
+  assert.equal(next.directors, undefined);
   assert.equal(next.rating, undefined);
   assert.equal(current.end, next.start);
 });

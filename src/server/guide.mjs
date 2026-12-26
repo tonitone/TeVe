@@ -90,6 +90,22 @@ const filmGenres = new Set([
   'horror', 'komodie', 'krimi', 'romantik', 'science fiction', 'sciencefiction', 'thriller', 'western',
 ]);
 
+function programmeCredits(xml) {
+  const credits = select(xml, 'credits');
+  if (!credits) return [];
+  const people = [];
+  for (const match of credits.matchAll(/<(director|actor)\\b([^>]*)>([\\s\\S]*?)<\\/\\1>/gi)) {
+    const role = match[1].toLowerCase() === 'director' ? 'Regie' : 'Schauspiel';
+    const name = decodeXML(match[3]);
+    if (!name) continue;
+    const character = role === 'Schauspiel' ? attribute(match[2], 'role') : '';
+    if (!people.some(person => person.name === name && person.role === role)) {
+      people.push({ name, role, ...(character ? { character } : {}) });
+    }
+  }
+  return people.sort((a, b) => (a.role === 'Regie' ? 0 : 1) - (b.role === 'Regie' ? 0 : 1));
+}
+
 function readProgram(header, xml, index) {
   const title = select(xml, 'title');
   if (!title) return null;
@@ -104,7 +120,7 @@ function readProgram(header, xml, index) {
   const subtitle = select(xml, 'sub-title');
   const description = select(xml, 'desc');
   const program = matchRating({
-    title, subtitle, description, ...classifySport({ title, subtitle, description, genre }, categories), mensFootball: isMensFootball(title, subtitle, description),
+    title, subtitle, description, credits: programmeCredits(xml), ...classifySport({ title, subtitle, description, genre }, categories), mensFootball: isMensFootball(title, subtitle, description),
     start: epgTime(attribute(header, 'start')), end: epgTime(attribute(header, 'stop')),
     genre, year: Number(select(xml, 'date').slice(0, 4)) || null,
     episode: episodeKey ? `S${Number(episodeKey[1])}E${Number(episodeKey[2])}` : '',

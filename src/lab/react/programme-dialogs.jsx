@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from './ui/button';
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
@@ -13,6 +13,41 @@ import { slotOnDay } from '../../web/programme-time.js';
 // Programmes are opened from lists and the EPG, not from a DialogTrigger, so the
 // selection carries the element to return focus to. Reading document.activeElement
 // would not work: Safari does not focus buttons on click.
+function ProgrammeCredits({ programme, active }) {
+  const id = programme.castImdbId ?? programme.imdbId;
+  const needsLookup = !!id && (!programme.actors?.length || !programme.directors?.length);
+  const [result, setResult] = useState(null);
+  useEffect(() => {
+    if (!active || !needsLookup) return;
+    const controller = new AbortController();
+    fetch('/api/credits?imdb=' + encodeURIComponent(id), { signal: controller.signal })
+      .then(response => { if (!response.ok) throw new Error('Credits'); return response.json(); })
+      .then(data => { if (!controller.signal.aborted) setResult({ id, data }); })
+      .catch(() => { if (!controller.signal.aborted) setResult({ id, data: null }); });
+    return () => controller.abort();
+  }, [active, id, needsLookup]);
+  const remote = result && result.id === id ? result.data : null;
+  const feedActors = programme.actors?.length ? programme.actors : null;
+  const feedDirectors = programme.directors?.length ? programme.directors : null;
+  const actors = feedActors ?? remote?.actors;
+  const directors = feedDirectors ?? remote?.directors;
+  if (!actors?.length && !directors?.length && (!needsLookup || result?.id === id)) return null;
+  return (
+    <div aria-live="polite">
+      {(actors?.length > 0 || directors?.length > 0) && (
+        <dl className="m-0 grid gap-2">
+          {directors?.length > 0 && <div><dt className="font-semibold">Regie{!feedDirectors && ' (Film/Serie)'}</dt><dd className="m-0">{directors.join(', ')}</dd></div>}
+          {actors?.length > 0 && <div><dt className="font-semibold">Schauspieler{!feedActors && ' (Film/Serie)'}</dt><dd className="m-0">{actors.join(', ')}</dd></div>}
+        </dl>
+      )}
+      {needsLookup && result?.id !== id && <p className="m-0">Besetzungsdaten werden geladen …</p>}
+      {remote && ((!feedActors && remote.actors?.length > 0) || (!feedDirectors && remote.directors?.length > 0)) && (
+        <p className="mt-2 mb-0 text-xs">Ergänzende Angaben: Wikidata</p>
+      )}
+    </div>
+  );
+}
+
 export function Details({ selection, onClose, showRatings, wide }) {
   const last = useRef(selection);
   if (selection) last.current = selection;
@@ -32,6 +67,7 @@ export function Details({ selection, onClose, showRatings, wide }) {
             {showRatings && Number.isFinite(shown.programme.rating) && <p className="m-0">IMDb {score.format(shown.programme.rating)}</p>}
             <ProgrammeImage programme={shown.programme} eager />
             {shown.programme.description && <p className="m-0">{shown.programme.description}</p>}
+            <ProgrammeCredits key={shown.programme.castImdbId ?? shown.programme.imdbId ?? shown.programme.title} programme={shown.programme} active={!!selection} />
           </div>
         </SheetContent>
       )}

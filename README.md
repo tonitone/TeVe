@@ -48,6 +48,10 @@ TeVe wird außerhalb von GitHub über ChatGPT Sites veröffentlicht. ReleaseOps,
 - **`node scripts/report-rollout.mjs building|deploying|deployed|failed [Fehlertext]`** meldet den Fortschritt an ReleaseOps. Das Skript ist für die Automatisierung gedacht, die TeVe veröffentlicht, und braucht `RELEASEOPS_URL` und `RELEASEOPS_TOKEN`. Ihre Anweisungen stehen in [AGENTS.md](AGENTS.md#rollout). Eine fehlgeschlagene Meldung hält den Rollout nicht auf.
 - **Der Dialog „Release-Status“** zeigt auf Geräten mit Maus das letzte Release und den Stand der Produktion. Er erscheint in der Navigationsleiste, sobald `RELEASEOPS_URL` in den Einstellungen der Site gesetzt ist, und liest den öffentlichen Status über `/api/release-status`. Lokal: `RELEASEOPS_URL=http://localhost:8787 npm run dev`.
 
+## Besetzung und Regie
+
+Der Sendungsdialog zeigt Regie und Schauspieler aus dem XMLTV-Feed. Fehlende Angaben werden beim Öffnen des Dialogs anhand der IMDb-ID aus Wikidata ergänzt, unabhängig von der Einstellung für IMDb-Wertungen. Wikidata-Daten können sich auf den Film oder die gesamte Serie beziehen und sind entsprechend gekennzeichnet. Die Abfrage ist optional und Ausfälle beeinträchtigen den TV-Guide nicht.
+
 ## IMDb-Index lokal erstellen oder aktualisieren
 
 Die TV-Zeiten werden zur Laufzeit geladen. Ein frischer Checkout baut und läuft ohne IMDb-Index. Für die IMDb-Wertungen lässt sich der Index lokal erzeugen. Der IMDb-Index wird aus den offiziellen Datensätzen für die Titel im jeweils heruntergeladenen Guide erzeugt. Er deckt außerdem wiederkehrende Titel ab. Neue Titel können bis zum nächsten Index-Update ohne Wertung erscheinen.

@@ -65,7 +65,7 @@ function matchRating(program, index) {
   const [id, score, type] = match;
   const episode = type === 'Serie' && index.episodes[id + ':' + program.episode];
   const [ratedId, ratedScore, ratedType] = episode ? [...episode, 'Folge'] : [id, score, type];
-  return { ...program, rating: ratedScore, ratingType: ratedType, imdbId: ratedId };
+  return { ...program, rating: ratedScore, ratingType: ratedType, imdbId: ratedId, ...(episode && { castImdbId: id }) };
 }
 
 export function isMensFootball(title, subtitle = '', description = '') {
@@ -90,6 +90,14 @@ const filmGenres = new Set([
   'horror', 'komodie', 'krimi', 'romantik', 'science fiction', 'sciencefiction', 'thriller', 'western',
 ]);
 
+function readCredits(xml) {
+  const block = xml.match(/<credits(?:\s[^>]*)?>([\s\S]*?)<\/credits>/i)?.[1] ?? '';
+  const names = tag => [...new Set(Array.from(block.matchAll(new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${tag}>`, 'gi')), match => decodeXML(match[1])).filter(Boolean))];
+  const actors = names('actor');
+  const directors = names('director');
+  return { ...(actors.length && { actors }), ...(directors.length && { directors }) };
+}
+
 function readProgram(header, xml, index) {
   const title = select(xml, 'title');
   if (!title) return null;
@@ -109,6 +117,7 @@ function readProgram(header, xml, index) {
     genre, year: Number(select(xml, 'date').slice(0, 4)) || null,
     episode: episodeKey ? `S${Number(episodeKey[1])}E${Number(episodeKey[2])}` : '',
     images: httpsImages(xml),
+    ...readCredits(xml),
     imdbId: select(xml, 'url').match(/imdb\.com\/title\/(tt\d+)/i)?.[1] || null,
   }, index);
   // Some XMLTV entries provide genres without a programme type.

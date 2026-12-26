@@ -45,3 +45,31 @@ test('a missing or broken ReleaseOps is reported as such', async context => {
   request.mock.mockImplementation(async () => new Response('<h1>Login</h1>'));
   assert.equal((await get('/api/release-status', env)).status, 502);
 });
+
+
+test('credits use the exact title identifier, deduplicate names, and cache successes', async () => {
+  const role = (property, name) => ({ role: { value: 'http://www.wikidata.org/prop/direct/' + property }, personLabel: { value: name } });
+  let calls = 0;
+  const env = { FETCH_CREDITS: async url => {
+    calls++;
+    assert.equal(new URL(url).hostname, 'query.wikidata.org');
+    assert.match(new URL(url).searchParams.get('query'), /wdt:P345 "tt0133093"/);
+    return Response.json({ results: { bindings: [
+      role('P161', 'Person A'), role('P161', 'Person A'), role('P161', 'Q123'), role('P57', 'Person B'),
+    ] } });
+  } };
+  assert.equal((await get('/api/credits?imdb=invalid', env)).status, 400);
+  const response = await get('/api/credits?imdb=tt0133093', env);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { actors: ['Person A'], directors: ['Person B'] });
+  assert.equal((await get('/api/credits?imdb=tt0133093', env)).status, 200);
+  assert.equal(calls, 1);
+});
+
+test('unavailable supplemental credits never break the guide', async context => {
+  context.mock.method(console, 'error', () => {});
+  const env = { FETCH_CREDITS: async () => new Response(null, { status: 503 }) };
+  const response = await get('/api/credits?imdb=tt9876543', env);
+  assert.equal(response.status, 502);
+  assert.equal(response.headers.get('Cache-Control'), 'no-store');
+});

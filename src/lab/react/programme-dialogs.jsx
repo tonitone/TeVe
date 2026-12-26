@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from './ui/button';
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
 import { Input } from './ui/input';
+import { Item, ItemContent, ItemDescription, ItemGroup, ItemTitle } from './ui/item';
 import { Label } from './ui/label';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from './ui/sheet';
 import { Slider } from './ui/slider';
@@ -32,6 +33,22 @@ export function Details({ selection, onClose, showRatings, wide }) {
             {showRatings && Number.isFinite(shown.programme.rating) && <p className="m-0">IMDb {score.format(shown.programme.rating)}</p>}
             <ProgrammeImage programme={shown.programme} eager />
             {shown.programme.description && <p className="m-0">{shown.programme.description}</p>}
+            {shown.programme.year && <p className="m-0"><span className="font-medium">Veröffentlichungsjahr:</span> {shown.programme.year}</p>}
+            {shown.programme.credits?.length > 0 && (
+              <section aria-label="Regie und Besetzung" className="grid gap-2">
+                <h3 className="text-sm font-semibold">Regie und Besetzung</h3>
+                <ItemGroup>
+                  {shown.programme.credits.map((person, index) => (
+                    <Item key={person.role + '-' + person.name + '-' + index} size="sm" variant="muted" role="listitem">
+                      <ItemContent>
+                        <ItemTitle>{person.name}</ItemTitle>
+                        <ItemDescription>{person.role}{person.character ? ' · ' + person.character : ''}</ItemDescription>
+                      </ItemContent>
+                    </Item>
+                  ))}
+                </ItemGroup>
+              </section>
+            )}
           </div>
         </SheetContent>
       )}
